@@ -173,25 +173,53 @@ async function aiSummary(){
   if(idle.length) lines.push(`⚠️ फ़ोन से दूर: ${idle.map(d=>esc(d.name)).join(", ")}`); if(far.length) lines.push(`🚩 जगह से दूर: ${far.map(d=>esc(d.name)).join(", ")}`); if(pend.length) lines.push(`⏳ मंज़ूरी बाकी: ${pend.map(u=>esc(u.name)).join(", ")}`);
   return {short:`${open.length} ड्यूटी पर · ${absent.length} नहीं आए${idle.length||far.length?` · ⚠️ ${idle.length+far.length}`:""}`, lines, notify:`${open.length} ड्यूटी पर, ${absent.length} आज नहीं आए${idle.length?`, ${idle.length} फ़ोन से दूर`:""}`};
 }
-/* 🤖 वर्कर: "AI से पूछें" — सवाल aiQ में जाता है, मालिक के फ़ोन वाला AI जवाब लिखता है (मालिक दिन में एक बार चालू करें). तब तक ऐप-गाइड से तुरंत जवाब. दिन में 30 सवाल */
-function workerAIBtn(){ if($("#wAiBtn")) return; const b=document.createElement("button"); b.id="wAiBtn"; b.textContent="🤖 AI से पूछें"; b.style.cssText="position:fixed;left:12px;bottom:210px;z-index:40;width:auto;padding:9px 14px;border-radius:24px;box-shadow:0 3px 10px rgba(0,0,0,.25)"; document.body.appendChild(b);
+/* 🤖 वर्कर AI बॉक्स (नीचे दाएँ): बोलता हुआ AI. दबाएँ → बोलकर पूछें → जवाब बोलकर (लिखा नहीं). 🖥️ स्क्रीन दिखाकर पूछें, 🧭 पेज टूर.
+   जवाब: मालिक का फ़ोन (खुला हो) या सर्वर AI — चाबी वर्कर तक कभी नहीं. मालिक दिन में एक बार चालू करें. दिन में 30 सवाल */
+function workerAIBtn(){ if($("#wAiBox")) return;
+  const st=document.createElement("style"); st.textContent=`#wAiBox{position:fixed;right:12px;bottom:86px;z-index:45;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;width:auto}
+#wAiBox .av{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7a3,#e8a33a 70%);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 4px 14px rgba(0,0,0,.3);position:relative}
+#wAiBox .av:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid rgba(232,163,58,.55);animation:wai 2.4s ease-out infinite}
+#wAiBox.talk .av:after{animation-duration:.7s;border-color:#2e9d5a}#wAiBox.listen .av:after{animation-duration:.9s;border-color:#d33}
+#wAiBox .lb{font:600 12px system-ui;color:#14213d;background:#fff;border-radius:10px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+@keyframes wai{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.35);opacity:0}}
+#wAiPan{position:fixed;right:10px;left:10px;bottom:170px;z-index:46;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px}
+#wAiPan .row button{width:auto;flex:1;font-size:13px;padding:8px 6px}`;
+  document.head.appendChild(st);
+  const box=document.createElement("button"); box.id="wAiBox"; box.innerHTML=`<span class="av">🤖</span><span class="lb">AI से बात करें</span>`; document.body.appendChild(box);
+  const lb=box.querySelector(".lb"), mode=(m,t)=>{ box.className=m||""; lb.textContent=t||"AI से बात करें"; };
+  const speak=t=>{ mode("talk","🔊 बोल रहा हूँ…"); const done=()=>mode(); try{ if(NATIVE&&NATIVE.speak){ NATIVE.speak(t); setTimeout(done,Math.min(60000,Math.max(3000,t.length*85))); return; } speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=0.95; u.onend=u.onerror=done; speechSynthesis.speak(u); }catch(_){ done(); } };
+  const listen=cb=>{ mode("listen","🎙️ सुन रहा हूँ…"); try{ if(NATIVE&&NATIVE.listen){ window.__dipVoice=t=>{ mode(); (t&&t!=="?"&&t!=="!")?cb(t):speak("आवाज़ नहीं आई, फिर से दबाकर बोलें"); }; NATIVE.listen("hi-IN"); return; } }catch(_){}
+    const S=window.SpeechRecognition||window.webkitSpeechRecognition; if(!S){ mode(); return speak("इस फ़ोन में बोलकर पूछना नहीं चलता, लिखकर पूछें"); }
+    const r=new S(); r.lang="hi-IN"; r.onresult=e=>{ mode(); cb(e.results[0][0].transcript); }; r.onerror=()=>{ mode(); speak("आवाज़ नहीं आई, फिर से दबाकर बोलें"); }; r.start(); };
   const faq=q=>{ const w=q.toLowerCase().split(/\s+/).filter(x=>x.length>1); let best="",bs=0; Object.values(GUIDE_W).forEach(g=>g.split(/(?<=[।.?!])\s+/).forEach(line=>{ const sc=w.filter(x=>line.toLowerCase().includes(x)).length; if(sc>bs){ bs=sc; best=line; } })); return bs?best:""; };
-  b.onclick=()=>{ const p=$("#popup"); p.classList.remove("hidden"); let un=null;
-    p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">🤖 AI से पूछें</h3><button class="sec sm" id="waX">बंद</button></div><div id="waL" style="margin:8px 0"><p class="muted">ऐप कैसे चलाएँ, ग्राहक से कैसे बात करें, follow-up कैसे लिखें — कुछ भी पूछें।</p></div><textarea id="waQ" rows="2" style="width:100%" placeholder="अपना सवाल लिखें…"></textarea><p id="waE" style="color:#c0262d;font-size:13px;margin:4px 0;display:none"></p><button id="waS" style="width:100%;margin-top:6px">📤 पूछें</button></div>`;
-    $("#waX").onclick=()=>{ try{ un&&un(); }catch(_){} p.classList.add("hidden"); };
-    const say=(t,mine)=>{ const d=document.createElement("div"); d.style.cssText="padding:8px 10px;border-radius:10px;margin:6px 0;white-space:pre-wrap;"+(mine?"background:#e8f0fe;margin-left:20%":"background:#f3f4f6;margin-right:10%"); d.textContent=t; $("#waL").appendChild(d); return d; };
-    $("#waQ").oninput=()=>{ $("#waE").style.display="none"; };
-    $("#waS").onclick=async()=>{ const q=$("#waQ").value.trim(); const e=$("#waE"); if(!q){ e.textContent="पहले सवाल लिखें"; e.style.display="block"; return; }
-      const dk="wai_"+todayKey(), n=+(localStorage.getItem(dk)||0); if(n>=30){ e.textContent="आज के 30 सवाल पूरे — कल फिर पूछें"; e.style.display="block"; return; }
-      say(q,true); $("#waQ").value=""; localStorage.setItem(dk,String(n+1));
-      const f=faq(q); if(f) say("📘 ऐप गाइड से: "+f);
-      let on=false; try{ const d=await getDoc(doc(db,"aiCfg","worker")); on=d.exists() && d.data().day===todayKey(); }catch(_){}
-      if(!on){ say("⏳ मालिक ने आज AI चालू नहीं किया — ऊपर ऐप गाइड का जवाब देखें, या मालिक से पूछें।"); return; }
-      const w=say("⏳ AI जवाब लिख रहा है…");
-      try{ const r=await addDoc(collection(db,"aiQ"),{uid:me.uid,name:profile.name||"",q:q.slice(0,580),at:serverTimestamp()});
-        try{ un&&un(); }catch(_){} un=onSnapshot(r,s=>{ const x=s.data(); if(x&&x.a){ w.textContent="🤖 "+x.a; try{ un(); }catch(_){} } },()=>{});
-        setTimeout(()=>{ if(/लिख रहा/.test(w.textContent)) w.textContent="⏳ जवाब में देर — मालिक का ऐप अभी बंद है, खुलते ही जवाब आएगा (यही खिड़की दोबारा खोलकर देखें)।"; },45000);
-      }catch(err){ w.textContent="⚠️ सवाल नहीं गया: "+errMsg(err); } }; }; }
+  let un=null, typed=false;
+  const ask=async(q,scr)=>{ const out=$("#wAiOut"); const show=t=>{ if(typed&&out){ out.style.display="block"; out.textContent=t; } };
+    const dk="wai_"+todayKey(), n=+(localStorage.getItem(dk)||0); if(n>=30) return speak("आज के तीस सवाल पूरे हो गए, कल फिर पूछें");
+    localStorage.setItem(dk,String(n+1));
+    let on=false; try{ const d=await getDoc(doc(db,"aiCfg","worker")); on=d.exists()&&d.data().day===todayKey(); }catch(_){}
+    if(!on){ const f=faq(q); const t=(f?f+" ":"")+"मालिक ने आज AI चालू नहीं किया है, ज़्यादा जानकारी के लिए मालिक से पूछें।"; show(t); return speak(t); }
+    if(scr){ try{ if(NATIVE&&typeof NATIVE.shotNow==="function"&&NATIVE.shotNow()){ mode("talk","📸 स्क्रीन ले रहा हूँ…"); await new Promise(r=>setTimeout(r,6000)); } else { scr=false; speak("स्क्रीन दिखाने के लिए ड्यूटी में स्क्रीन जाँच चालू होनी चाहिए, अभी बिना स्क्रीन के पूछ रहा हूँ"); } }catch(_){ scr=false; } }
+    mode("talk","🤖 सोच रहा हूँ…");
+    try{ const r=await addDoc(collection(db,"aiQ"),Object.assign({uid:me.uid,name:profile.name||"",q:q.slice(0,580),at:serverTimestamp()},scr?{scr:true}:{}));
+      try{ un&&un(); }catch(_){} let got=false; un=onSnapshot(r,s2=>{ const x=s2.data(); if(x&&x.a&&!got){ got=true; try{ un(); }catch(_){} show(x.a); speak(x.a); } },()=>{});
+      setTimeout(()=>{ if(!got){ mode(); speak("जवाब आने में थोड़ा समय लग रहा है, आते ही बोलकर बताऊँगा। ऐप खुला रखें।"); } },20000);
+    }catch(err){ mode(); speak("सवाल नहीं जा पाया, नेट देखकर फिर से कोशिश करें"); } };
+  const panel=()=>{ let p=$("#wAiPan"); if(p){ p.remove(); return; } p=document.createElement("div"); p.id="wAiPan";
+    p.innerHTML=`<div class="between"><b>🤖 AI सहायक</b><button class="sec sm" id="wAiX" style="width:auto">✕</button></div>
+      <div class="row" style="gap:6px;margin-top:8px"><button id="wAiV">🎙️ बोलकर पूछें</button><button class="sec" id="wAiS">🖥️ स्क्रीन दिखाकर पूछें</button></div>
+      <div class="row" style="gap:6px;margin-top:6px"><button class="sec" id="wAiG">🧭 इस पेज का टूर</button><button class="sec" id="wAiT">✍️ लिखकर पूछें</button></div>
+      <div id="wAiW" style="display:none;margin-top:6px"><textarea id="wAiQ" rows="2" style="width:100%" placeholder="सवाल लिखें…"></textarea><p id="wAiE" style="color:#c0262d;font-size:13px;margin:2px 0;display:none">पहले सवाल लिखें</p><button id="wAiSend" style="width:100%">📤 पूछें</button></div>
+      <div id="wAiOut" style="display:none;margin-top:8px;padding:8px;border-radius:10px;background:#f3f4f6;white-space:pre-wrap;max-height:30vh;overflow:auto"></div>`;
+    document.body.appendChild(p);
+    $("#wAiX").onclick=()=>p.remove();
+    $("#wAiV").onclick=()=>{ typed=false; listen(q=>ask(q,false)); };
+    $("#wAiS").onclick=()=>{ typed=false; speak("अब बताइए स्क्रीन पर क्या दिक्कत है"); setTimeout(()=>listen(q=>ask(q,true)),2500); };
+    $("#wAiG").onclick=()=>{ p.remove(); const g=$("#guideBtn"); if(window.__guideTxt&&g) guideTour(window.__guideTxt,g); };
+    $("#wAiT").onclick=()=>{ typed=true; $("#wAiW").style.display="block"; $("#wAiQ").focus(); };
+    $("#wAiQ").oninput=()=>{ $("#wAiE").style.display="none"; };
+    $("#wAiSend").onclick=()=>{ const q=$("#wAiQ").value.trim(); if(!q){ $("#wAiE").style.display="block"; return; } $("#wAiQ").value=""; typed=true; ask(q,false); }; };
+  box.onclick=()=>{ if(!$("#wAiPan")){ panel(); typed=false; listen(q=>ask(q,false)); } else panel(); };
+}
 /* 🤖 AI सहायक (सिर्फ़ मालिक) — ग्राहक + वर्कर संभाले, सिस्टम जाँचे; हर काम पर Allow. कोड: ai-agent.js */
 function setupDipAI(){
   const VER={}; const rd=(u,re,k)=>fetch(u+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{ const m=t.match(re); if(m) VER[k]=m[1]; }).catch(()=>{});
@@ -249,12 +277,13 @@ function setupDipAI(){
     qUn=onSnapshot(query(collection(db,"aiQ"),where("at",">=",Timestamp.fromDate(t0)),limit(30)), async snap=>{
       const k=localStorage.getItem("dipai_key"); if(!k) return; let on=false; try{ on=await host.workerAIToday(); }catch(_){} if(!on) return;
       for(const d of snap.docs){ const x=d.data(); if(x.a||busyQ.has(d.id)) continue; busyQ.add(d.id);
-        const sys="तुम MASTER CONNECTOR के वर्कर-सहायक हो। वर्कर: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, ग्राहक से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ");
-        let out=""; for(const m of ["gemini-flash-lite-latest","gemini-2.5-flash-lite","gemini-flash-latest"]){ try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:String(x.q||"").slice(0,600)}]}],generationConfig:{maxOutputTokens:500,temperature:0.4,thinkingConfig:{thinkingBudget:0}}})}); if(r.ok){ const j=await r.json(); out=(j.candidates?.[0]?.content?.parts||[]).map(z=>z.text||"").join("").trim(); if(out) break; } }catch(_){} }
+        const sys="तुम MASTER CONNECTOR के वर्कर-सहायक हो। जवाब बोलकर सुनाया जाएगा — इमोजी, * या लिस्ट-चिह्न मत लगाओ, 2-4 छोटे वाक्य। वर्कर: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, ग्राहक से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ");
+        const parts=[{text:String(x.q||"").slice(0,600)}]; if(x.scr){ try{ const sd=await getDoc(doc(db,"screens",x.uid)); const im=sd.exists()?safeImg(sd.data().img):""; if(im){ parts.unshift({inline_data:{mime_type:"image/jpeg",data:im.split(",")[1]}}); parts.push({text:"(ऊपर वर्कर की फ़ोन स्क्रीन की फ़ोटो है — उसे देखकर बताओ कि क्या दबाना है)"}); } }catch(_){} }
+        let out=""; for(const m of ["gemini-flash-lite-latest","gemini-2.5-flash-lite","gemini-flash-latest"]){ try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts}],generationConfig:{maxOutputTokens:500,temperature:0.4,thinkingConfig:{thinkingBudget:0}}})}); if(r.ok){ const j=await r.json(); out=(j.candidates?.[0]?.content?.parts||[]).map(z=>z.text||"").join("").trim(); if(out) break; } }catch(_){} }
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
   const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=9"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=10"; s.onload=start; document.head.appendChild(s);
 }
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
@@ -374,7 +403,7 @@ async function showJoin(){
     catch(e){ return toast("कैमरा/माइक की अनुमति दें (Allow), फिर दोबारा दबाएँ"); }
     const v=$("#jvView"); v.style.display="block"; v.muted=true; v.controls=false; v.src=""; v.srcObject=vStream; v.play().catch(()=>{});
     const mt=["video/webm;codecs=vp8,opus","video/webm","video/mp4"].find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(_){ return false; } })||"";
-    const parts=[]; vRec = new MediaRecorder(vStream, Object.assign({videoBitsPerSecond:90000,audioBitsPerSecond:16000}, mt?{mimeType:mt}:{}));
+    const parts=[]; vRec = new MediaRecorder(vStream, Object.assign({videoBitsPerSecond:150000,audioBitsPerSecond:32000}, mt?{mimeType:mt}:{}));
     vRec.ondataavailable = e => { if(e.data && e.data.size) parts.push(e.data); };
     vRec.onstop = () => { vStream.getTracks().forEach(t=>t.stop()); vidBlob = new Blob(parts,{type:(vRec.mimeType||"video/webm").split(";")[0]});
       v.srcObject=null; v.src=URL.createObjectURL(vidBlob); v.muted=false; v.controls=true;
@@ -533,7 +562,7 @@ function guideTour(txt,btn){
 }
 function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("button"); g.id="guideBtn"; g.style.cssText="position:fixed;left:12px;bottom:150px;z-index:40;width:auto;padding:9px 14px;border-radius:24px;box-shadow:0 3px 10px rgba(0,0,0,.25)"; document.body.appendChild(g); }
   if(gtStop) gtStop();
-  const txt=(canEdit?GUIDE_A:GUIDE_W)[k]||""; g.classList.toggle("hidden",!txt); try{ speechSynthesis.cancel(); }catch(_){} g.textContent="🤖 AI गाइड टूर";
+  const txt=(canEdit?GUIDE_A:GUIDE_W)[k]||""; window.__guideTxt=txt; g.classList.toggle("hidden",!txt||!canEdit); try{ speechSynthesis.cancel(); }catch(_){} g.textContent="🤖 AI गाइड टूर";
   g.onclick=()=>guideTour(txt,g); }
 function go(k){ tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
 
@@ -643,7 +672,7 @@ let liveUn=null, livePc=null, liveSt=null, liveDone="", liveCamSnd=null, liveScr
 async function liveCtl(L){ const pc=livePc; if(!pc) return;
   if(L.cam && L.cam!==liveCam && liveCamSnd){ liveCam=L.cam;
     const old=liveCamSnd.track; try{ old&&old.stop(); liveSt&&old&&liveSt.removeTrack(old); }catch(_){}   // कई फ़ोन एक साथ दो कैमरा नहीं खोलते — पहले पुराना बंद
-    try{ const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:L.cam},width:{ideal:320},height:{ideal:240},frameRate:{ideal:8,max:10}},audio:false}); const nt=ns.getVideoTracks()[0];
+    try{ const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:L.cam},width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20}},audio:false}); const nt=ns.getVideoTracks()[0];
       await liveCamSnd.replaceTrack(nt); try{ liveSt&&liveSt.addTrack(nt); }catch(_){} }catch(_){ try{ await updateDoc(doc(db,"live",me.uid),{err:"camera-switch"}); }catch(__){} } }
   if(L.wantScr && L.wantScr!==liveScrAt){ liveScrAt=L.wantScr;
     const put=async()=>{ try{ if(scrLive() && liveScrTx){ await liveScrTx.sender.replaceTrack(scrStream.getVideoTracks()[0]); return true; } }catch(_){} return false; };
@@ -657,7 +686,7 @@ function liveListen(){ if(liveUn||canEdit) return;
     if(L.stop || !L.offer){ if(L.stop) liveStopW(); return; }
     if(livePc && liveDone===L.sid){ liveCtl(L); return; }
     if(L.answer || liveDone===L.sid || Date.now()-(toD(L.at)?.getTime()||0)>120000) return; liveDone=L.sid;
-    try{ liveStopW(); liveSt=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240},frameRate:{ideal:8,max:10}},audio:{echoCancellation:true,noiseSuppression:true}});
+    try{ liveStopW(); liveSt=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
       const pc=livePc=new RTCPeerConnection(ICE); liveSt.getTracks().forEach(t=>{ const sn=pc.addTrack(t,liveSt); if(t.kind==="video") liveCamSnd=sn; }); liveCam="user"; liveScrTx=null;
       try{ if(scrLive()) scrStream.getVideoTracks().forEach(t=>pc.addTrack(t,scrStream)); }catch(_){}
       pc.ontrack=e=>{ if(e.track.kind!=="audio") return; let a=document.getElementById("ownerVoice"); if(!a){ a=document.createElement("audio"); a.id="ownerVoice"; a.autoplay=true; a.setAttribute("playsinline",""); document.body.appendChild(a); } a.srcObject=new MediaStream([e.track]); a.play().catch(()=>{}); };
@@ -2211,6 +2240,7 @@ function watchSys(){
 }
 
 function startVoiceAI(){
+  if(!canEdit) return;   // वर्कर के लिए नीचे दाएँ 🤖 AI बॉक्स है
   if(!window.DipVoiceAI){ if(vaTry++<20) setTimeout(startVoiceAI,500); return; }
   DipVoiceAI.init({ title: canEdit ? "MASTER CONNECTOR" : "मेरा काम", bottom: 78, action: aiAction,
     chips: canEdit ? ["कतार दिखाओ","कतार चलाओ","सिस्टम जाँचो","आज की रिपोर्ट","आज क्या बदला?","गलती से हुआ बदलाव वापस लो","Raj का डेटा दिखाओ","सबका डेटा","Raj को काम दो","रुका काम पूरा करो","सबको मंज़ूरी दो","सबको आदेश: आज समय पर आएँ","Raj का पासवर्ड भेजो","नगमा को पूरी अनुमति दो","आज का हाल बताओ","कितने काम बाकी हैं?","वर्कर लॉगिन कैसे करें?","पासवर्ड कहाँ मिलेगा?","सभी वर्कर के पासवर्ड","नई जॉइनिंग मंज़ूरी कैसे?","खाता बंद कैसे करें?","मोबाइल नंबर बदल गया","रुका काम कैसे पता चले?"] : ["मेरे कितने आदेश बाकी हैं?","मेरी ड्यूटी का हाल","आज का हाल बताओ"],

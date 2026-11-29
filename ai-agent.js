@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-9';
+  const V = 'ai-10';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -64,7 +64,8 @@
     }
     throw new Error(last || 'AI से जवाब नहीं');
   }
-  let ABOUT_ON = false;
+  let ABOUT_ON = false, VOICE = false;
+  const say = t => { try { if (H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { } };
   const ABOUT = 'तुम्हारे बारे में (मालिक पूछे तो यही बताओ, अपनी तरफ़ से कुछ मत जोड़ो): तुम "कंपनी AI सहायक" हो, मालिक के लिए, 30% Partner और MASTER CONNECTOR दोनों में। अभी चालू: 💬 बात (लिखकर/बोलकर), हर काम का कार्ड + ✅ Allow, 📅 आज का शेड्यूल (पहले वर्कर को याद, फिर ग्राहक को मैसेज), ⏰ बाद में याद, ✏️ मैसेज नमूने, 🔴 7 दिन से चुप ग्राहक, 👥 ग्राहक लिस्ट (टैग 🔥🧊⭐, 👯 डुप्लीकेट, 📥 Excel, 👷 वर्कर-वार, आँकड़े, पूरा इतिहास), 🔍 सिस्टम जाँच हर 30 मिनट + दिक्कत पर हर 3 मिनट, 📋 मालिक के काम (तारीख, रोज़/हफ़्ते दोहराना), 📜 हिस्ट्री (Allow/No, खोज, आज का सार), दोपहर 2/शाम 6/रात 9 बजे सार, सोमवार हफ़्ता और 1 तारीख महीना सार, 🔊 सुनें, 📣 सब वर्कर को सूचना, वर्कर ऐप में 🤖 AI गाइड टूर। सुरक्षा: बिना Allow कुछ नहीं, WhatsApp/Telegram में भेजें मालिक दबाता है, Token/चाबी/पासवर्ड लॉक (AI न देखे न बदले), AI सिर्फ़ वर्कर-मैसेज और follow-up लिख सकता है, ग्राहक/वर्कर हटाने का कोई काम नहीं। मालिक ने 150 फ़ीचर Allow किए हैं — 24 बने, बाकी बैच में आएँगे: काम की रिकॉर्डिंग, रिपोर्ट और हिसाब, वर्कर ट्रेनिंग (क्विज़, पाठ), आवाज़/हाथ-मुक्त, रेफ़र लिंक और मार्केटिंग, और ज़्यादा सुरक्षा। काम करने का तरीका: मालिक जो कहे सिर्फ़ उतना, हर कदम का कार्ड, Allow के बाद ही काम, हर काम 📜 हिस्ट्री में दर्ज।';
   async function gem1(m, url, body) {
     try { let code, txt; if (H.http) { const r = await H.http('POST', url, body); code = r.c; txt = r.b; } else { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); code = r.status; txt = await r.text(); }
@@ -104,6 +105,7 @@
       chat.push({ r: 'a', t: String(j.reply || '').slice(0, 1500), a: acts, at: Date.now() });
     } catch (e) { chat.push({ r: 'a', t: '⚠️ ' + e.message, a: [], at: Date.now() }); }
     busy = false; saveChat(); draw();
+    if (VOICE) { VOICE = false; const m = chat[chat.length - 1]; if (m && m.r === 'a') say(String(m.t).replace(/[*#•]/g, '') + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड बने हैं, Allow दबाएँ।' : '')); }
   }
 
   /* ---------- 📅 आज का शेड्यूल (बिना AI कॉल, बिना डेटा खर्च): पहले वर्कर को याद, फिर ग्राहक को मैसेज — सब Allow से ---------- */
@@ -329,9 +331,9 @@
   }
   function mic() {
     const S = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (H.listen) return H.listen(t => { if (t) { view = 'chat'; ask(t); } });
+    if (H.listen) return H.listen(t => { if (t) { view = 'chat'; VOICE = true; ask(t); } });
     if (!S) return alert('इस फ़ोन/ब्राउज़र में बोलकर लिखना नहीं चलता — टाइप करें');
-    const r = new S(); r.lang = 'hi-IN'; r.onresult = e => ask(e.results[0][0].transcript); r.start();
+    const r = new S(); r.lang = 'hi-IN'; r.onresult = e => { VOICE = true; ask(e.results[0][0].transcript); }; r.start();
   }
 
   window.DipAgent = {

@@ -238,6 +238,9 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface
         public boolean screenOn() { return ScreenService.running; }
+        /** वर्कर "स्क्रीन दिखाकर पूछें": तुरंत एक स्क्रीन फ़ोटो */
+        @JavascriptInterface
+        public boolean shotNow() { if (!ScreenService.running) return false; ScreenService.now = true; return true; }
         @JavascriptInterface
         public void stopScreen() { runOnUiThread(() -> ScreenService.stop(MainActivity.this)); }
         /** 🎙️ बोलकर पूछें — Google की फ़्री बोलने-से-लिखने वाली सुविधा; नतीजा window.__dipVoice(text) में */

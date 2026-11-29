@@ -46,7 +46,7 @@ public class ScreenService extends Service {
     private static final String API_KEY = "AIzaSyApw_GttyXeEmHFvKlJjoQFI11KuL4ahxI";
     private static final String PROJECT = "master-connector-f2a0d";
     private static final String CH = "screen_run";
-    static volatile boolean running = false;
+    static volatile boolean running = false, now = false;
 
     private MediaProjection mp;
     private VirtualDisplay vd;
@@ -104,9 +104,9 @@ public class ScreenService extends Service {
                 if (now - lastReqCheck > 20000) { lastReqCheck = now; checkReq(); }
                 boolean live = reqUntil > now;
                 long gap = !live ? 10 * 60_000L : (now - reqSeen < 120_000L ? 5000L : 30_000L);
-                if (lastShot == 0 || now - lastShot >= gap) { if (shot()) lastShot = now; }
+                if (ScreenService.now || lastShot == 0 || now - lastShot >= gap) { ScreenService.now = false; if (shot()) lastShot = now; }
             } catch (Exception e) { }
-            if (h != null && running) h.postDelayed(this, 5000);
+            if (h != null && running) h.postDelayed(this, ScreenService.now ? 300 : 1000);
         }
     };
 

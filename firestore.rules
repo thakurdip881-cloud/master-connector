@@ -296,7 +296,7 @@ service cloud.firestore {
     match /aiQ/{id} {
       allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
       allow create: if active() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'q', 'at']) && request.resource.data.q is string && request.resource.data.q.size() < 600;
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'q', 'at', 'scr']) && request.resource.data.q is string && request.resource.data.q.size() < 600;
       allow update: if editor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a', 'aAt']);
       allow delete: if editor();
     }
