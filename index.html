@@ -176,7 +176,7 @@ async function aiSummary(){
 /* 🤖 वर्कर AI बॉक्स (नीचे दाएँ): बोलता हुआ AI. दबाएँ → बोलकर पूछें → जवाब बोलकर (लिखा नहीं). 🖥️ स्क्रीन दिखाकर पूछें, 🧭 पेज टूर.
    जवाब: मालिक का फ़ोन (खुला हो) या सर्वर AI — चाबी वर्कर तक कभी नहीं. मालिक दिन में एक बार चालू करें. दिन में 30 सवाल */
 function workerAIBtn(){ if($("#wAiBox")) return;
-  const st=document.createElement("style"); st.textContent=`#wAiBox{position:fixed;right:12px;bottom:86px;z-index:45;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;width:auto}
+  const st=document.createElement("style"); st.textContent=`#wAiBox{position:fixed;right:12px;bottom:86px;z-index:47;display:none;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;width:auto}
 #wAiBox .av{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7a3,#e8a33a 70%);display:flex;align-items:center;justify-content:center;font-size:52px;box-shadow:0 4px 14px rgba(0,0,0,.3);position:relative}
 #wAiBox .av:after{content:"";position:absolute;inset:-8px;border-radius:50%;border:4px solid rgba(232,163,58,.55);animation:wai 2.4s ease-out infinite}
 #wAiBox.talk .av:after{animation-duration:.7s;border-color:#2e9d5a}#wAiBox.listen .av:after{animation-duration:.9s;border-color:#d33}
@@ -186,6 +186,7 @@ function workerAIBtn(){ if($("#wAiBox")) return;
 #wAiPan .row button{width:auto;flex:1;font-size:16px;padding:14px 8px;border-radius:12px}#wAiPan b{font-size:18px}`;
   document.head.appendChild(st);
   const box=document.createElement("button"); box.id="wAiBox"; box.innerHTML=`<span class="av">🤖</span><span class="lb">AI से बात करें</span>`; document.body.appendChild(box);
+  window.__openWAI=()=>box.onclick();
   const lb=box.querySelector(".lb"), mode=(m,t)=>{ box.className=m||""; lb.textContent=t||"AI से बात करें"; };
   const speak=t=>{ mode("talk","🔊 बोल रहा हूँ…"); const done=()=>mode(); try{ if(NATIVE&&NATIVE.speak){ NATIVE.speak(t); setTimeout(done,Math.min(60000,Math.max(3000,t.length*85))); return; } speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=0.95; u.onend=u.onerror=done; speechSynthesis.speak(u); }catch(_){ done(); } };
   const listen=cb=>{ mode("listen","🎙️ सुन रहा हूँ…"); try{ if(NATIVE&&NATIVE.listen){ window.__dipVoice=t=>{ mode(); (t&&t!=="?"&&t!=="!")?cb(t):speak("आवाज़ नहीं आई, फिर से दबाकर बोलें"); }; NATIVE.listen("hi-IN"); return; } }catch(_){}
@@ -204,14 +205,14 @@ function workerAIBtn(){ if($("#wAiBox")) return;
       try{ un&&un(); }catch(_){} let got=false; un=onSnapshot(r,s2=>{ const x=s2.data(); if(x&&x.a&&!got){ got=true; try{ un(); }catch(_){} show(x.a); speak(x.a); } },()=>{});
       setTimeout(()=>{ if(!got){ mode(); speak("जवाब आने में थोड़ा समय लग रहा है, आते ही बोलकर बताऊँगा। ऐप खुला रखें।"); } },20000);
     }catch(err){ mode(); speak("सवाल नहीं जा पाया, नेट देखकर फिर से कोशिश करें"); } };
-  const panel=()=>{ let p=$("#wAiPan"); if(p){ p.remove(); return; } p=document.createElement("div"); p.id="wAiPan";
+  const panel=()=>{ let p=$("#wAiPan"); if(p){ p.remove(); box.style.display="none"; return; } box.style.display="flex"; p=document.createElement("div"); p.id="wAiPan";
     p.innerHTML=`<div class="between"><b>🤖 AI सहायक</b><button class="sec sm" id="wAiX" style="width:auto">✕</button></div>
       <div class="row" style="gap:6px;margin-top:8px"><button id="wAiV">🎙️ बोलकर पूछें</button></div>
       <div class="row" style="gap:6px;margin-top:6px"><button class="sec" id="wAiG">🧭 इस पेज का टूर</button><button class="sec" id="wAiT">✍️ लिखकर पूछें</button></div>
       <div id="wAiW" style="display:none;margin-top:6px"><textarea id="wAiQ" rows="2" style="width:100%" placeholder="सवाल लिखें…"></textarea><p id="wAiE" style="color:#c0262d;font-size:13px;margin:2px 0;display:none">पहले सवाल लिखें</p><button id="wAiSend" style="width:100%">📤 पूछें</button></div>
       <div id="wAiOut" style="display:none;margin-top:8px;padding:8px;border-radius:10px;background:#f3f4f6;white-space:pre-wrap;max-height:30vh;overflow:auto"></div>`;
     document.body.appendChild(p);
-    $("#wAiX").onclick=()=>p.remove();
+    $("#wAiX").onclick=()=>{ p.remove(); box.style.display="none"; };
     $("#wAiV").onclick=()=>{ typed=false; listen(q=>ask(q,false)); };
     $("#wAiG").onclick=()=>{ p.remove(); const g=$("#guideBtn"); if(window.__guideTxt&&g) guideTour(window.__guideTxt,g); };
     $("#wAiT").onclick=()=>{ typed=true; $("#wAiW").style.display="block"; $("#wAiQ").focus(); };
@@ -518,7 +519,7 @@ async function workerFupNag(){ try{
 }catch(_){} }
 
 const TABS_ADMIN = [["home","🏠","होम"],["workers","👥","वर्कर"],["tour","🧳","ग्राहक"],["cmd","📢","कमांड"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
-const TABS_WORKER = [["duty","🕘","ड्यूटी"],["tour","🧳","ग्राहक"],["cmd","📢","सूचना"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
+const TABS_WORKER = [["duty","🕘","ड्यूटी"],["tour","🧳","मेरे ग्राहक"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // वर्कर: 3 पेज + 🤖 AI (सूचना ऊपर लाल पट्टी में आती है)   // वर्कर: DIP/लाइव/कॉल/स्क्रीन नहीं — वे सिर्फ़ मालिक के पास
 let pageSubs = [];
 const clearPage = () => { pageSubs.forEach(u=>{try{u()}catch(e){}}); pageSubs=[]; };
 const psub = u => pageSubs.push(u);
@@ -567,7 +568,7 @@ function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("bu
   if(gtStop) gtStop();
   const txt=(canEdit?GUIDE_A:GUIDE_W)[k]||""; window.__guideTxt=txt; g.classList.toggle("hidden",!txt||!canEdit); try{ speechSynthesis.cancel(); }catch(_){} g.textContent="🤖 AI गाइड टूर";
   g.onclick=()=>guideTour(txt,g); }
-function go(k){ tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
+function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
 
 /* ---------- 🖥️ स्क्रीन + 🙂 चेहरा — PC/लैपटॉप: ब्राउज़र स्क्रीन-शेयर · फ़ोन ऐप: native (MainActivity) ---------- */
 let scrStream = null, scrStopIv = null, scrStopLive = null, scrReqUnsub = null, scrFor = null, scrNativeAsked = false;
