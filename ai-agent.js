@@ -177,7 +177,7 @@
       case 'wa': { const p = phoneOf(c); if (!p) throw new Error('इस ग्राहक का नंबर नहीं'); openU('https://wa.me/' + p + '?text=' + encodeURIComponent(t)); return 'WhatsApp खुला — वहाँ भेजें दबाएँ'; }
       case 'tg': { const u = String(c.tg || '').replace(/^@/, ''); if (!u) throw new Error('इस ग्राहक का Telegram नहीं'); clip(t); openU('https://t.me/' + u); return 'Telegram खुला — मैसेज कॉपी है, पेस्ट करके भेजें'; }
       case 'note': return 'नोट सेव';
-      case 'autoDay': ls('dipai_auto', today()); return 'आज रात 12 बजे तक वर्कर को याद, follow-up तारीख और काम अपने-आप होंगे (ग्राहक को मैसेज फिर भी आपके Allow से)';
+      case 'autoDay': ls('dipai_auto', today()); try { if (H.onAutoDay) await H.onAutoDay(true); } catch (e) { } return 'आज रात 12 बजे तक वर्कर को याद, follow-up तारीख और काम अपने-आप होंगे (ग्राहक को मैसेज फिर भी आपके Allow से)';
       case 'task': { if (!t) throw new Error('काम खाली है'); const L = TASKS(); L.unshift({ id: 'k' + Date.now(), t: t.slice(0, 200), at: Date.now(), done: 0 }); setTasks(L); return 'काम लिस्ट में जुड़ा'; }
       case 'taskDone': { const L = TASKS(); const k = L.find(x => x.id === a.cid); if (!k) throw new Error('काम नहीं मिला'); k.done = Date.now(); setTasks(L); return 'काम पूरा ✅'; }
       case 'check': await runChecks(true); view = 'check'; return 'जाँच पूरी — ' + (bad() ? bad() + ' दिक्कत' : 'सब ठीक');
@@ -317,7 +317,7 @@
       if (d.td) { const L = TASKS(); const k = L.find(x => x.id === d.td); if (k) { k.done = Date.now(); if (k.rep) { const nd = new Date((k.due || today()) + 'T09:00'); nd.setDate(nd.getDate() + (k.rep === 'd' ? 1 : 7)); L.unshift({ id: 'k' + Date.now(), t: k.t, at: Date.now(), done: 0, due: nd.toISOString().slice(0, 10), rep: k.rep }); } setTasks(L); log({ type: 'taskDone', text: k.t, res: 'पूरा', ok: true }); } draw(); return; }
       if (d.tx) { if (!confirm('यह काम लिस्ट से हटाएँ?')) return; setTasks(TASKS().filter(x => x.id !== d.tx)); draw(); return; }
       if (d.ta) { const k = TASKS().find(x => x.id === d.ta); view = 'chat'; return ask('यह काम करो: "' + (k ? k.t : '') + '" (काम id ' + d.ta + ') — जो-जो कदम चाहिए वो actions में दो।'); }
-      if (d.aoff) { ls('dipai_auto', null); draw(); return; }
+      if (d.aoff) { ls('dipai_auto', null); try { if (H.onAutoDay) await H.onAutoDay(false); } catch (e) { } draw(); return; }
       if (d.clr) { chat.length = 0; saveChat(); view = 'chat'; draw(); return; }
       if (d.sk) { const k = ($('#dpK').value || '').trim(); if (k.length < 30) return alert('यह key सही नहीं लग रही'); ls('dipai_key', k);
         try { await gem({ contents: [{ parts: [{ text: 'सिर्फ़ OK लिखो' }] }], generationConfig: { maxOutputTokens: 5 } }); alert('✅ key सेव हुई, AI चालू'); } catch (er) { ls('dipai_key', null); alert('❌ ' + er.message); } CHK_AT = 0; draw(); }

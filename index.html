@@ -202,6 +202,7 @@ function setupDipAI(){
     versions:()=>VER,
     onBadge:n=>{ const b=$("#aiBtn"); if(b) b.style.boxShadow=n?"0 0 0 3px #d33":""; },
     onRemind:()=>{ const b=$("#aiBtn"); if(b){ b.style.boxShadow="0 0 0 3px #e8c46a"; } try{ navigator.vibrate?.([200,100,200]); }catch(_){} toast("🤖 AI सहायक में नई याद/सार"); },
+    async onAutoDay(on){ await setDoc(doc(db,"aiCfg","auto"),{day:on?todayKey():"",by:me.uid,at:serverTimestamp()}); },
     async workerAIToday(){ const d=await getDoc(doc(db,"aiCfg","worker")); return d.exists() && d.data().day===todayKey(); },
     async workers(){ return (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending"&&u.active!==false).map(u=>({id:u.id,name:u.name||u.mobile||"वर्कर"})); },
     async customers(){
