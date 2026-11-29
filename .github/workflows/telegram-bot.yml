@@ -25,6 +25,7 @@ jobs:
         env:
           SA: '${{ secrets.FIREBASE_SA }}'
           TG: '${{ secrets.TELEGRAM_BOT_TOKEN }}'
+          TG_POLL: '${{ vars.TG_POLL }}'
         run: |
           [ -z "$TG" ] && { echo "TELEGRAM_BOT_TOKEN नहीं — रुका"; exit 0; }
           [ -z "$SA" ] && { echo "सेवा खाता नहीं — रुका"; exit 0; }
@@ -75,7 +76,10 @@ jobs:
                       if(pc) L.push("💻 PC पर काम की अनुमति बाकी: "+pc);
             return L.join("\n"); };
           // (2)+(4) आने वाले संदेश
-            const up=await tg("getUpdates",{offset:(meta.offset||0),timeout:0,allowed_updates:["message"]});
+            // ⚠️ बॉट दो और जगह से भी चलता है — टकराव न हो: यहाँ से संदेश पढ़ना (getUpdates) बंद; सिर्फ़ भेजना। पढ़ना तभी जब repo variable TG_POLL=1 हो और कहीं webhook न लगा हो
+            const wh=await tg("getWebhookInfo"); const canPoll=process.env.TG_POLL==="1" && !(wh.ok&&wh.result&&wh.result.url);
+            if(!canPoll) console.log("TG_POLL_OFF (दूसरी जगह से चलता है)");
+            const up=canPoll?await tg("getUpdates",{offset:(meta.offset||0),timeout:0,allowed_updates:["message"]}):{ok:false,result:[]};
             let offset=meta.offset||0;
             for(const u of (up.ok?up.result:[])){ offset=u.update_id+1; n.upd++;
               const m=u.message; if(!m||!m.text||!m.chat||m.chat.type!=="private") continue;
