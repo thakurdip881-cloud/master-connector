@@ -29,9 +29,12 @@ const CSS = `.hub2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr
 .hub .li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:flex-end;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.hub .li label{flex:1 1 100%;min-width:0;display:flex;gap:6px;align-items:center}
 .hub .li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hub .li a,.hub .li button{flex:none;background:none;border:0;font-size:16px;padding:2px;color:var(--txt);text-decoration:none}
 .hub .m{color:var(--mut);font-size:12px}.hub .pin{color:#e7b84a;font-size:11px}
-.aiw{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.aiw .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.aiw{margin-top:10px}.scr{background:#0b1210;border:2px solid #1f3a2e;border-radius:12px;padding:9px 10px;color:#9ff0c3;font:12.5px/1.45 ui-monospace,Menlo,monospace;box-shadow:inset 0 0 18px #0f2a1e}
+.scrTop{display:flex;justify-content:space-between;color:#e7b84a;font-weight:bold;font-size:12px;margin-bottom:6px}.scrNow{color:#fff;font-size:13.5px;padding:6px 0;border-bottom:1px dashed #1f3a2e}
+.scr .log{color:#7fcfa0;max-height:120px;overflow:auto;margin-top:4px}.scr .log div{padding:2px 0;border:0}.scrSt{display:flex;justify-content:space-between;color:#e7b84a;font-size:12px;margin-top:6px;border-top:1px dashed #1f3a2e;padding-top:5px}
+.aiBtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.aiw .aiBtns .aiT{width:100%;border-radius:10px;padding:8px}.aiw .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:14px}
 .aiw .aiT{border:0;border-radius:20px;padding:6px 12px;font-weight:bold;font-size:13px;color:#fff;background:#6b7280}.aiw .aiT.on{background:#1d8a55}
-.aiw .log{font-size:12.5px;color:var(--mut);max-height:150px;overflow:auto;margin-top:4px}.aiw .log div{padding:3px 0;border-bottom:1px dashed var(--line)}
+
 .aiw .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1d8a55;margin-right:6px;animation:aiP 1.4s infinite}@keyframes aiP{50%{opacity:.25}}`;
 
 export async function mount(aiEl, leftEl, rightEl) {
@@ -62,16 +65,14 @@ export async function mount(aiEl, leftEl, rightEl) {
   /* ================= 🤖 AI का काम (स्विच वाले कार्ड में) ================= */
   let CFG = { auto: false, worker: false }, LOG = [], PQ = 0;
   function drawAI() {
-    const on = CFG.auto || CFG.worker;
-    aiEl.innerHTML = `<div class="row"><b>${on ? '<span class="dot"></span>' : '⚪ '}🤖 AI का काम</b><span class="m">${on ? 'चल रहा है' : 'आज रुका है'}</span></div>
-      <div class="row"><span>🔓 Auto-Allow (वर्कर रिमाइंडर, follow-up)</span><button class="aiT${CFG.auto ? ' on' : ''}" data-ai="auto">${CFG.auto ? 'ON' : 'OFF'}</button></div>
-      <div class="row"><span>👷 वर्कर के सवालों का जवाब</span><button class="aiT${CFG.worker ? ' on' : ''}" data-ai="worker">${CFG.worker ? 'ON' : 'OFF'}</button></div>
-      <div class="row"><span>❓ जवाब बाकी सवाल</span><b>${PQ}</b></div>
-      <div class="m">आज AI ने क्या किया (${LOG.length}):</div>
-      <div class="log">${LOG.length ? LOG.map(x => `<div>${esc(hm(x.at))} · ${esc(x.t)}</div>`).join('') : '<div>आज अभी कोई काम नहीं</div>'}</div>
-      <div class="m" style="margin-top:4px">ON सिर्फ़ आज के लिए — रात 12 बजे अपने-आप OFF (रोज़ एक बार Allow)</div>`;
+    const on = CFG.auto || CFG.worker, now = LOG[0];
+    aiEl.innerHTML = `<div class="scr"><div class="scrTop"><span>${on ? '<span class="dot"></span>' : '⚪ '}🤖 AI स्क्रीन</span><span>${on ? 'काम चालू' : 'आज रुका'} · ${hm(new Date())}</span></div>
+      <div class="scrNow">${now ? '▶ अभी: ' + esc(now.t) : (on ? '▶ नए काम का इंतज़ार…' : '⏸ ON करें तो AI काम शुरू करेगा')}</div>
+      <div class="log">${LOG.slice(1, 8).map(x => `<div>${esc(hm(x.at))} ✓ ${esc(x.t)}</div>`).join('') || '<div>— आज का बाकी काम यहाँ दिखेगा —</div>'}</div>
+      <div class="scrSt"><span>आज ${LOG.length} काम</span><span>❓ बाकी सवाल ${PQ}</span></div></div>
+      <div class="aiBtns"><button class="aiT${CFG.auto ? ' on' : ''}" data-ai="auto">🔓 Auto ${CFG.auto ? 'ON' : 'OFF'}</button><button class="aiT${CFG.worker ? ' on' : ''}" data-ai="worker">👷 जवाब ${CFG.worker ? 'ON' : 'OFF'}</button></div>`;
     aiEl.querySelectorAll('[data-ai]').forEach(b => b.onclick = async () => { const k = b.dataset.ai, v = !CFG[k];
-      try { await setDoc(doc(db, 'aiCfg/' + k), { day: v ? todayKey() : '', by: ME.uid, at: serverTimestamp() }); CFG[k] = v; drawAI(); toast(v ? '✅ आज के लिए ON' : '⏸ OFF'); } catch (e) { toast('अनुमति नहीं'); } });
+      try { await setDoc(doc(db, 'aiCfg/' + k), { day: v ? todayKey() : '', by: ME.uid, at: serverTimestamp() }); CFG[k] = v; drawAI(); toast(v ? '✅ आज के लिए ON (रात 12 बजे OFF)' : '⏸ OFF'); } catch (e) { toast('अनुमति नहीं'); } });
   }
   function aiStart() {
     aiEl.classList.add('aiw');

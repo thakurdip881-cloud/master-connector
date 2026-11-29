@@ -69,6 +69,12 @@ textarea{min-height:70px;resize:vertical}
 .sw.on{background:var(--green)}
 .sw i{position:absolute;top:6px;left:6px;width:44px;height:44px;border-radius:50%;background:var(--knob);transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sw.on i{left:70px}
+#tCtl .msg:empty{display:none}
+#tCtl .ctlRow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tCtl .big{flex-direction:row;padding:0;gap:8px}#tCtl .state{font-size:13px;padding:3px 9px;border-radius:9px}
+#tCtl .sw{width:54px;height:30px}#tCtl .sw i{top:4px;left:4px;width:22px;height:22px}#tCtl .sw.on i{left:28px}
+#tCtl .ctlMsgBox{margin-top:6px;font-size:13px;color:var(--mut)}#tCtl .ctlMsgBox summary{cursor:pointer;padding:4px 0}#tCtl .ctlMsgBox textarea{min-height:60px}
+
 .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:10px}
 .row:last-child{border-bottom:0}
 .row span{font-size:14px}.row small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
@@ -141,16 +147,13 @@ a.lnk{display:block;text-align:center;text-decoration:none}
 
   <div id="tCtl" class="tab">
     <div class="card">
-      <h2>ऐप चालू / बंद</h2>
-      <div class="big">
-        <div class="state" id="stTxt">…</div>
-        <button class="sw" id="swBtn" aria-label="ON/OFF"><i></i></button>
-      </div>
-      <label>बंद होने पर यूज़र को दिखने वाला मैसेज</label>
-      <textarea id="msgIn" placeholder="जैसे: अपडेट चल रहा है, 1 घंटे बाद खोलें।"></textarea>
-      <button class="btn gold" id="saveCtl">💾 सेव करें</button>
+      <div class="ctlRow"><h2 style="margin:0">ऐप चालू / बंद</h2>
+        <div class="big"><div class="state" id="stTxt">…</div><button class="sw" id="swBtn" aria-label="ON/OFF"><i></i></button></div></div>
+      <details class="ctlMsgBox"><summary>✏️ बंद होने पर यूज़र का मैसेज</summary>
+        <textarea id="msgIn" placeholder="जैसे: अपडेट चल रहा है, 1 घंटे बाद खोलें।"></textarea>
+        <button class="btn gold" id="saveCtl">💾 सेव करें</button>
+        <div class="note">बदलाव सबके फ़ोन पर लगभग 5–10 मिनट में लागू होता है।</div></details>
       <div class="msg" id="ctlMsg"></div>
-      <div class="note">बदलाव सबके फ़ोन पर लगभग 5–10 मिनट में लागू होता है।</div>
       <div id="hubAI"></div>
     </div>
     <div class="hub2"><div class="card" id="hubL"></div><div class="card" id="hubR"></div></div>
@@ -262,7 +265,7 @@ document.querySelector('[data-t="tWrk"]').addEventListener('click',async()=>{ if
 </script>
 <script type="module">
 // 🤖 AI का काम + 🔗 मल्टी कनेक्टर + 📤 भेजें (hub.js) — ऐप टैब में
-import('./hub.js?v=1').then(m=>m.mount(document.getElementById('hubAI'),document.getElementById('hubL'),document.getElementById('hubR'))).catch(()=>{});
+import('./hub.js?v=2').then(m=>m.mount(document.getElementById('hubAI'),document.getElementById('hubL'),document.getElementById('hubR'))).catch(()=>{});
 </script>
 <script type="module">
 // 🔗 कनेक्शन — कौन सी साइट/सेवा जुड़ी है, जोड़ें/लॉगआउट, नए और आने वाले अपडेट (connections.js)
@@ -381,7 +384,8 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
 /* ---- control ---- */
 let pendingOn=null;
 $('swBtn').onclick=()=>{ pendingOn=!(pendingOn===null?CFG.on:pendingOn); $('swBtn').classList.toggle('on',pendingOn);
-  $('stTxt').textContent=(pendingOn?'● चालू (ON)':'● बंद (OFF)')+' — सेव दबाएँ'; $('stTxt').className='state '+(pendingOn?'on':'off'); };
+  if(!confirm(pendingOn?'ऐप चालू (ON) करना है?':'ऐप बंद (OFF) करना है? सबको मैसेज दिखेगा।')){ pendingOn=null; render(); return; }
+  $('stTxt').textContent=pendingOn?'● ON…':'● OFF…'; $('stTxt').className='state '+(pendingOn?'on':'off'); $('saveCtl').click(); };
 $('saveCtl').onclick=async()=>{ $('saveCtl').disabled=true; await save({on:pendingOn===null?CFG.on:pendingOn,msg:$('msgIn').value.trim()},'ctlMsg'); pendingOn=null; $('saveCtl').disabled=false; };
 
 /* ---- settings ---- */
