@@ -645,20 +645,16 @@ async function showLive(uid, name, back){
     <div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap"><button class="sm lvv" data-v="face" style="width:auto">🙂 आगे कैमरा</button><button class="sec sm lvv" data-v="back" style="width:auto">📷 पीछे कैमरा</button><button class="sec sm lvv" data-v="scr" style="width:auto">🖥️ स्क्रीन</button><button class="sec sm lvv" data-v="both" style="width:auto">दोनों</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><div id="lvFP" style="flex:1;min-width:140px"><b id="lvFL">🙂 चेहरा + 🔊 आवाज़</b><video id="lvF" autoplay playsinline style="width:100%;border-radius:10px;background:#000;min-height:120px"></video></div>
     <div id="lvSP" style="flex:1;min-width:140px"><b>🖥️ स्क्रीन</b><video id="lvS" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000;display:none"></video><div id="lvI"><p class="muted">⏳ स्क्रीन आ रही है…</p></div></div></div>
-    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="sec sm" id="lvTalk" style="width:auto">🎙️ दबाकर बोलें (वर्कर सुनेगा)</button><button class="sec sm" id="lvWake" style="width:auto">🔔 वर्कर को ऐप खोलने को कहें</button></div>
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="sec sm" id="lvWake" style="width:auto">🔔 वर्कर को ऐप खोलने को कहें</button></div>
     <div class="row" style="margin-top:8px;gap:6px"><input id="lvM" placeholder="💬 वर्कर को मैसेज लिखें…" style="flex:1"><button id="lvMs" style="width:auto;flex:none">भेजें</button></div></div>`;
   const pc=new RTCPeerConnection(ICE); pc.addTransceiver("video",{direction:"recvonly"});
-  let myMic=null; try{ myMic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false}); myMic.getAudioTracks().forEach(t=>t.enabled=false); }catch(_){ myMic=null; }
-  const aT=pc.addTransceiver("audio",{direction:myMic?"sendrecv":"recvonly"}); if(myMic) try{ await aT.sender.replaceTrack(myMic.getAudioTracks()[0]); }catch(_){}
+  pc.addTransceiver("audio",{direction:"recvonly"});
   pc.addTransceiver("video",{direction:"recvonly"});
   let nv=0; pc.ontrack=e=>{ if(e.track.kind==="audio"){ const f=$("#lvF"); if(f){ const st=f.srcObject||new MediaStream(); st.addTrack(e.track); f.srcObject=st; f.play().catch(()=>{}); } return; }
     nv++; if(nv===1){ const f=$("#lvF"); if(f){ const st=f.srcObject||new MediaStream(); st.addTrack(e.track); f.srcObject=st; f.play().catch(()=>{}); } }
     else { const tr=e.track, show=()=>{ const v=$("#lvS"); if(v){ v.srcObject=new MediaStream([tr]); v.style.display="block"; const i=$("#lvI"); if(i) i.innerHTML=""; v.play().catch(()=>{}); } }; if(tr.muted) tr.onunmute=show; else show(); } };
   pc.onconnectionstatechange=()=>{ const t=$("#lvT"); if(!t) return; t.textContent=pc.connectionState==="connected"?"🟢 लाइव चालू — चेहरा, आवाज़ और स्क्रीन":pc.connectionState==="failed"?"⚠️ लाइव नहीं जुड़ पाया (दोनों में से किसी का नेट कमज़ोर) — बंद करके दोबारा खोलें; स्क्रीन फ़ोटो चालू हैं":t.textContent; };
-  const stop=()=>{ try{ un&&un(); unS&&unS(); }catch(_){} try{ pc.close(); }catch(_){} try{ myMic&&myMic.getTracks().forEach(t=>t.stop()); }catch(_){} updateDoc(doc(db,"live",uid),{stop:true}).catch(()=>{}); };
-  { const tb=$("#lvTalk"); if(tb){ if(!myMic){ tb.textContent="🎙️ माइक नहीं खुला — अनुमति दें"; tb.disabled=false; }
-      const on=v=>{ if(!myMic) return; myMic.getAudioTracks().forEach(t=>t.enabled=v); tb.textContent=v?"🔴 बोल रहे हैं… (छोड़ें)":"🎙️ दबाकर बोलें (वर्कर सुनेगा)"; tb.classList.toggle("sec",!v); };
-      tb.onpointerdown=e=>{ e.preventDefault(); on(true); }; tb.onpointerup=tb.onpointerleave=tb.onpointercancel=()=>on(false); } }
+  const stop=()=>{ try{ un&&un(); unS&&unS(); }catch(_){} try{ pc.close(); }catch(_){} updateDoc(doc(db,"live",uid),{stop:true}).catch(()=>{}); };
   { const wb=$("#lvWake"); if(wb) wb.onclick=async()=>{ try{ await addDoc(collection(db,"commands"),{text:"🔴 मालिक आपको लाइव देखना चाहते हैं — अभी MASTER CONNECTOR खोलें और खुला रखें।",to:uid,toName:name,kind:"msg",ref:"",autoOpen:true,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); toast("✅ वर्कर को घंटी के साथ बताया"); }catch(e){ toast(errMsg(e)); } }; }
   $("#lvX").onclick=()=>{ stop(); p.classList.add("hidden"); };
   p.querySelectorAll(".lvv").forEach(b=>b.onclick=async()=>{ const v=b.dataset.v; p.querySelectorAll(".lvv").forEach(x=>x.classList.toggle("sec",x!==b));

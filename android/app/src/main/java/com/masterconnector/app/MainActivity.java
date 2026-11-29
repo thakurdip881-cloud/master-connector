@@ -35,7 +35,8 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     private static final String APP_URL = "https://thakurdip881-cloud.github.io/master-connector/";
-    private static final int REQ_PERM = 7, REQ_VOICE = 8, REQ_FILE = 9, REQ_MEDIA = 10;
+    private static final int REQ_PERM = 7, REQ_VOICE = 8, REQ_FILE = 9, REQ_MEDIA = 10, REQ_SCREEN = 11;
+    private String[] pendingScr = null;
     private PermissionRequest mediaReq;
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
@@ -137,6 +138,7 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_FILE) { fileDone(res, data); return; }
+        if (req == REQ_SCREEN) { if (res == RESULT_OK && data != null && pendingScr != null) ScreenService.start(this, res, data, pendingScr[0], pendingScr[1]); pendingScr = null; return; }
         if (req != REQ_VOICE) return;
         ArrayList<String> r = data == null ? null : data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
         voiceResult(res == RESULT_OK && r != null && !r.isEmpty() ? r.get(0) : "?");
@@ -220,9 +222,24 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
-        public void stopDuty() { runOnUiThread(() -> DutyService.stop(MainActivity.this)); }
+        public void stopDuty() { runOnUiThread(() -> { DutyService.stop(MainActivity.this); ScreenService.stop(MainActivity.this); }); }
         @JavascriptInterface
-        public int version() { return 5; }
+        public int version() { return 6; }
+        /** 🖥️ स्क्रीन जाँच: एक बार Android का "Start now" — फिर ड्यूटी में स्क्रीन फ़ोटो (ScreenService) */
+        @JavascriptInterface
+        public void startScreen(String uid, String rt) {
+            runOnUiThread(() -> {
+                if (ScreenService.running) return;
+                try { pendingScr = new String[]{uid, rt};
+                    android.media.projection.MediaProjectionManager pm = (android.media.projection.MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
+                    startActivityForResult(pm.createScreenCaptureIntent(), REQ_SCREEN);
+                } catch (Exception e) { pendingScr = null; }
+            });
+        }
+        @JavascriptInterface
+        public boolean screenOn() { return ScreenService.running; }
+        @JavascriptInterface
+        public void stopScreen() { runOnUiThread(() -> ScreenService.stop(MainActivity.this)); }
         /** 🎙️ बोलकर पूछें — Google की फ़्री बोलने-से-लिखने वाली सुविधा; नतीजा window.__dipVoice(text) में */
         @JavascriptInterface
         public void listen(String lang) {
