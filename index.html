@@ -987,10 +987,16 @@ async function showRefLink(u){ const p=$("#popup"); p.classList.remove("hidden")
   const link=TOUR_URL+"?ref="+code, msg="नमस्ते! DIP Tour & Travels में रजिस्टर करें: "+link+"\nवर्कर ID: "+code, m=mobDigits(u.mobile);
   const cp=(t,ok)=>{ try{ navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast("कॉपी नहीं हुआ")); }catch(_){ toast("कॉपी नहीं हुआ"); } };
   p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🆔 ${esc(u.name)}</h3><button class="sec sm" id="rlx">बंद</button></div>
-    <p style="font-size:22px;margin:10px 0 4px">वर्कर ID: <b>${esc(code)}</b></p><button id="rlc" style="width:100%">📋 ID कॉपी</button>
-    <p class="muted" style="margin:12px 0 4px">ग्राहक link:</p><input readonly value="${esc(link)}" style="width:100%"><button id="rll" style="width:100%;margin-top:6px">📋 link कॉपी</button>
+    <p style="font-size:22px;margin:10px 0 4px">वर्कर ID: <b>${esc(code)}</b></p><div class="row" style="gap:6px"><button id="rlc" style="flex:1">📋 ID कॉपी</button>${canEdit?`<button id="rle" class="sec" style="flex:1">✏️ ID बदलें</button>`:""}</div>
+    <p class="muted" style="margin:12px 0 4px">ग्राहक link:</p><div style="background:#f1f5f9;border:1px dashed #0e8a6a;border-radius:10px;padding:8px 10px;font-size:14px;word-break:break-all;user-select:all">${esc(link)}</div><button id="rll" style="width:100%;margin-top:6px">📋 link कॉपी</button>
     <button id="rlm" class="sec" style="width:100%;margin-top:6px">📋 पूरा मैसेज कॉपी (link + ID)</button>
     ${m?`<a href="https://wa.me/91${m}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="ok" style="width:100%;margin-top:6px">💬 ${esc(u.name)} को WhatsApp पर भेजें</button></a>`:""}</div>`;
+  { const e=$("#rle"); if(e) e.onclick=async()=>{ const v=(prompt("नया 8 अंक का वर्कर ID लिखें (पुराना link बंद हो जाएगा, पुराने ग्राहक इसी वर्कर के रहेंगे):",code)||"").replace(/\D/g,""); if(!v||v===code) return;
+      if(!/^[1-9]\d{7}$/.test(v)) return toast("ID 8 अंक का हो, 0 से शुरू न हो");
+      try{ if((await getDoc(doc(db,"refCodes",v))).exists()) return toast("यह ID पहले से किसी और का है");
+        await setDoc(doc(db,"refCodes",v),{uid:u.id}); await deleteDoc(doc(db,"refCodes",code));
+        const cs=await getDocs(query(collection(db,"tCustomers"),where("ref","==",u.id))); for(const d of cs.docs){ if(d.data().refCode===code) await updateDoc(d.ref,{refCode:v}).catch(()=>{}); }
+        toast("✅ नया ID: "+v); showRefLink(u); }catch(x){ toast(errMsg(x)); } }; }
   $("#rlx").onclick=()=>p.classList.add("hidden"); $("#rlc").onclick=()=>cp(code,"📋 ID कॉपी हो गया"); $("#rll").onclick=()=>cp(link,"📋 link कॉपी हो गया"); $("#rlm").onclick=()=>cp(msg,"📋 मैसेज कॉपी हो गया");
 }
 async function pageMyCust(){
