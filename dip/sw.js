@@ -1,6 +1,6 @@
 /* DIP Master AI — service worker (ऑफ़लाइन चलाने के लिए)
    नया वर्ज़न डालें तो CACHE का नाम बदल दें (v1 → v2), ताकि फ़ोन में नई फ़ाइलें आ जाएँ। */
-const CACHE = 'dip-master-ai-v16';
+const CACHE = 'dip-master-ai-v17';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -10,7 +10,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE && k.startsWith('dip-master-ai-')).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
