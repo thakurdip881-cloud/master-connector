@@ -173,12 +173,62 @@ async function aiSummary(){
   if(idle.length) lines.push(`⚠️ फ़ोन से दूर: ${idle.map(d=>esc(d.name)).join(", ")}`); if(far.length) lines.push(`🚩 जगह से दूर: ${far.map(d=>esc(d.name)).join(", ")}`); if(pend.length) lines.push(`⏳ मंज़ूरी बाकी: ${pend.map(u=>esc(u.name)).join(", ")}`);
   return {short:`${open.length} ड्यूटी पर · ${absent.length} नहीं आए${idle.length||far.length?` · ⚠️ ${idle.length+far.length}`:""}`, lines, notify:`${open.length} ड्यूटी पर, ${absent.length} आज नहीं आए${idle.length?`, ${idle.length} फ़ोन से दूर`:""}`};
 }
+/* 🤖 AI सहायक (सिर्फ़ मालिक) — ग्राहक + वर्कर संभाले, सिस्टम जाँचे; हर काम पर Allow. कोड: ai-agent.js */
+function setupDipAI(){
+  const VER={}; const rd=(u,re,k)=>fetch(u+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{ const m=t.match(re); if(m) VER[k]=m[1]; }).catch(()=>{});
+  const host={
+    app:"MASTER CONNECTOR", owner:(profile&&profile.name)||"मालिक", button:false,
+    page:()=>{ const t=TABS_ADMIN.find(x=>x[0]===tab); return t?t[2]:(tab||"—"); },
+    pages:TABS_ADMIN.map(([k,,t])=>[k,t]), stages:STAGES,
+    versions:()=>VER,
+    onBadge:n=>{ const b=$("#aiBtn"); if(b) b.style.boxShadow=n?"0 0 0 3px #d33":""; },
+    async workers(){ return (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending"&&u.active!==false).map(u=>({id:u.id,name:u.name||u.mobile||"वर्कर"})); },
+    async customers(){
+      const [cs,fs,us]=await Promise.all([getDocs(collection(db,"tCustomers")),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(500))),getDocs(collection(db,"users"))]);
+      const F=fs.docs.map(d=>d.data()), U={}; us.docs.forEach(d=>U[d.id]=d.data().name||"");
+      return cs.docs.map(d=>({id:d.id,...d.data()})).map(c=>{ const f=F.filter(x=>x.cust===c.id), nx=f.find(x=>x.next);
+        return {id:c.id,name:c.name||"",phone:c.wa||c.mobile||"",tg:c.tg||"",wid:c.ref||"",worker:c.ref?(U[c.ref]||"(हटाया वर्कर)"):"",stage:stName(stOf(f)),next:nx?nx.next:"",note:f[0]?f[0].note:"",src:"वर्कर/टूर ग्राहक"}; });
+    },
+    async checks(){
+      const out=[], ok=(n,g,d)=>out.push({n,ok:!!g,d});
+      try{
+        const [us,cs,fs,ds]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"tCustomers")),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(500))),getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(60)))]);
+        ok("Firebase डेटाबेस",1,"जुड़ा");
+        const W=us.docs.map(d=>d.data()).filter(u=>u.role!=="admin"), pend=W.filter(u=>u.status==="pending").length;
+        ok("वर्कर मंज़ूरी",!pend,pend?pend+" वर्कर मंज़ूरी का इंतज़ार कर रहे — 👥 वर्कर पेज":"कोई बाकी नहीं · कुल "+W.length+" वर्कर");
+        const C=cs.docs.map(d=>({id:d.id,...d.data()})), noW=C.filter(c=>!c.ref).length;
+        ok("ग्राहक → वर्कर",!noW,noW?noW+" ग्राहक किसी वर्कर को नहीं दिए":"सबके वर्कर तय · कुल "+C.length+" ग्राहक");
+        const due=dueFups(fs.docs.map(d=>d.data()));
+        ok("आज की follow-up",!due.length,due.length?due.length+" ग्राहकों से आज बात करनी है: "+due.slice(0,4).map(f=>f.cname).join(", "):"कोई बाकी नहीं");
+        const stale=ds.docs.map(d=>d.data()).filter(d=>!d.end&&toD(d.start)&&Date.now()-toD(d.start)>14*3600e3);
+        ok("ड्यूटी",!stale.length,stale.length?stale.length+" ड्यूटी 14 घंटे से ज़्यादा खुली: "+stale.map(d=>d.name).slice(0,3).join(", "):"ठीक");
+      }catch(e){ ok("Firebase डेटाबेस",0,"नहीं खुला: "+errMsg(e)); }
+      for(const [n,u] of [["ग्राहक ऐप (टूर)",TOUR_URL],["ऐप ON/OFF (dip-config)","https://raw.githubusercontent.com/thakurdip881-cloud/dip-config/main/config.json"]]){
+        try{ const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"}); ok(n,r.ok,r.ok?"चालू":"दिक्कत ("+r.status+")"); }catch(_){ ok(n,0,"नहीं खुली"); } }
+      return out;
+    },
+    run:{
+      async status(a,c){ if(!c.id) throw new Error("ग्राहक नहीं मिला"); if(!STAGES.some(x=>x[0]===a.stage)) throw new Error("स्थिति गलत");
+        await addDoc(collection(db,"followups"),{uid:me.uid,wname:"मालिक (AI)",cust:c.id,cname:c.name||"",note:(a.text||"स्थिति: "+stName(a.stage)).slice(0,300),next:"",stage:a.stage,at:serverTimestamp()}); return "स्थिति: "+stName(a.stage); },
+      async followup(a,c){ if(!c.id) throw new Error("ग्राहक नहीं मिला"); if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")) throw new Error("तारीख गलत");
+        await addDoc(collection(db,"followups"),{uid:me.uid,wname:"मालिक (AI)",cust:c.id,cname:c.name||"",note:(a.text||"").slice(0,300),next:a.date,at:serverTimestamp()}); return "अगली बात: "+a.date; },
+      async assign(a,c){ if(!c.id) throw new Error("ग्राहक नहीं मिला"); const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला");
+        await updateDoc(doc(db,"tCustomers",c.id),{ref:w.id}); return c.name+" → "+w.name; },
+      async msgWorker(a){ const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला"); if(!a.text) throw new Error("मैसेज खाली");
+        await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:w.id,toName:w.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return w.name+" को मैसेज गया"; },
+      async go(a){ if(!TABS_ADMIN.some(x=>x[0]===a.page)) throw new Error("पेज नहीं मिला"); go(a.page); return "पेज खुला"; }
+    }
+  };
+  const start=()=>{ window.DipAgent.init(host); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
+  if(window.DipAgent) return start();
+  const s=document.createElement("script"); s.src="ai-agent.js?v=1"; s.onload=start; document.head.appendChild(s);
+}
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
   const run = async (hourly) => { try{ aiLast=await aiSummary(); aiLast.at=new Date(); $("#aiTxt").innerHTML=`<b>AI · ${fmtT(aiLast.at)}</b><br>${esc(aiLast.short)}`;
     if(hourly && canEdit && aiLast.notify && window.Notification && Notification.permission==="granted"){ try{ new Notification("🤖 MASTER CONNECTOR",{body:aiLast.notify,icon:"icon-192.png"}); }catch(_){} } }catch(_){ $("#aiTxt").textContent="AI सहायक"; } };
   run(false); window.__aiIv=setInterval(()=>run(true),3600e3);
-  b.onclick = async () => { await run(false); const p=$("#popup"); p.classList.remove("hidden");
+  b.onclick = async () => { if(isOwner && window.DipAgent){ window.DipAgent.open(); return; } await run(false); const p=$("#popup"); p.classList.remove("hidden");
     p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🤖 AI रिपोर्ट</h3><button class="sec sm" id="aix">बंद</button></div>
       <p class="muted">${aiLast?`${fmtD(aiLast.at)} ${fmtT(aiLast.at)} — हर घंटे अपने-आप ताज़ा`:""}</p>${(aiLast?.lines||[]).map(l=>`<p style="margin:6px 0">${l}</p>`).join("")}
       <button class="ok" id="aiG" style="width:100%;margin-top:8px">🎙️ AI से पूछें — पूरा गाइड (लॉगिन, पासवर्ड, जॉइनिंग, खाता बंद…)</button>
@@ -385,6 +435,7 @@ onAuthStateChanged(auth, async user => {
   startAIBox();
   watchCommands();
   buildNav();
+  if(isOwner) setupDipAI();
   startVoiceAI();
   startVoiceAlerts();
   if(!canEdit) workerFupNag();

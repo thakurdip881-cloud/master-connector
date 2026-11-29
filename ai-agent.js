@@ -1,0 +1,235 @@
+/* 🤖 DIP AI सहायक — ग्राहक संभालना, पूरा सिस्टम जाँचना, आपसे बात करना.
+   नियम: AI खुद कुछ नहीं करता — हर काम का कार्ड बनता है, आप ✅ Allow दबाएँ तभी होता है.
+   एक ही फ़ाइल: MASTER CONNECTOR (वर्कर + टूर ग्राहक) और 30% Partner (रेफ़र ग्राहक) दोनों में.
+   फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
+(function () {
+  if (window.DipAgent) return;
+  const V = 'ai-1';
+  const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
+  const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const when = t => new Date(t).toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const TYPES = {
+    wa: '💬 WhatsApp मैसेज', tg: '✈️ Telegram खोलें', status: '🏷️ स्थिति बदलें', followup: '⏰ follow-up तारीख',
+    assign: '👷 वर्कर को देना', msgWorker: '📢 वर्कर को मैसेज', go: '📍 पेज खोलें', check: '🔍 सिस्टम जाँच', note: '📝 नोट',
+    task: '📋 नया काम जोड़ें', taskDone: '☑️ काम पूरा'
+  };
+
+  let H = null, root = null, CUST = [], CUST_AT = 0, CHK = [], CHK_AT = 0, busy = false, view = 'chat';
+  const chat = J('dipai_chat', []).slice(-30);
+  const TASKS = () => J('dipai_tasks', []);
+  const setTasks = L => ls('dipai_tasks', JSON.stringify(L.slice(0, 100)));
+  const vers = () => { try { return H.versions ? H.versions() : {}; } catch (e) { return {}; } };
+  const KEY = () => (H && H.key && H.key()) || ls('dipai_key') || '';
+  const saveChat = () => ls('dipai_chat', JSON.stringify(chat.slice(-30)));
+  const log = e => { const L = J('dipai_log', []); L.unshift({ at: Date.now(), app: H.app, page: page(), ...e }); ls('dipai_log', JSON.stringify(L.slice(0, 200))); };
+  const page = () => { try { return H.page() || '—'; } catch (e) { return '—'; } };
+  const $ = s => root.querySelector(s);
+
+  /* ---------- डेटा ---------- */
+  async function customers(force) {
+    if (!force && CUST.length && Date.now() - CUST_AT < 300000) return CUST;
+    try { CUST = (await H.customers()) || []; CUST_AT = Date.now(); } catch (e) { }
+    return CUST;
+  }
+  async function runChecks(force) {
+    if (!force && CHK.length && Date.now() - CHK_AT < 1800000) return CHK;
+    const out = [];
+    try { (await H.checks()).forEach(x => out.push(x)); } catch (e) { out.push({ n: 'ऐप की जाँच', ok: false, d: 'नहीं चली: ' + (e.message || e) }); }
+    out.push(KEY() ? { n: 'AI (Gemini key)', ok: true, d: 'जुड़ा' } : { n: 'AI (Gemini key)', ok: false, d: 'key नहीं डाली — ⚙️ में डालें' });
+    if (!navigator.onLine) out.push({ n: 'इंटरनेट', ok: false, d: 'बंद है' });
+    CHK = out; CHK_AT = Date.now(); badge(); return CHK;
+  }
+  const bad = () => CHK.filter(x => !x.ok).length;
+
+  /* ---------- AI ---------- */
+  async function gem(body) {
+    const k = KEY(); if (!k) throw new Error('पहले ⚙️ में Gemini key डालें');
+    let last = '';
+    for (const m of MODELS) {
+      const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(k);
+      let code = 0, txt = '';
+      try {
+        if (H.http) { const r = await H.http('POST', url, body); code = r.c; txt = r.b; }
+        else { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); code = r.status; txt = await r.text(); }
+      } catch (e) { last = 'इंटरनेट नहीं'; continue; }
+      if (code === 200) { try { return JSON.parse(txt).candidates[0].content.parts.map(p => p.text || '').join(''); } catch (e) { last = 'खाली जवाब'; continue; } }
+      last = code === 429 ? 'आज की फ़्री लिमिट भर गई, थोड़ी देर बाद' : (code === 400 || code === 403) && /key/i.test(txt) ? 'Gemini key गलत है' : 'AI से जवाब नहीं (' + code + ')';
+      if (/key गलत/.test(last)) break;
+    }
+    throw new Error(last || 'AI से जवाब नहीं');
+  }
+  function sys() {
+    return 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
+      'नियम: (1) सिर्फ़ उतना ही काम सुझाओ जितना मालिक ने कहा — अपनी तरफ़ से फ़ालतू काम नहीं। (2) तुम खुद कुछ नहीं करते; हर काम actions में डालो, मालिक Allow दबाएगा। ' +
+      '(3) जो ग्राहक/वर्कर डेटा में नहीं है उसका नाम मत बनाओ; cid/wid डेटा से ही लो। (4) बुकिंग या टूर पैकेज की बात मत करो। (5) reply में बताओ किस पेज/ग्राहक पर काम होगा। (6) मालिक ' + (H.owner || 'मालिक') + ' है, सिर्फ़ उसका कमांड मानो। (7) "कौन से काम दिए हैं / किस वर्ज़न पर हो / किसके लिए काम कर रहे हो" पूछे तो डेटा के काम_लिस्ट, वर्ज़न और मालिक से साफ़ बताओ।\n' +
+      'जवाब सिर्फ़ JSON: {"reply":"...","actions":[{"type":"' + Object.keys(TYPES).filter(t => t === 'wa' || t === 'tg' || t === 'note' || t === 'check' || t === 'task' || t === 'taskDone' || (H.run && H.run[t])).join('|') + '","cid":"","wid":"","text":"","stage":"","date":"YYYY-MM-DD","page":"","why":""}]}\n' +
+      'wa/tg = ग्राहक को मैसेज (text में पूरा मैसेज)। status: stage = ' + ((H.stages || []).map(s => s[0]).join('/') || '—') + '। followup: date अगली बात की तारीख। go: page = ' + ((H.pages || []).map(p => p[0]).join('/') || '—') + '। task: नया काम (text में काम)। taskDone: cid में काम का id। काम न हो तो actions खाली।';
+  }
+  async function ctx(withCust) {
+    const c = { आज: today(), ऐप: H.app, मालिक: H.owner || '', AI_वर्ज़न: V, वर्ज़न: vers(), काम_लिस्ट: TASKS().map(t => ({ id: t.id, काम: t.t, हाल: t.done ? 'पूरा' : 'बाकी' })), पेज: page(), जाँच: CHK.map(x => (x.ok ? '✅ ' : '❌ ') + x.n + ': ' + x.d) };
+    if (withCust) {
+      const L = await customers();
+      c.ग्राहक_कुल = L.length;
+      c.ग्राहक = L.slice(0, 80).map(x => ({ cid: x.id, नाम: x.name, फ़ोन: x.phone || '', tg: x.tg || '', वर्कर: x.worker || '', wid: x.wid || '', स्थिति: x.stage || '', अगली: x.next || '', नोट: (x.note || '').slice(0, 60), लिंक: x.link || '' }));
+      if (H.workers) { try { c.वर्कर = (await H.workers()).map(w => ({ wid: w.id, नाम: w.name })); } catch (e) { } }
+    }
+    return c;
+  }
+  async function ask(text) {
+    if (busy || !text.trim()) return;
+    busy = true; chat.push({ r: 'u', t: text.trim(), at: Date.now() }); saveChat(); draw();
+    try {
+      const needCust = /ग्राहक|कस्टमर|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|किस|कौन|सब|लिस्ट|बाकी|आज/i.test(text);
+      const hist = chat.slice(-8).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.r === 'u' ? m.t : JSON.stringify({ reply: m.t, actions: m.a || [] }) }] }));
+      while (hist.length > 1 && hist[0].role !== 'user') hist.shift();
+      hist[hist.length - 1].parts[0].text = 'डेटा: ' + JSON.stringify(await ctx(needCust)) + '\n\nमालिक: ' + text.trim();
+      const out = await gem({ systemInstruction: { parts: [{ text: sys() }] }, contents: hist, generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1500, temperature: 0.3 } });
+      let j; try { j = JSON.parse(out.replace(/^```json|```$/g, '').trim()); } catch (e) { j = { reply: out, actions: [] }; }
+      const acts = (j.actions || []).filter(a => TYPES[a.type]).slice(0, 12).map((a, i) => ({ ...a, id: Date.now() + '_' + i, st: 'wait' }));
+      chat.push({ r: 'a', t: String(j.reply || '').slice(0, 1500), a: acts, at: Date.now() });
+    } catch (e) { chat.push({ r: 'a', t: '⚠️ ' + e.message, a: [], at: Date.now() }); }
+    busy = false; saveChat(); draw();
+  }
+
+  /* ---------- Allow → काम ---------- */
+  const openU = u => { if (H.openUrl) return H.openUrl(u); window.open(u, '_blank'); };
+  const clip = t => { try { if (H.setClip) return H.setClip(t); navigator.clipboard.writeText(t); } catch (e) { } };
+  const custOf = id => CUST.find(x => x.id === id) || {};
+  const phoneOf = c => { const d = String(c.phone || '').replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
+  async function run(a) {
+    const c = custOf(a.cid), t = a.text || '';
+    switch (a.type) {
+      case 'wa': { const p = phoneOf(c); if (!p) throw new Error('इस ग्राहक का नंबर नहीं'); openU('https://wa.me/' + p + '?text=' + encodeURIComponent(t)); return 'WhatsApp खुला — वहाँ भेजें दबाएँ'; }
+      case 'tg': { const u = String(c.tg || '').replace(/^@/, ''); if (!u) throw new Error('इस ग्राहक का Telegram नहीं'); clip(t); openU('https://t.me/' + u); return 'Telegram खुला — मैसेज कॉपी है, पेस्ट करके भेजें'; }
+      case 'note': return 'नोट सेव';
+      case 'task': { if (!t) throw new Error('काम खाली है'); const L = TASKS(); L.unshift({ id: 'k' + Date.now(), t: t.slice(0, 200), at: Date.now(), done: 0 }); setTasks(L); return 'काम लिस्ट में जुड़ा'; }
+      case 'taskDone': { const L = TASKS(); const k = L.find(x => x.id === a.cid); if (!k) throw new Error('काम नहीं मिला'); k.done = Date.now(); setTasks(L); return 'काम पूरा ✅'; }
+      case 'check': await runChecks(true); view = 'check'; return 'जाँच पूरी — ' + (bad() ? bad() + ' दिक्कत' : 'सब ठीक');
+      default:
+        if (!H.run || !H.run[a.type]) throw new Error('यह काम इस ऐप में नहीं होता');
+        const r = await H.run[a.type](a, c); CUST_AT = 0; return r || 'हो गया';
+    }
+  }
+  async function allow(mi, id) {
+    const a = (chat[mi].a || []).find(x => x.id === id); if (!a || a.st !== 'wait') return;
+    a.st = 'run'; draw();
+    try { a.res = await run(a); a.st = 'ok'; } catch (e) { a.res = e.message || String(e); a.st = 'err'; }
+    log({ type: a.type, cust: custOf(a.cid).name || '', text: (a.text || a.stage || a.date || a.page || '').slice(0, 120), res: a.res, ok: a.st === 'ok' });
+    saveChat(); draw();
+  }
+
+  /* ---------- दिखावट ---------- */
+  const CSS = '#dipai-b{position:fixed;left:12px;bottom:86px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#d4a84a;color:#111;font-size:26px;box-shadow:0 3px 10px #0006}' +
+    '#dipai-b i{position:absolute;top:-4px;right:-4px;background:#d33;color:#fff;font:bold 12px sans-serif;border-radius:10px;padding:2px 6px;font-style:normal}' +
+    '#dipai{position:fixed;inset:0;z-index:9999;background:#14161b;color:#eee;display:flex;flex-direction:column;font:15px/1.45 system-ui,sans-serif}' +
+    '#dipai .hd{padding:10px 12px;background:#1d2027;border-bottom:1px solid #333;display:flex;gap:8px;align-items:center}#dipai .hd b{color:#e8c46a;flex:1}' +
+    '#dipai .pg{font-size:12px;color:#9ab;padding:4px 12px;background:#1a1d23}' +
+    '#dipai .tb{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid #2a2d34}#dipai .tb button{flex:1;padding:8px 2px;border-radius:8px;border:1px solid #333;background:#222;color:#ddd;font-size:13px}#dipai .tb .on{background:#d4a84a;color:#111;border-color:#d4a84a}' +
+    '#dipai .bd{flex:1;overflow:auto;padding:10px}#dipai .m{margin:6px 0;padding:8px 10px;border-radius:10px;max-width:92%;white-space:pre-wrap;word-break:break-word}' +
+    '#dipai .u{background:#2b4a6b;margin-left:auto}#dipai .a{background:#262a32}#dipai .t{font-size:11px;color:#889}' +
+    '#dipai .ac{border:1px solid #444;border-radius:10px;padding:8px;margin:6px 0;background:#1b1e24}#dipai .ac .w{font-size:12px;color:#9ab}' +
+    '#dipai .ac button,#dipai .bt{padding:7px 12px;border-radius:8px;border:0;margin:6px 6px 0 0;font-size:14px}#dipai .ok{background:#2e9d5a;color:#fff}#dipai .no{background:#444;color:#ddd}' +
+    '#dipai .ft{display:flex;gap:6px;padding:8px;border-top:1px solid #333;background:#1d2027}#dipai .ft textarea{flex:1;border-radius:10px;border:1px solid #444;background:#111;color:#eee;padding:8px;font-size:15px;resize:none;height:44px}' +
+    '#dipai .ft button{border:0;border-radius:10px;background:#d4a84a;color:#111;font-size:20px;width:46px}#dipai .rw{padding:8px;border-bottom:1px solid #2a2d34}' +
+    '#dipai input{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #444;background:#111;color:#eee;margin-top:6px}#dipai .x{background:none;border:0;color:#ccc;font-size:22px}' +
+    '#dipai .ch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#dipai .ch button{padding:6px 10px;border-radius:16px;border:1px solid #555;background:#20242b;color:#ddd;font-size:13px}';
+  function badge() { try { H.onBadge && H.onBadge(bad()); } catch (e) { } const b = document.getElementById('dipai-b'); if (!b) return; const n = bad(); b.innerHTML = '🤖' + (n ? '<i>' + n + '</i>' : ''); }
+  const SUG = ['तुम्हें कौन-कौन से काम दिए हैं, किस वर्ज़न पर और किसके लिए काम कर रहे हो?', 'आज किन ग्राहकों से बात करनी है?', 'जिनका follow-up बाकी है उन्हें मैसेज तैयार करो', 'पूरा सिस्टम जाँचो और दिक्कत बताओ', 'कौन सा ग्राहक किस वर्कर का है?'];
+  function draw() {
+    if (!root) return;
+    $('.pg').textContent = '📍 अभी पेज: ' + page() + ' · ' + H.app + (busy ? ' · 🤖 सोच रहा है…' : '');
+    root.querySelectorAll('.tb button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+    const bd = $('.bd'); $('.ft').style.display = view === 'chat' ? 'flex' : 'none';
+    if (view === 'chat') {
+      bd.innerHTML = (chat.length ? '' : '<div class="m a">नमस्ते! मैं आपका AI सहायक हूँ। जो काम कहेंगे वही करूँगा — हर काम से पहले आपसे ✅ Allow माँगूँगा।</div><div class="ch">' + SUG.map(s => '<button data-q="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>') +
+        chat.map((m, i) => '<div class="m ' + m.r + '">' + esc(m.t) + '<div class="t">' + when(m.at) + '</div></div>' +
+          (m.a || []).map(a => { const c = custOf(a.cid);
+            return '<div class="ac"><b>' + TYPES[a.type] + '</b>' + (c.name ? ' · 👤 ' + esc(c.name) : '') + (a.page ? ' · 📍 ' + esc(a.page) : '') +
+              (a.text ? '<div style="margin-top:4px;white-space:pre-wrap">' + esc(a.text) + '</div>' : '') + (a.stage ? '<div>स्थिति: ' + esc(a.stage) + '</div>' : '') + (a.date ? '<div>तारीख: ' + esc(a.date) + '</div>' : '') +
+              (a.why ? '<div class="w">क्यों: ' + esc(a.why) + '</div>' : '') +
+              (a.st === 'wait' ? '<button class="ok" data-al="' + i + '|' + a.id + '">✅ Allow</button><button class="no" data-dn="' + i + '|' + a.id + '">❌ नहीं</button>'
+                : '<div class="w">' + (a.st === 'run' ? '⏳ हो रहा है…' : a.st === 'ok' ? '✅ ' + esc(a.res) : a.st === 'no' ? '❌ मना किया' : '⚠️ ' + esc(a.res)) + '</div>') + '</div>'; }).join('') +
+          ((m.a || []).filter(a => a.st === 'wait').length > 1 ? '<button class="bt ok" data-all="' + i + '">✅ सब Allow</button>' : '')).join('');
+      bd.scrollTop = 1e9;
+    } else if (view === 'cust') {
+      bd.innerHTML = '<div class="w" style="color:#9ab">कुल ' + CUST.length + ' ग्राहक · <button class="bt no" data-rf="c">🔄</button></div><input id="dpF" placeholder="🔍 नाम / नंबर / वर्कर खोजें">' + '<div id="dpL"></div>';
+      const f = () => { const q = ($('#dpF').value || '').toLowerCase(); const L = CUST.filter(x => !q || [x.name, x.phone, x.worker, x.tg, x.stage].join(' ').toLowerCase().includes(q));
+        $('#dpL').innerHTML = L.slice(0, 100).map(x => '<div class="rw"><b>' + esc(x.name || '—') + '</b>' + (x.stage ? ' · ' + esc(x.stage) : '') + '<div class="w" style="font-size:12px;color:#9ab">' +
+          [x.phone && '📱 ' + x.phone, x.tg && '✈️ ' + x.tg, x.worker && '👷 ' + x.worker, x.next && '⏰ ' + x.next, x.src && '📂 ' + x.src].filter(Boolean).map(esc).join(' · ') + '</div>' +
+          '<button class="bt no" data-askc="' + esc(x.id) + '">🤖 इस ग्राहक का काम</button></div>').join('') || '<div class="rw">कोई नहीं</div>'; };
+      $('#dpF').oninput = f; f();
+    } else if (view === 'check') {
+      bd.innerHTML = '<button class="bt ok" data-rf="k">🔍 अभी पूरा सिस्टम जाँचें</button><button class="bt no" data-fix="1">🤖 AI से ठीक करने के काम</button>' +
+        (CHK_AT ? '<div class="t" style="margin:6px 0">आखिरी जाँच: ' + when(CHK_AT) + ' · अपने-आप हर 30 मिनट (ऐप खुला हो तो)</div>' : '') +
+        CHK.map(x => '<div class="rw">' + (x.ok ? '✅' : '❌') + ' <b>' + esc(x.n) + '</b><div class="w" style="font-size:12px;color:#9ab">' + esc(x.d) + '</div></div>').join('');
+    } else if (view === 'task') {
+      const L = TASKS(), vv = vers();
+      bd.innerHTML = '<div class="rw"><b>👑 मालिक:</b> ' + esc(H.owner || '—') + '<br><b>🤖 AI:</b> ' + V + ' · <b>ऐप:</b> ' + esc(H.app) + '<div class="w" style="font-size:12px;color:#9ab">' + Object.keys(vv).map(k => esc(k) + ': ' + esc(vv[k])).join(' · ') + '</div></div>' +
+        '<input id="dpT" placeholder="➕ नया काम लिखें"><button class="bt ok" data-at="1">➕ जोड़ें</button>' +
+        (L.map(t => '<div class="rw">' + (t.done ? '☑️ <s>' : '⬜ <b>') + esc(t.t) + (t.done ? '</s>' : '</b>') + '<div class="w" style="font-size:12px;color:#9ab">' + when(t.at) + (t.done ? ' · पूरा ' + when(t.done) : '') + '</div>' +
+          (t.done ? '' : '<button class="bt ok" data-td="' + t.id + '">☑️ पूरा</button><button class="bt no" data-ta="' + t.id + '">🤖 AI से करवाएँ</button>') + '<button class="bt no" data-tx="' + t.id + '">🗑️</button></div>').join('') || '<div class="rw">अभी कोई काम नहीं दिया</div>');
+    } else if (view === 'log') {
+      const L = J('dipai_log', []);
+      bd.innerHTML = '<div class="w" style="color:#9ab">किस पेज पर, किस ग्राहक का, क्या काम हुआ (आखिरी 200)</div>' + (L.map(x => '<div class="rw">' + (x.ok ? '✅' : '⚠️') + ' <b>' + esc(TYPES[x.type] || x.type) + '</b>' + (x.cust ? ' · 👤 ' + esc(x.cust) : '') +
+        '<div class="w" style="font-size:12px;color:#9ab">' + when(x.at) + ' · ' + esc(x.app) + ' · 📍 ' + esc(x.page) + (x.text ? ' · ' + esc(x.text) : '') + ' → ' + esc(x.res || '') + '</div></div>').join('') || '<div class="rw">अभी कोई काम नहीं हुआ</div>');
+    } else if (view === 'set') {
+      bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +
+        (H.key && H.key() ? '' : '<input id="dpK" placeholder="AIza..." autocomplete="off"><button class="bt ok" data-sk="1">✅ जाँचकर सेव</button><a class="bt no" style="display:inline-block;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 फ़्री key लें</a>') + '</div>' +
+        '<div class="rw"><button class="bt no" data-clr="1">🧹 बातचीत साफ़ करें</button></div><div class="t">वर्ज़न ' + V + '</div>';
+    }
+  }
+  function open() {
+    if (root) { root.style.display = 'flex'; draw(); return; }
+    root = document.createElement('div'); root.id = 'dipai';
+    root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div>' +
+      '<div class="tb"><button data-v="chat">💬 बात</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
+      '<div class="bd"></div><div class="ft"><textarea placeholder="काम लिखें या 🎙️ बोलें…"></textarea><button data-mic="1">🎙️</button><button data-snd="1">➤</button></div>';
+    document.body.appendChild(root);
+    root.addEventListener('click', async e => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if (d.cl) { root.style.display = 'none'; return; }
+      if (d.v) { view = d.v; if (view === 'cust') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
+      if (d.q) return ask(d.q);
+      if (d.snd) { const t = $('.ft textarea'); const v = t.value; t.value = ''; return ask(v); }
+      if (d.mic) return mic();
+      if (d.al) { const [i, id] = d.al.split('|'); return allow(+i, id); }
+      if (d.dn) { const [i, id] = d.dn.split('|'); const a = chat[+i].a.find(x => x.id === id); if (a) { a.st = 'no'; saveChat(); draw(); } return; }
+      if (d.all) { for (const a of chat[+d.all].a.filter(x => x.st === 'wait')) await allow(+d.all, a.id); return; }
+      if (d.rf === 'c') { await customers(true); draw(); return; }
+      if (d.rf === 'k') { b.disabled = true; await runChecks(true); draw(); return; }
+      if (d.fix) { view = 'chat'; await runChecks(); return ask('सिस्टम जाँच में जो दिक्कतें हैं उन्हें ठीक करने के काम बताओ।'); }
+      if (d.askc) { const c = custOf(d.askc); view = 'chat'; return ask('ग्राहक "' + (c.name || '') + '" (cid ' + c.id + ') — इसकी स्थिति देखो और अगला काम बताओ।'); }
+      if (d.at) { const v = ($('#dpT').value || '').trim(); if (!v) return; const L = TASKS(); L.unshift({ id: 'k' + Date.now(), t: v.slice(0, 200), at: Date.now(), done: 0 }); setTasks(L); draw(); return; }
+      if (d.td) { const L = TASKS(); const k = L.find(x => x.id === d.td); if (k) { k.done = Date.now(); setTasks(L); log({ type: 'taskDone', text: k.t, res: 'पूरा', ok: true }); } draw(); return; }
+      if (d.tx) { if (!confirm('यह काम लिस्ट से हटाएँ?')) return; setTasks(TASKS().filter(x => x.id !== d.tx)); draw(); return; }
+      if (d.ta) { const k = TASKS().find(x => x.id === d.ta); view = 'chat'; return ask('यह काम करो: "' + (k ? k.t : '') + '" (काम id ' + d.ta + ') — जो-जो कदम चाहिए वो actions में दो।'); }
+      if (d.clr) { chat.length = 0; saveChat(); view = 'chat'; draw(); return; }
+      if (d.sk) { const k = ($('#dpK').value || '').trim(); if (k.length < 30) return alert('यह key सही नहीं लग रही'); ls('dipai_key', k);
+        try { await gem({ contents: [{ parts: [{ text: 'सिर्फ़ OK लिखो' }] }], generationConfig: { maxOutputTokens: 5 } }); alert('✅ key सेव हुई, AI चालू'); } catch (er) { ls('dipai_key', null); alert('❌ ' + er.message); } CHK_AT = 0; draw(); }
+    });
+    root.querySelector('.ft textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); root.querySelector('[data-snd]').click(); } });
+    draw();
+  }
+  function mic() {
+    const S = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (H.listen) return H.listen(t => { if (t) { view = 'chat'; ask(t); } });
+    if (!S) return alert('इस फ़ोन/ब्राउज़र में बोलकर लिखना नहीं चलता — टाइप करें');
+    const r = new S(); r.lang = 'hi-IN'; r.onresult = e => ask(e.results[0][0].transcript); r.start();
+  }
+
+  window.DipAgent = {
+    init(host) {
+      H = host; if (document.getElementById('dipai-b')) return;
+      const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+      if (host.button !== false) { const b = document.createElement('button'); b.id = 'dipai-b'; b.title = 'AI सहायक'; b.textContent = '🤖'; b.onclick = open;
+        if (host.btnBottom) b.style.bottom = host.btnBottom; document.body.appendChild(b); }
+      setTimeout(() => runChecks(), 8000);
+      setInterval(() => { if (!document.hidden) runChecks(); }, 1800000);
+      window.addEventListener('online', () => setTimeout(() => runChecks(true), 3000));
+    },
+    open, ask, refresh: () => { CUST_AT = 0; CHK_AT = 0; }
+  };
+})();
