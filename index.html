@@ -85,7 +85,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, creat
 import { initializeFirestore, getFirestore, writeBatch, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="1";
+const OWN_V="2";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),

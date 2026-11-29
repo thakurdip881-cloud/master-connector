@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-11';
+  const V = 'ai-12';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -272,6 +272,32 @@
         '<input id="dpH" placeholder="🔍 हिस्ट्री में खोजें (नाम / काम / तारीख)" value="' + esc(root.__hq || '') + '">' + (L.filter(x => { const q = (root.__hq || '').toLowerCase(); return !q || [x.cust, x.text, x.res, TYPES[x.type], x.page, when(x.at)].join(' ').toLowerCase().includes(q); }).map(x => '<div class="rw">' + (x.ok ? '✅' : '⚠️') + ' <b>' + esc(TYPES[x.type] || x.type) + '</b>' + (x.cust ? ' · 👤 ' + esc(x.cust) : '') +
         '<div class="w" style="font-size:12px;color:#9ab">' + when(x.at) + ' · ' + esc(x.app) + ' · 📍 ' + esc(x.page) + (x.text ? ' · ' + esc(x.text) : '') + ' → ' + esc(x.res || '') + '</div></div>').join('') || '<div class="rw">' + (root.__hq ? 'कुछ नहीं मिला' : 'अभी कोई काम नहीं हुआ') + '</div>');
       const h = $('#dpH'); if (h) h.oninput = () => { root.__hq = h.value; draw(); const n = $('#dpH'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
+    } else if (view === 'rep') {
+      /* बैच 4: 📊 रिपोर्ट डैशबोर्ड — आज के आँकड़े, वर्कर तुलना, हफ़्ते का ग्राफ़, स्रोत, follow-up दर, व्यस्त घंटा, महीना तुलना, 🔊 सुनें, 📤 भेजें (कोई AI डेटा नहीं) */
+      const D = 864e5, T0 = new Date(); T0.setHours(0, 0, 0, 0); const t0 = T0.getTime(), L = J('dipai_log', []), isDone = x => /पूरा|फ़ॉर्म भरा/.test(x.stage || '');
+      const nw = CUST.filter(x => x.at >= t0).length, due = CUST.filter(x => x.next && x.next <= today() && !isDone(x)).length, dn = CUST.filter(isDone).length, rate = CUST.length ? Math.round(dn * 100 / CUST.length) : 0;
+      const jobs = L.filter(x => x.at >= t0 && x.ok && !x.no && !x.sz).length;
+      const bar = (lbl, v, mx, ex) => '<div style="display:flex;align-items:center;gap:6px;margin:3px 0;font-size:12.5px"><span style="width:86px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(lbl) + '</span><span style="flex:1;background:#2a2f37;border-radius:5px;height:14px"><span style="display:block;height:14px;border-radius:5px;background:#3b8f6a;width:' + (mx ? Math.max(3, Math.round(v * 100 / mx)) : 0) + '%"></span></span><b style="min-width:26px;text-align:right">' + v + '</b>' + (ex ? '<span style="color:#9ab;font-size:11px">' + esc(ex) + '</span>' : '') + '</div>';
+      const box = (h, c) => '<div class="rw"><b>' + h + '</b><div style="margin-top:4px">' + c + '</div></div>';
+      const g = {}; CUST.forEach(x => { const k = x.worker || 'बिना वर्कर'; (g[k] = g[k] || { n: 0, d: 0 }).n++; if (isDone(x)) g[k].d++; });
+      const W = Object.entries(g).sort((a, b) => b[1].n - a[1].n), wm = W.length ? W[0][1].n : 0;
+      const days = [...Array(7)].map((_, i) => { const s0 = t0 - (6 - i) * D; return [new Date(s0).toLocaleDateString('hi-IN', { weekday: 'short' }), CUST.filter(x => x.at >= s0 && x.at < s0 + D).length]; }), dm = Math.max(0, ...days.map(x => x[1]));
+      const sr = {}; CUST.forEach(x => { const k = x.link || (x.refCode ? 'वर्कर ID ' + x.refCode : '') || x.src || 'अन्य'; sr[k] = (sr[k] || 0) + 1; }); const SR = Object.entries(sr).sort((a, b) => b[1] - a[1]).slice(0, 5), sm = SR.length ? SR[0][1] : 0;
+      const hr = Array(24).fill(0); L.forEach(x => x.at && hr[new Date(x.at).getHours()]++); CUST.forEach(x => x.at && hr[new Date(x.at).getHours()]++);
+      const bh = hr.indexOf(Math.max(...hr)), hasH = hr.some(Boolean);
+      const m0 = new Date(T0.getFullYear(), T0.getMonth(), 1).getTime(), m1 = new Date(T0.getFullYear(), T0.getMonth() - 1, 1).getTime(), mDay = T0.getDate();
+      const thisM = CUST.filter(x => x.at >= m0).length, lastM = CUST.filter(x => x.at >= m1 && x.at < m1 + mDay * D && x.at < m0).length;
+      const cmp = thisM === lastM ? '➖ बराबर' : thisM > lastM ? '⬆️ ' + (thisM - lastM) + ' ज़्यादा' : '⬇️ ' + (lastM - thisM) + ' कम';
+      const sum = 'आज की रिपोर्ट: कुल ' + CUST.length + ' ग्राहक, आज ' + nw + ' नए, ' + due + ' से आज बात बाकी, follow-up पूरे ' + rate + ' प्रतिशत, आज ' + jobs + ' काम हुए। इस महीने ' + thisM + ' नए ग्राहक, पिछले महीने इसी तारीख तक ' + lastM + '।' + (W.length ? ' सबसे ज़्यादा ग्राहक ' + W[0][0] + ' के पास, ' + W[0][1].n + '।' : '');
+      root.__rep = sum;
+      bd.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
+        [['👥 कुल ग्राहक', CUST.length], ['🆕 आज नए', nw], ['⏰ आज बात बाकी', due], ['✅ follow-up दर', rate + '%'], ['🤖 आज काम हुए', jobs], ['📆 इस महीने', thisM + ' (' + cmp + ')']].map(k => '<div style="background:#20242b;border-radius:8px;padding:8px"><div style="font-size:12px;color:#9ab">' + k[0] + '</div><b style="font-size:16px">' + k[1] + '</b></div>').join('') + '</div>' +
+        '<div style="display:flex;gap:6px;margin-bottom:6px"><button class="bt ok" data-rsp="1" style="flex:1">🔊 रिपोर्ट सुनें</button><button class="bt no" data-rwa="1" style="flex:1">💬 WhatsApp</button><button class="bt no" data-rtg="1" style="flex:1">✈️ Telegram</button><button class="bt no" data-rf="r">🔄</button></div>' +
+        box('👷 वर्कर-वार तुलना', W.map(([k, v]) => bar(k, v.n, wm, '✅' + v.d)).join('') || 'अभी डेटा नहीं') +
+        box('📈 पिछले 7 दिन — नए ग्राहक', days.map(d => bar(d[0], d[1], dm)).join('')) +
+        box('🔗 सबसे ज़्यादा ग्राहक कहाँ से', SR.map(([k, v]) => bar(k.replace(/^https?:\/\//, '').slice(0, 30), v, sm)).join('') || 'अभी डेटा नहीं') +
+        box('⏱️ सबसे व्यस्त घंटा', hasH ? bh + ':00 – ' + (bh + 1) + ':00 <span style="color:#9ab;font-size:12px">(काम और नए ग्राहक के हिसाब से)</span>' : 'अभी डेटा नहीं') +
+        box('📆 महीना तुलना', 'इस महीने ' + thisM + ' · पिछले महीने इसी तारीख तक ' + lastM + ' · <b>' + cmp + '</b>');
     } else if (view === 'set') {
       bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +
         (H.key && H.key() ? '' : '<input id="dpK" placeholder="AIza..." autocomplete="off"><button class="bt ok" data-sk="1">✅ जाँचकर सेव</button><a class="bt no" style="display:inline-block;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 फ़्री key लें</a>') + '</div>' +
@@ -282,15 +308,19 @@
     if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } })); return; }
     root = document.createElement('div'); root.id = 'dipai';
     root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div>' +
-      '<div class="tb"><button data-v="chat">💬 बात</button><button data-pl="1">📅 आज</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
+      '<div class="tb"><button data-v="chat">💬 बात</button><button data-pl="1">📅 आज</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="rep">📊 रिपोर्ट</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
       '<div class="bd"></div><div class="ft"><textarea placeholder="काम लिखें या 🎙️ बोलें…"></textarea><button data-mic="1">🎙️</button><button data-snd="1">➤</button></div>';
     document.body.appendChild(root);
     root.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.cl) { root.style.display = 'none'; return; }
-      if (d.v) { view = d.v; if (view === 'cust') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
+      if (d.v) { view = d.v; if (view === 'cust' || view === 'rep') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
       if (d.sp !== undefined) { const m = chat[+d.sp]; if (!m) return; const t = m.t + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड हैं।' : '');
         try { if (H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { } return; }
+      if (d.rsp) { say(root.__rep || ''); log({ type: 'note', text: '🔊 रिपोर्ट सुनी', res: 'हो गया', ok: true }); return; }
+      if (d.rwa || d.rtg) { const t = '📊 DIP ' + new Date().toLocaleDateString('hi-IN') + '\n' + (root.__rep || '');
+        if (H.openUrl) H.openUrl(d.rwa ? 'https://wa.me/?text=' + encodeURIComponent(t) : 'https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(t)); else window.open(d.rwa ? 'https://wa.me/?text=' + encodeURIComponent(t) : 'https://t.me/share/url?url=%20&text=' + encodeURIComponent(t), '_blank');
+        log({ type: 'note', text: 'रिपोर्ट ' + (d.rwa ? 'WhatsApp' : 'Telegram') + ' पर खोली', res: 'भेजना आपके हाथ में', ok: true }); return; }
       if (d.pl) { view = 'chat'; await plan(true); draw(); return; }
       if (d.q) return ask(d.q);
       if (d.snd) { const t = $('.ft textarea'); const v = t.value; t.value = ''; return ask(v); }
@@ -305,7 +335,7 @@
         log({ type: a.type, cust: custOf(a.cid).name || '', text: (a.text || '').slice(0, 80), res: a.res, ok: true, sz: 1 }); saveChat(); draw(); return; }
       if (d.tp) { const [i, id] = d.tp.split('|'); const a = chat[+i].a.find(x => x.id === id); if (!a) return; const c = custOf(a.cid); a.ti = ((a.ti || 0) + 1) % TPL.length; a.text = TPL[a.ti](c.name || ''); saveChat(); draw(); return; }
       if (d.all) { for (const a of chat[+d.all].a.filter(x => x.st === 'wait')) await allow(+d.all, a.id); return; }
-      if (d.rf === 'c') { await customers(true); draw(); return; }
+      if (d.rf === 'c' || d.rf === 'r') { await customers(true); draw(); return; }
       if (d.fl !== undefined) { root.__fl = d.fl; draw(); return; }
       if (d.tg) { const [id, k] = d.tg.split('|'); const T = J('dipai_tags', {}); T[id] = T[id] === k ? '' : k; ls('dipai_tags', JSON.stringify(T)); draw(); return; }
       if (d.csv) { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', T = J('dipai_tags', {});

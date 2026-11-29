@@ -15,7 +15,7 @@ setupDipAI = function setupDipAI(){
       const [cs,fs,us]=await Promise.all([getDocs(collection(db,"tCustomers")),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(500))),getDocs(collection(db,"users"))]);
       const F=fs.docs.map(d=>d.data()), U={}; us.docs.forEach(d=>U[d.id]=d.data().name||"");
       return cs.docs.map(d=>({id:d.id,...d.data()})).map(c=>{ const f=F.filter(x=>x.cust===c.id), nx=f.find(x=>x.next);
-        const lt=toD(f[0]?f[0].at:c.at); return {id:c.id,name:c.name||"",phone:c.wa||c.mobile||"",tg:c.tg||"",wid:c.ref||"",worker:c.ref?(U[c.ref]||"(हटाया वर्कर)"):"",stage:stName(stOf(f)),next:nx?nx.next:"",note:f[0]?f[0].note:"",last:lt?lt.getTime():0,src:"वर्कर/टूर ग्राहक"}; });
+        const lt=toD(f[0]?f[0].at:c.at); return {id:c.id,name:c.name||"",phone:c.wa||c.mobile||"",tg:c.tg||"",wid:c.ref||"",worker:c.ref?(U[c.ref]||"(हटाया वर्कर)"):"",stage:stName(stOf(f)),next:nx?nx.next:"",note:f[0]?f[0].note:"",last:lt?lt.getTime():0,src:"वर्कर/टूर ग्राहक",refCode:c.refCode||"",at:(toD(c.at)||{getTime:()=>0}).getTime()}; });
     },
     async checks(){
       const out=[], ok=(n,g,d)=>out.push({n,ok:!!g,d});
@@ -62,7 +62,7 @@ setupDipAI = function setupDipAI(){
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
   const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=11"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=12"; s.onload=start; document.head.appendChild(s);
 };
 showScreen = function showScreen(uid, name, dutyId, back){
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unF=null;
