@@ -228,7 +228,7 @@ service cloud.firestore {
 
     // ---------- 🖥️ वर्कर की स्क्रीन (हर 10 मिनट + "अभी देखें") — वर्कर सिर्फ़ अपनी भेजे, देखे मालिक ----------
     match /screens/{uid} {
-      allow read: if editor() || (signed() && request.auth.uid == uid);
+      allow read: if isOwner() || (signed() && request.auth.uid == uid);
       allow create, update: if active() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['uid', 'img', 'at', 'src'])
         && request.resource.data.uid == uid && request.resource.data.img is string && request.resource.data.img.size() < 400000;
@@ -236,11 +236,11 @@ service cloud.firestore {
     }
     // 🔴 लाइव (WebRTC सिग्नल) — एडमिन माँगे, वही वर्कर जवाब दे
     match /live/{uid} {
-      allow read, write: if editor() || (signed() && request.auth.uid == uid);
+      allow read, write: if isOwner() || (signed() && request.auth.uid == uid);
     }
     match /screenReq/{uid} {
-      allow read: if editor() || (signed() && request.auth.uid == uid);
-      allow write: if editor();
+      allow read: if isOwner() || (signed() && request.auth.uid == uid);
+      allow write: if isOwner();
     }
 
     // ---------- 💻 लैपटॉप/PC पर काम की अनुमति — वर्कर माँगे (30 सेकंड वीडियो के साथ), मालिक दे ----------

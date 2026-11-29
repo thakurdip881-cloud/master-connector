@@ -131,7 +131,7 @@ jobs:
             if(due.length){
               if(ownerChat) await send(ownerChat,"⏰ आज की follow-up ("+due.length+"):\n"+due.slice(0,25).map(f=>"• "+f.cname+" — 👷 "+(ref[f.cust]?wName(ref[f.cust]):"बिना वर्कर")+(f.note?": "+String(f.note).slice(0,40):"")).join("\n"));
               const byW={}; due.forEach(f=>{ const w=ref[f.cust]; if(w) (byW[w]=byW[w]||[]).push(f); });
-              for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,"⏰ आज इन ग्राहकों से बात करनी है:\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक"); } }
+              if(false) for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,"⏰ आज इन ग्राहकों से बात करनी है:\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक"); } }
             upd.lastFup=dKey; n.fup++; }
           // (7) 🤖 कंपनी AI शेड्यूल: शाम 4 बजे "अभी तक बाकी" (आज की बची follow-up), शाम 7 बजे "कल की तैयारी" (कल वाली) — मालिक + उसी ग्राहक का वर्कर; पहले याद, फिर ग्राहक से बात
           const dueBy=async(test)=>{ const F=(await db.collection("followups").orderBy("at","desc").limit(2000).get()).docs.map(d=>d.data());

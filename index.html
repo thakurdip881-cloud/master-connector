@@ -289,7 +289,7 @@ function setupDipAI(){
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
   const run = async (hourly) => { try{ aiLast=await aiSummary(); aiLast.at=new Date(); $("#aiTxt").innerHTML=`<b>AI · ${fmtT(aiLast.at)}</b><br>${esc(aiLast.short)}`;
-    if(hourly && canEdit && aiLast.notify && window.Notification && Notification.permission==="granted"){ try{ new Notification("🤖 MASTER CONNECTOR",{body:aiLast.notify,icon:"icon-192.png"}); }catch(_){} } }catch(_){ $("#aiTxt").textContent="AI सहायक"; } };
+    if(false && hourly){   /* घंटे वाली सूचना बंद — 🤖 AI सहायक के सार काफ़ी (दोहराव नहीं) */ try{ new Notification("🤖 MASTER CONNECTOR",{body:aiLast.notify,icon:"icon-192.png"}); }catch(_){} } }catch(_){ $("#aiTxt").textContent="AI सहायक"; } };
   run(false); window.__aiIv=setInterval(()=>run(true),3600e3);
   b.onclick = async () => { if(isOwner && window.DipAgent){ window.DipAgent.open(); return; } await run(false); const p=$("#popup"); p.classList.remove("hidden");
     p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🤖 AI रिपोर्ट</h3><button class="sec sm" id="aix">बंद</button></div>
@@ -701,6 +701,7 @@ function liveListen(){ if(liveUn||canEdit) return;
 }
 // एडमिन: लाइव देखें — चेहरा + आवाज़, साथ में स्क्रीन (फ़ोन: हर 5 सेकंड, PC: लाइव)
 async function showLive(uid, name, back){
+  if(!isOwner) return toast("🔒 लाइव/स्क्रीन सिर्फ़ मालिक देख सकते हैं");
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unS=null; const sid=String(Date.now());
   p.innerHTML=`<div class="card" style="max-height:92vh;overflow:auto"><div class="between"><h3 style="margin:0">🔴 ${esc(name)} — लाइव</h3><span>${back?`<button class="sec sm" id="lvB">⬅ वापस</button> `:""}<button class="sec sm" id="lvX">बंद</button></span></div>
     <p class="muted" id="lvT">⏳ जुड़ रहा है… (वर्कर का ऐप खुला और ड्यूटी चालू होनी चाहिए)</p>
@@ -1569,12 +1570,12 @@ const VA_KEY = "mcVoiceAlert";
 const vaOn = () => { try{ return localStorage.getItem(VA_KEY) !== "0"; }catch(_){ return true; } };
 let vaCtx = null, vaQ = [], vaTm = null, vaGo = null;
 document.addEventListener("click", () => { try{ vaCtx = vaCtx || new (window.AudioContext||window.webkitAudioContext)(); vaCtx.resume?.(); }catch(_){} }, { once:true });
-const vaRing = () => {
-  try{ navigator.vibrate?.([600,250,600,250,600]); }catch(_){}
+const vaRing = () => {   // 🔔 WhatsApp जैसी घंटी: दो-सुर "टिंग-टिंग" ×3 + कंपन
+  try{ navigator.vibrate?.([400,150,400,600,400,150,400]); }catch(_){}
   try{ vaCtx = vaCtx || new (window.AudioContext||window.webkitAudioContext)(); vaCtx.resume?.(); const t0 = vaCtx.currentTime + 0.05;
-    [0,0.35,0.7,1.3,1.65,2.0].forEach((d,i) => { const o=vaCtx.createOscillator(), g=vaCtx.createGain(); o.type="sine"; o.frequency.value = i%2 ? 660 : 880;
-      g.gain.setValueAtTime(0.0001,t0+d); g.gain.exponentialRampToValueAtTime(0.5,t0+d+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.3);
-      o.connect(g); g.connect(vaCtx.destination); o.start(t0+d); o.stop(t0+d+0.32); }); }catch(_){}
+    [0,0.16,1.0,1.16,2.0,2.16].forEach((d,i) => { const o=vaCtx.createOscillator(), g=vaCtx.createGain(); o.type="triangle"; o.frequency.value = i%2 ? 1318 : 1046;
+      g.gain.setValueAtTime(0.0001,t0+d); g.gain.exponentialRampToValueAtTime(0.9,t0+d+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t0+d+0.28);
+      o.connect(g); g.connect(vaCtx.destination); o.start(t0+d); o.stop(t0+d+0.3); }); }catch(_){}
 };
 const vaSay = t => { try{ if(window.MCNative && MCNative.speak){ MCNative.speak(t); return; } }catch(_){}
   try{ const u = new SpeechSynthesisUtterance(t); u.lang = "hi-IN"; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(_){} };
@@ -1859,14 +1860,16 @@ function watchStuck(){
   setTimeout(()=>{ vaStuckN=0; chk(); }, 60e3); sub((()=>{ const iv=setInterval(chk, 30*60e3); return ()=>clearInterval(iv); })());
 }
 /* वर्कर के फ़ोन में: 2 घंटे से अधूरा आदेश हो तो हर 30 मिनट घंटी + बोलकर याद */
-function workerReminder(getCmds){
-  const chk = () => { if(canEdit) return; const now=Date.now();
-    const st=getCmds().filter(c=>{ const t=toD(c.createdAt)?.getTime(); return t && now-t>2*3600e3 && now-t<3*86400e3 && myAcks[c.id]!=="done"; });
-    if(!st.length) return;
-    try{ navigator.vibrate?.([500,200,500,200,500]); }catch(_){}
-    vaSay(`याद दिलाना: ${st.length} आदेश अभी पूरा नहीं हुआ। ${String(st[0].text).slice(0,80)}। काम हो जाए तो हो गया दबाएँ।`);
-    showCommandPopup(st[0].id, st[0]); };
-  setTimeout(chk, 3*60e3); sub((()=>{ const iv=setInterval(chk, 30*60e3); return ()=>clearInterval(iv); })());
+function workerReminder(getCmds){   // 📞 1 घंटे तक जवाब/OK नहीं → एक बार कॉल जैसी स्क्रीन (बार-बार नहीं)
+  const chk = () => { if(canEdit || $("#callAlert")) return; const now=Date.now();
+    const c=getCmds().find(c=>{ const t=toD(c.createdAt)?.getTime(); return t && now-t>3600e3 && now-t<86400e3 && c.to===me.uid && !myAcks[c.id] && !localStorage.getItem("mc_call_"+c.id); });
+    if(!c) return; localStorage.setItem("mc_call_"+c.id,"1");
+    const v=document.createElement("div"); v.id="callAlert"; v.style.cssText="position:fixed;inset:0;z-index:10000;background:#0b1f17;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center";
+    v.innerHTML=`<div style="width:110px;height:110px;border-radius:50%;background:#1f7a52;display:flex;align-items:center;justify-content:center;font-size:56px;animation:wai 1.2s ease-out infinite">📞</div><div style="font-size:22px;font-weight:700">${esc(c.byName||"मालिक")} का ज़रूरी मैसेज</div><div style="font-size:17px;opacity:.9;max-width:420px;white-space:pre-wrap">${esc(String(c.text||"").slice(0,200))}</div><div style="font-size:13px;opacity:.7">1 घंटे से जवाब नहीं आया</div>
+      <div style="display:flex;gap:16px;margin-top:10px"><button id="caNo" style="width:auto;padding:14px 22px;border-radius:30px;background:#c0262d;color:#fff;font-size:17px">बाद में</button><button id="caYes" style="width:auto;padding:14px 22px;border-radius:30px;background:#2e9d5a;color:#fff;font-size:17px">📞 उठाएँ</button></div>`;
+    document.body.appendChild(v); let n=0; const ring=()=>{ if(!$("#callAlert")||n++>12) return; try{ vaRing(); }catch(_){} setTimeout(ring,3200); }; ring();
+    const close=()=>{ v.remove(); }; $("#caNo").onclick=close; $("#caYes").onclick=()=>{ close(); showCommandPopup(c.id,c); }; setTimeout(()=>{ if($("#callAlert")) close(); },45000); };
+  setTimeout(chk, 60e3); sub((()=>{ const iv=setInterval(chk, 5*60e3); return ()=>clearInterval(iv); })());
 }
 
 /* ⚡ AI से काम करवाना — "राज का खाता बंद करो", "नगमा को पूरी अनुमति दो", "सबको आदेश: …", "रुका काम पूरा करो" …
