@@ -42,7 +42,7 @@ async function gget(path, auth = true) {
   const h = { Accept: 'application/vnd.github+json' };
   if (auth && TOK) h.Authorization = 'Bearer ' + TOK;
   if (old) { try { h['If-None-Match'] = JSON.parse(old).e; } catch (e) { } }
-  const r = await fetch('https://api.github.com' + path, { headers: h, cache: 'no-store' });
+  let r; try { r = await fetch('https://api.github.com' + path, { headers: h, cache: 'no-store' }); } catch (e) { return { ok: false, status: 0 }; }
   if (r.status === 304 && old) { const o = JSON.parse(old); return { ok: true, status: 200, json: o.j, exp: o.x }; }
   if (!r.ok) return { ok: false, status: r.status };
   const j = await r.json(), x = r.headers.get('github-authentication-token-expiration') || '';
@@ -87,8 +87,11 @@ async function checkAll(manual) {
         const ex = r.exp ? new Date(r.exp.replace(' ', 'T').replace(/ ([+-]\d\d)(\d\d)$/, '$1:$2')) : new Date((st('cx_tokexp') || '2027-02-16') + 'T23:59:00');
         if (!isNaN(ex)) { const days = Math.floor((ex - Date.now()) / 864e5); d += ' · खत्म: ' + ex.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + ' (' + days + ' दिन बाकी)'; if (days <= 15) s = 'warn'; if (days < 0) s = 'bad'; }
         sv.gh = { s, d };
-      } else sv.gh = { s: 'bad', d: r.status === 401 ? 'Token गलत है या खत्म हो गया' : 'Dip repo नहीं खुला (' + r.status + ')' };
+      }
       const c = await gget('/repos/' + OWNER + '/dip-config');
+      if (!r.ok) sv.gh = r.status === 401 ? { s: 'bad', d: 'Token गलत है या खत्म हो गया' }
+        : (r.status === 404 && c.ok) ? { s: 'bad', fix: 1, d: 'Token चालू है, पर उसमें Dip repo की अनुमति नहीं — 🔧 दबाकर Token में Dip जोड़ें (Token वही रहेगा, पैनल अपने-आप जुड़ जाएगा)' }
+        : r.status ? { s: 'bad', d: 'Dip repo नहीं खुला (' + r.status + ') — अपने-आप दोबारा जाँच रहा है' } : { s: 'bad', d: 'इंटरनेट नहीं — नेट आते ही अपने-आप जाँच' };
       sv.cfg = c.ok ? { s: 'ok', d: 'ON/OFF सेटिंग वाला repo जुड़ा' } : { s: 'bad', d: 'dip-config repo नहीं खुला (' + c.status + ') — Token में यह repo चुनें' };
     }
     sv.lic = PRV ? { s: 'ok', d: 'License Key बना सकते हैं' } : { s: 'off', d: 'नहीं डाली — सिर्फ़ नई License Key बनाने के लिए चाहिए' };
@@ -162,7 +165,7 @@ function draw() {
     '<div class="sum"><div><b style="color:var(--greenTxt)">' + okN + '/' + (R.sites.length || '—') + '</b><small>साइटें चालू</small></div><div><b style="color:' + (badN ? 'var(--redTxt)' : 'var(--greenTxt)') + '">' + badN + '</b><small>दिक्कत</small></div><div><b style="color:var(--acc)">' + newN + '</b><small>नए अपडेट</small></div></div><div class="msg" id="cxMsg"></div></div>' +
 
     '<div class="card"><h2>🔌 जुड़ी हुई सेवाएँ</h2>' +
-    svcRow('gh', '🐙', 'GitHub Token', v => (v.s === 'off' ? '<button class="gd" data-x="ghSet">➕ जोड़ें</button>' : '<button data-x="ghSet">🔄 बदलें</button><a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">⏳ समय बढ़ाएँ</a><button class="rd" data-x="ghOut">🚪 लॉगआउट</button>')) +
+    svcRow('gh', '🐙', 'GitHub Token', v => (v.s === 'off' ? '<button class="gd" data-x="ghSet">➕ जोड़ें</button>' : (v.fix ? '<a class="gd" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">🔧 Token में Dip जोड़ें</a>' : '') + '<button data-x="ghSet">🔄 बदलें</button><a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">⏳ समय बढ़ाएँ</a><button class="rd" data-x="ghOut">🚪 लॉगआउट</button>')) +
     svcRow('cfg', '⚙️', 'dip-config (ऐप ON/OFF)', () => '<a href="https://github.com/' + OWNER + '/dip-config" target="_blank" rel="noopener">खोलें</a>') +
     svcRow('fb', '🔥', 'Firebase (MASTER CONNECTOR लॉगिन)', v => v.s === 'ok' ? '<button class="rd" data-x="fbOut">🚪 लॉगआउट</button>' : v.s === 'off' ? '<button class="gd" data-x="fbIn">🔑 लॉगिन</button>' : '') +
     svcRow('lic', '🔑', 'License Private Key', v => v.s === 'ok' ? '<button class="rd" data-x="licOut">🗑️ हटाएँ</button>' : '<button class="gd" data-x="licSet">➕ जोड़ें</button>') +
@@ -221,6 +224,11 @@ export function mount(el) {
   clearInterval(timer);
   timer = setInterval(() => { if (!document.hidden && EL && EL.offsetParent) checkAll(); }, 600000);
 }
+/* लगातार चलने वाली जाँच: कोई दिक्कत हो तो हर 2 मिनट (टैब दिख रहा हो तभी), नेट लौटते/टैब खुलते ही तुरंत — ठीक होते ही वापस हल्की जाँच */
+const hasBad = () => Object.values(R.svc || {}).some(v => v.s === 'bad') || (R.sites || []).some(x => x.s === 'bad');
+setInterval(() => { if (!document.hidden && R.at && hasBad() && Date.now() - R.at > 110000) checkAll(); }, 120000);
+addEventListener('online', () => setTimeout(() => checkAll(), 2000));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && R.at && (hasBad() || Date.now() - R.at > 600000)) checkAll(); });
 // पैनल खुलते ही एक हल्की जाँच (टैब पर ⚠️/🆕 गिनती दिखाने के लिए), फिर हर 30 मिनट — सिर्फ़ जब पैनल खुला हो
 export function background() {
   fb().catch(() => { fbUser = null; });

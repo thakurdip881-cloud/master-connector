@@ -503,8 +503,13 @@ async function start(){
   $('setup').classList.add('hide'); $('panel').classList.remove('hide'); $('outBtn').classList.remove('hide');
   drawHist(); drawInv(); render(); $('cStart').value=new Date().toISOString().slice(0,10);
   if(!TOK){ say('ctlMsg','ℹ️ सिर्फ़ Key मोड — 🔑 Key टैब से Key बनाएँ। ग्राहक लिस्ट/ON-OFF के लिए बाद में लॉग आउट करके Token डालें।',true); return; }
-  try{ await load(); render(); await loadCust(); drawCust(); }catch(e){ say('ctlMsg','❌ '+e.message,false); }
+  try{ await load(); render(); await loadCust(); drawCust(); say('ctlMsg','',true); }
+  catch(e){ say('ctlMsg','❌ '+e.message+' · अपने-आप दोबारा कोशिश जारी…',false); retryStart(); }
 }
+/* ग्राहक लिस्ट न खुले तो हार न मानें: 2 मिनट बाद फिर कोशिश (टैब दिखे तभी), नेट लौटते ही तुरंत; खुलते ही बंद */
+let RT=null;
+function retryStart(){ if(RT) return; const go=async()=>{ if(document.hidden||!TOK) return; try{ await load(); await loadCust(); render(); drawCust(); clearInterval(RT); RT=null; say('ctlMsg','✅ फिर से जुड़ गया — ग्राहक लिस्ट खुल गई',true); }catch(e){} };
+  RT=setInterval(go,120000); addEventListener('online',()=>setTimeout(go,2000)); }
 if(TOK||PRV) start(); else $('setup').classList.remove('hide');
 </script>
 <script src="voice-ai.js"></script>
