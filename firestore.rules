@@ -288,6 +288,11 @@ service cloud.firestore {
     match /pwreset/{uid} { allow read, write: if isOwner(); }
 
     // 🤖 वर्कर AI: मालिक दिन में एक बार चालू करे (key + आज की तारीख); सक्रिय वर्कर सिर्फ़ पढ़ें
+    // 🔗 मालिक के कनेक्टर (Control Panel) — पिन वाले वर्कर पढ़ सकते हैं
+    match /hub/{id} {
+      allow read: if isOwner() || (active() && resource.data.pin == true);
+      allow write: if isOwner();
+    }
     match /aiCfg/{id} {
       allow read: if active();
       allow write: if editor() && request.resource.data.keys().hasOnly(['day', 'by', 'at']);

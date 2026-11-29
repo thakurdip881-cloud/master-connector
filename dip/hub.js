@@ -1,0 +1,139 @@
+/* DIP Control Panel — 🔌 ऐप टैब: 🤖 AI का काम (स्विच वाले कार्ड में) + 🔗 मल्टी कनेक्टर (बाएँ) + 📤 वर्कर/पैनल पर भेजें (दाएँ)
+   डेटा: Firestore (master-connector) — hub/{id} सिर्फ़ मालिक; पिन किए लिंक वर्कर पढ़ सकते हैं (firestore.rules) */
+import { fb } from './workers.js';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const toD = t => t && t.toDate ? t.toDate() : null;
+const hm = d => d ? d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+
+/* कोई भी चीज़ पेस्ट करें → पहचान + https लिंक */
+export function detect(raw) {
+  let s = String(raw || '').trim(); if (!s) return null;
+  const d = s.replace(/[\s\-+()]/g, '');
+  if (/^(91)?[6-9]\d{9}$/.test(d)) { const n = d.slice(-10); return { type: 'wa', icon: '💬', label: 'WhatsApp', url: 'https://wa.me/91' + n, show: n }; }
+  if (/^@[A-Za-z0-9_]{4,}$/.test(s)) return { type: 'tg', icon: '✈️', label: 'Telegram', url: 'https://t.me/' + s.slice(1), show: s };
+  if (!/^https?:\/\//i.test(s)) { if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(s)) s = 'https://' + s; else return null; }
+  s = s.replace(/^http:/i, 'https:');
+  let h = ''; try { h = new URL(s).hostname.replace(/^www\./, ''); } catch (e) { return null; }
+  const R = [[/(^|\.)t\.me$|telegram\./, 'tg', '✈️', 'Telegram'], [/wa\.me$|whatsapp\./, 'wa', '💬', 'WhatsApp'], [/youtu\.?be/, 'yt', '▶️', 'YouTube'],
+    [/instagram\./, 'ig', '📸', 'Instagram'], [/facebook\.|fb\./, 'fbk', '📘', 'Facebook'], [/drive\.google|docs\.google/, 'gd', '📁', 'Google Drive'],
+    [/play\.google/, 'ps', '📲', 'Play Store'], [/github\.io$/, 'dip', '🪔', 'DIP पेज']];
+  const m = R.find(r => r[0].test(h));
+  const ref = /[?&](ref|r|refer|referral|invite|code|wid)=/i.test(s);
+  return m ? { type: m[1], icon: m[2], label: m[3] + (ref ? ' · रेफर' : ''), url: s, show: h } : { type: ref ? 'ref' : 'web', icon: ref ? '🎯' : '🌐', label: ref ? 'रेफर लिंक' : 'वेब (Chrome)', url: s, show: h };
+}
+
+const CSS = `.hub2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.hub2>.card{min-width:0;overflow:hidden}@media(max-width:340px){.hub2{grid-template-columns:1fr}}
+.hub2 .card{margin:0;padding:11px}.hub2 h2{font-size:15px}.hub input,.hub select{width:100%;box-sizing:border-box;background:var(--inp,#262a30);color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:9px;font:inherit;font-size:14px;margin:4px 0}
+.hub .b{border:0;border-radius:9px;padding:9px 6px;font-weight:bold;font-size:13px;color:#fff;background:var(--blue,#2b6fd6);width:100%;margin-top:6px}.hub .b.g{background:#1d8a55}.hub .b.t{background:#229ed9}.hub .b.o{background:#b8862b}
+.hub .li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;justify-content:flex-end;padding:7px 0;border-top:1px solid var(--line);font-size:13px}.hub .li label{flex:1 1 100%;min-width:0;display:flex;gap:6px;align-items:center}
+.hub .li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hub .li a,.hub .li button{flex:none;background:none;border:0;font-size:16px;padding:2px;color:var(--txt);text-decoration:none}
+.hub .m{color:var(--mut);font-size:12px}.hub .pin{color:#e7b84a;font-size:11px}
+.aiw{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.aiw .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.aiw .aiT{border:0;border-radius:20px;padding:6px 12px;font-weight:bold;font-size:13px;color:#fff;background:#6b7280}.aiw .aiT.on{background:#1d8a55}
+.aiw .log{font-size:12.5px;color:var(--mut);max-height:150px;overflow:auto;margin-top:4px}.aiw .log div{padding:3px 0;border-bottom:1px dashed var(--line)}
+.aiw .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#1d8a55;margin-right:6px;animation:aiP 1.4s infinite}@keyframes aiP{50%{opacity:.25}}`;
+
+export async function mount(aiEl, leftEl, rightEl) {
+  if (!document.getElementById('hubcss')) { const s = document.createElement('style'); s.id = 'hubcss'; s.textContent = CSS; document.head.appendChild(s); }
+  [aiEl, leftEl, rightEl].forEach(e => e.classList.add('hub'));
+  let X; try { X = await fb(); } catch (e) { aiEl.innerHTML = '<div class="m">इंटरनेट नहीं है</div>'; return; }
+  if (!X) return;
+  const { AU, F, auth, db } = X;
+  const { doc, getDoc, setDoc, deleteDoc, addDoc, collection, onSnapshot, query, where, orderBy, limit, serverTimestamp, getDocs } = F;
+  const toast = m => { let t = document.getElementById('hubToast'); if (!t) { t = document.createElement('div'); t.id = 'hubToast'; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 14px;border-radius:10px;z-index:99;font-size:14px'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2200); };
+  const copy = t => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('✓ कॉपी हो गया')).catch(() => prompt('कॉपी करें:', t));
+
+  let ME = null, L = [], U = [], SEL = new Set(), subs = [];
+  const login = () => {
+    const h = `<div class="m">🔐 यह हिस्सा चलाने के लिए MASTER CONNECTOR वाले ईमेल/पासवर्ड से एक बार Login करें</div>
+      <input id="hE" placeholder="मोबाइल नंबर या ईमेल"><input id="hP" type="password" placeholder="पासवर्ड"><button class="b" id="hGo">Login</button>`;
+    aiEl.innerHTML = '<h2 style="font-size:15px">🤖 AI का काम</h2>' + h; leftEl.innerHTML = '<h2>🔗 कनेक्टर</h2><div class="m">ऊपर Login करें</div>'; rightEl.innerHTML = '<h2>📤 भेजें</h2><div class="m">ऊपर Login करें</div>';
+    aiEl.querySelector('#hGo').onclick = async () => { let e = aiEl.querySelector('#hE').value.trim(); const p = aiEl.querySelector('#hP').value; if (!e || !p) return toast('दोनों भरें');
+      const dg = e.replace(/\D/g, '').slice(-10); if (/^[6-9]\d{9}$/.test(dg) && !e.includes('@')) e = dg + '@worker.masterconnector.app';
+      try { await AU.signInWithEmailAndPassword(auth, e, p); } catch (x) { toast('Login नहीं हुआ — ईमेल/पासवर्ड जाँचें'); } };
+  };
+  AU.onAuthStateChanged(auth, async u => {
+    subs.forEach(f => f()); subs = [];
+    if (!u) { ME = null; return login(); }
+    ME = u; aiStart(); hubStart();
+  });
+
+  /* ================= 🤖 AI का काम (स्विच वाले कार्ड में) ================= */
+  let CFG = { auto: false, worker: false }, LOG = [], PQ = 0;
+  function drawAI() {
+    const on = CFG.auto || CFG.worker;
+    aiEl.innerHTML = `<div class="row"><b>${on ? '<span class="dot"></span>' : '⚪ '}🤖 AI का काम</b><span class="m">${on ? 'चल रहा है' : 'आज रुका है'}</span></div>
+      <div class="row"><span>🔓 Auto-Allow (वर्कर रिमाइंडर, follow-up)</span><button class="aiT${CFG.auto ? ' on' : ''}" data-ai="auto">${CFG.auto ? 'ON' : 'OFF'}</button></div>
+      <div class="row"><span>👷 वर्कर के सवालों का जवाब</span><button class="aiT${CFG.worker ? ' on' : ''}" data-ai="worker">${CFG.worker ? 'ON' : 'OFF'}</button></div>
+      <div class="row"><span>❓ जवाब बाकी सवाल</span><b>${PQ}</b></div>
+      <div class="m">आज AI ने क्या किया (${LOG.length}):</div>
+      <div class="log">${LOG.length ? LOG.map(x => `<div>${esc(hm(x.at))} · ${esc(x.t)}</div>`).join('') : '<div>आज अभी कोई काम नहीं</div>'}</div>
+      <div class="m" style="margin-top:4px">ON सिर्फ़ आज के लिए — रात 12 बजे अपने-आप OFF (रोज़ एक बार Allow)</div>`;
+    aiEl.querySelectorAll('[data-ai]').forEach(b => b.onclick = async () => { const k = b.dataset.ai, v = !CFG[k];
+      try { await setDoc(doc(db, 'aiCfg/' + k), { day: v ? todayKey() : '', by: ME.uid, at: serverTimestamp() }); CFG[k] = v; drawAI(); toast(v ? '✅ आज के लिए ON' : '⏸ OFF'); } catch (e) { toast('अनुमति नहीं'); } });
+  }
+  function aiStart() {
+    aiEl.classList.add('aiw');
+    ['auto', 'worker'].forEach(k => subs.push(onSnapshot(doc(db, 'aiCfg/' + k), s => { CFG[k] = s.exists() && s.data().day === todayKey(); drawAI(); }, () => { })));
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    subs.push(onSnapshot(query(collection(db, 'commands'), orderBy('createdAt', 'desc'), limit(60)), s => {
+      LOG = s.docs.map(d => d.data()).filter(c => /\(AI\)|AI/.test(c.byName || '') && (toD(c.createdAt) || new Date()) >= t0)
+        .map(c => ({ at: toD(c.createdAt), t: '→ ' + (c.toName || 'सब') + ': ' + String(c.text || '').slice(0, 60) })); drawAI(); }, () => { }));
+    subs.push(onSnapshot(query(collection(db, 'aiQ'), orderBy('at', 'desc'), limit(30)), s => {
+      const q = s.docs.map(d => d.data()); PQ = q.filter(x => !x.a).length;
+      q.filter(x => x.a && (toD(x.aAt) || new Date(0)) >= t0).forEach(x => LOG.push({ at: toD(x.aAt), t: '💬 ' + (x.name || 'वर्कर') + ' को जवाब: ' + String(x.q || '').slice(0, 40) }));
+      LOG.sort((a, b) => (b.at || 0) - (a.at || 0)); drawAI(); }, () => { }));
+    drawAI();
+  }
+
+  /* ================= 🔗 मल्टी कनेक्टर (बाएँ) ================= */
+  function drawLeft() {
+    leftEl.innerHTML = `<h2>🔗 कनेक्टर</h2><div class="m">कुछ भी डालें: रेफर लिंक, Telegram @ID, WhatsApp नंबर, कोई भी वेबसाइट</div>
+      <input id="kIn" placeholder="लिंक / @ID / नंबर"><div class="m" id="kDet"></div><input id="kNm" placeholder="नाम (जैसे: मेरा रेफर)">
+      <button class="b o" id="kAdd">➕ जोड़ें</button>
+      <div class="m" style="margin-top:8px">जुड़े (${L.length}) — ☑ चुनें, फिर दाएँ से भेजें</div>
+      ${L.map(c => `<div class="li"><label><input type="checkbox" data-sel="${c.id}" ${SEL.has(c.id) ? 'checked' : ''} style="width:auto;margin:0"><span>${c.icon}</span><span class="n">${esc(c.name)}${c.pin ? ' <span class="pin">📌</span>' : ''}</span></label>
+        <a href="${esc(c.url)}" target="_blank" rel="noopener" title="खोलें">↗</a><button data-cp="${c.id}" title="कॉपी">📋</button><button data-pn="${c.id}" title="वर्कर पेज पर पिन">${c.pin ? '📌' : '📍'}</button><button data-dl="${c.id}" title="हटाएँ">🗑</button></div>`).join('') || '<div class="m">अभी कोई कनेक्टर नहीं</div>'}`;
+    const kIn = leftEl.querySelector('#kIn'), kDet = leftEl.querySelector('#kDet');
+    kIn.oninput = () => { const d = detect(kIn.value); kDet.textContent = kIn.value ? (d ? d.icon + ' ' + d.label + ' पहचाना' : '⚠️ सही लिंक/ID/नंबर नहीं') : ''; };
+    leftEl.querySelector('#kAdd').onclick = async () => { const d = detect(kIn.value); if (!d) return toast('सही लिंक / @ID / नंबर डालें');
+      if (L.some(c => c.url === d.url)) return toast('यह पहले से जुड़ा है');
+      const name = (leftEl.querySelector('#kNm').value.trim() || d.label + ' · ' + d.show).slice(0, 60);
+      try { const r = await addDoc(collection(db, 'hub'), { name, url: d.url, type: d.type, icon: d.icon, pin: false, at: serverTimestamp() }); SEL.add(r.id); toast('✅ जुड़ गया'); } catch (e) { toast('सेव नहीं हुआ'); } };
+    leftEl.querySelectorAll('[data-sel]').forEach(b => b.onchange = () => { b.checked ? SEL.add(b.dataset.sel) : SEL.delete(b.dataset.sel); drawRight(); });
+    leftEl.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(L.find(c => c.id === b.dataset.cp).url));
+    leftEl.querySelectorAll('[data-pn]').forEach(b => b.onclick = async () => { const c = L.find(x => x.id === b.dataset.pn);
+      try { await setDoc(doc(db, 'hub/' + c.id), { pin: !c.pin }, { merge: true }); toast(c.pin ? 'पिन हटाया' : '📌 वर्कर के "मेरे ग्राहक" पेज पर दिखेगा'); } catch (e) { toast('अनुमति नहीं'); } });
+    leftEl.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => { if (!confirm('यह कनेक्टर हटाना है?')) return; SEL.delete(b.dataset.dl); try { await deleteDoc(doc(db, 'hub/' + b.dataset.dl)); } catch (e) { toast('अनुमति नहीं'); } });
+  }
+
+  /* ================= 📤 वर्कर / पैनल पर भेजें (दाएँ) ================= */
+  let TO = 'all';
+  function drawRight() {
+    const picked = L.filter(c => SEL.has(c.id));
+    rightEl.innerHTML = `<h2>📤 भेजें</h2><div class="m">चुने हुए: <b>${picked.length}</b> ${picked.map(c => c.icon).join(' ')}</div>
+      <select id="sTo"><option value="all">👥 सभी वर्कर</option>${U.map(u => `<option value="${esc(u.id)}" ${TO === u.id ? 'selected' : ''}>👷 ${esc(u.name)}</option>`).join('')}</select>
+      <input id="sTx" placeholder="साथ में मैसेज (जैसे: यह लिंक ग्राहकों को भेजें)">
+      <label class="m" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sAo" style="width:auto;margin:0"> वर्कर के फ़ोन पर अपने-आप खुले</label>
+      <button class="b" id="sGo">📤 वर्कर पैनल पर भेजें</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="b g" id="sWa">💬 WhatsApp</button><button class="b t" id="sTg">✈️ Telegram</button></div>
+      <div class="m" style="margin-top:6px">📌 पिन वाले लिंक हर वर्कर के "मेरे ग्राहक" पेज पर हमेशा दिखते हैं</div>`;
+    rightEl.querySelector('#sTo').value = TO; rightEl.querySelector('#sTo').onchange = e => TO = e.target.value;
+    const txt = () => { const m = rightEl.querySelector('#sTx').value.trim(); return (m ? m + '\n' : '') + picked.map(c => c.icon + ' ' + c.name + ': ' + c.url).join('\n'); };
+    const need = () => { if (!picked.length) { toast('बाएँ से ☑ कनेक्टर चुनें'); return false; } return true; };
+    rightEl.querySelector('#sGo').onclick = async () => { if (!need()) return; const u = U.find(x => x.id === TO), ao = rightEl.querySelector('#sAo').checked, m = rightEl.querySelector('#sTx').value.trim();
+      const b = rightEl.querySelector('#sGo'); b.disabled = true;
+      try { for (const c of picked) await addDoc(collection(db, 'commands'), { text: ((m ? m + ' — ' : '🔗 ') + c.name).slice(0, 1000), to: TO, toName: u ? u.name : 'सब', kind: 'link', ref: c.url, autoOpen: ao, by: ME.uid, byName: 'Admin', createdAt: serverTimestamp() });
+        toast('📤 ' + picked.length + ' लिंक ' + (u ? u.name : 'सभी वर्कर') + ' को भेजे'); } catch (e) { toast('भेजा नहीं गया'); }
+      b.disabled = false; };
+    rightEl.querySelector('#sWa').onclick = () => { if (need()) window.open('https://wa.me/?text=' + encodeURIComponent(txt()), '_blank'); };
+    rightEl.querySelector('#sTg').onclick = () => { if (!need()) return; const t = txt(); window.open('https://t.me/share/url?url=' + encodeURIComponent(picked[0].url) + '&text=' + encodeURIComponent(t), '_blank'); };
+  }
+  function hubStart() {
+    subs.push(onSnapshot(query(collection(db, 'hub'), orderBy('at', 'desc'), limit(50)), s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); L.forEach(c => { if (!c.icon) c.icon = '🔗'; }); drawLeft(); drawRight(); }, () => { leftEl.innerHTML = '<h2>🔗 कनेक्टर</h2><div class="m">⏳ नियम लागू हो रहे हैं — 2 मिनट बाद खोलें</div>'; }));
+    getDocs(collection(db, 'users')).then(s => { U = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.active !== false && u.role !== 'admin' && d0(u)).sort((a, b) => String(a.name).localeCompare(b.name)); drawRight(); }).catch(() => { });
+    drawLeft(); drawRight();
+  }
+  const d0 = u => u.id !== ME.uid;
+}

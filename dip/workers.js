@@ -51,7 +51,7 @@ const CSS = `.dw{font:15px/1.45 system-ui,"Noto Sans Devanagari",sans-serif;colo
 .dw .sep{border-top:1px solid var(--line,#363b43);padding-top:6px;margin-top:6px}`;
 
 let FB = null;   // {A,AU,F,app,auth,db}
-async function fb() {
+export async function fb() {
   if (FB) return FB;
   const CFG = window.MC_FIREBASE;
   if (!CFG || !CFG.apiKey) return null;

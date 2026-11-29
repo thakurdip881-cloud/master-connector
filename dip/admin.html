@@ -151,7 +151,9 @@ a.lnk{display:block;text-align:center;text-decoration:none}
       <button class="btn gold" id="saveCtl">💾 सेव करें</button>
       <div class="msg" id="ctlMsg"></div>
       <div class="note">बदलाव सबके फ़ोन पर लगभग 5–10 मिनट में लागू होता है।</div>
+      <div id="hubAI"></div>
     </div>
+    <div class="hub2"><div class="card" id="hubL"></div><div class="card" id="hubR"></div></div>
   </div>
 
   <div id="tCus" class="tab hide">
@@ -257,6 +259,10 @@ a.lnk{display:block;text-align:center;text-decoration:none}
 let done=false;
 document.querySelector('[data-t="tWrk"]').addEventListener('click',async()=>{ if(done) return; done=true;
   const m=await import('./workers.js'); m.mount(document.getElementById('wrkBox'),'admin'); });
+</script>
+<script type="module">
+// 🤖 AI का काम + 🔗 मल्टी कनेक्टर + 📤 भेजें (hub.js) — ऐप टैब में
+import('./hub.js?v=1').then(m=>m.mount(document.getElementById('hubAI'),document.getElementById('hubL'),document.getElementById('hubR'))).catch(()=>{});
 </script>
 <script type="module">
 // 🔗 कनेक्शन — कौन सी साइट/सेवा जुड़ी है, जोड़ें/लॉगआउट, नए और आने वाले अपडेट (connections.js)
