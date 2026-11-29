@@ -223,7 +223,7 @@ function setupDipAI(){
   };
   const start=()=>{ window.DipAgent.init(host); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=6"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=7"; s.onload=start; document.head.appendChild(s);
 }
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
