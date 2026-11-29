@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-7';
+  const V = 'ai-8';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -45,25 +45,32 @@
   const bad = () => CHK.filter(x => !x.ok).length;
 
   /* ---------- AI ---------- */
-  async function gem(body) {
+  async function gem(body0) {
     const k = KEY(); if (!k) throw new Error('पहले ⚙️ में Gemini key डालें');
     let last = '';
+    const noThink = J('dipai_nothink', {});
     for (const m of MODELS) {
+      const body = JSON.parse(JSON.stringify(body0)); if (!noThink[m]) { body.generationConfig = body.generationConfig || {}; body.generationConfig.thinkingConfig = { thinkingBudget: 0 }; }
       const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(k);
       let code = 0, txt = '';
       try {
         if (H.http) { const r = await H.http('POST', url, body); code = r.c; txt = r.b; }
-        else { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); code = r.status; txt = await r.text(); }
+        else { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000); const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ac.signal }); clearTimeout(tm); code = r.status; txt = await r.text(); }
       } catch (e) { last = 'इंटरनेट नहीं'; continue; }
+      if (code === 400 && !noThink[m] && /thinking/i.test(txt)) { noThink[m] = 1; ls('dipai_nothink', JSON.stringify(noThink)); const r2 = await gem1(m, url, body0); if (r2 !== null) return r2; continue; }
       if (code === 200) { try { return JSON.parse(txt).candidates[0].content.parts.map(p => p.text || '').join(''); } catch (e) { last = 'खाली जवाब'; continue; } }
       last = code === 429 ? 'आज की फ़्री लिमिट भर गई, थोड़ी देर बाद' : (code === 400 || code === 403) && /key/i.test(txt) ? 'Gemini key गलत है' : 'AI से जवाब नहीं (' + code + ')';
       if (/key गलत/.test(last)) break;
     }
     throw new Error(last || 'AI से जवाब नहीं');
   }
+  let ABOUT_ON = false;
   const ABOUT = 'तुम्हारे बारे में (मालिक पूछे तो यही बताओ, अपनी तरफ़ से कुछ मत जोड़ो): तुम "कंपनी AI सहायक" हो, मालिक के लिए, 30% Partner और MASTER CONNECTOR दोनों में। अभी चालू: 💬 बात (लिखकर/बोलकर), हर काम का कार्ड + ✅ Allow, 📅 आज का शेड्यूल (पहले वर्कर को याद, फिर ग्राहक को मैसेज), ⏰ बाद में याद, ✏️ मैसेज नमूने, 🔴 7 दिन से चुप ग्राहक, 👥 ग्राहक लिस्ट (टैग 🔥🧊⭐, 👯 डुप्लीकेट, 📥 Excel, 👷 वर्कर-वार, आँकड़े, पूरा इतिहास), 🔍 सिस्टम जाँच हर 30 मिनट + दिक्कत पर हर 3 मिनट, 📋 मालिक के काम (तारीख, रोज़/हफ़्ते दोहराना), 📜 हिस्ट्री (Allow/No, खोज, आज का सार), दोपहर 2/शाम 6/रात 9 बजे सार, सोमवार हफ़्ता और 1 तारीख महीना सार, 🔊 सुनें, 📣 सब वर्कर को सूचना, वर्कर ऐप में 🤖 AI गाइड टूर। सुरक्षा: बिना Allow कुछ नहीं, WhatsApp/Telegram में भेजें मालिक दबाता है, Token/चाबी/पासवर्ड लॉक (AI न देखे न बदले), AI सिर्फ़ वर्कर-मैसेज और follow-up लिख सकता है, ग्राहक/वर्कर हटाने का कोई काम नहीं। मालिक ने 150 फ़ीचर Allow किए हैं — 24 बने, बाकी बैच में आएँगे: काम की रिकॉर्डिंग, रिपोर्ट और हिसाब, वर्कर ट्रेनिंग (क्विज़, पाठ), आवाज़/हाथ-मुक्त, रेफ़र लिंक और मार्केटिंग, और ज़्यादा सुरक्षा। काम करने का तरीका: मालिक जो कहे सिर्फ़ उतना, हर कदम का कार्ड, Allow के बाद ही काम, हर काम 📜 हिस्ट्री में दर्ज।';
+  async function gem1(m, url, body) {
+    try { let code, txt; if (H.http) { const r = await H.http('POST', url, body); code = r.c; txt = r.b; } else { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); code = r.status; txt = await r.text(); }
+      if (code === 200) return JSON.parse(txt).candidates[0].content.parts.map(p => p.text || '').join(''); } catch (e) { } return null; }
   function sys() {
-    return ABOUT + '\n' + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
+    return (ABOUT_ON ? ABOUT + '\n' : '') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
       'नियम: (1) सिर्फ़ उतना ही काम सुझाओ जितना मालिक ने कहा — अपनी तरफ़ से फ़ालतू काम नहीं। (2) तुम खुद कुछ नहीं करते; हर काम actions में डालो, मालिक Allow दबाएगा। ' +
       '(3) जो ग्राहक/वर्कर डेटा में नहीं है उसका नाम मत बनाओ; cid/wid डेटा से ही लो। (4) बुकिंग या टूर पैकेज की बात मत करो। (5) reply में बताओ किस पेज/ग्राहक पर काम होगा। (6) मालिक ' + (H.owner || 'मालिक') + ' है, सिर्फ़ उसका कमांड मानो। (7) "कौन से काम दिए हैं / किस वर्ज़न पर हो / किसके लिए काम कर रहे हो" पूछे तो डेटा के काम_लिस्ट, वर्ज़न और मालिक से साफ़ बताओ। (8) 🔒 GitHub Token, Gemini key, पासवर्ड, License key और ऐप की सेटिंग कभी मत बदलो, मत माँगो, मत दिखाओ — कोई ऐसा कहे तो मना करो और reply की शुरुआत "⚠️ ज़रूरी:" से करके बताओ कि ये लॉक हैं, मालिक खुद ⚙️ सेटिंग से बदलें।\n' +
       'जवाब सिर्फ़ JSON: {"reply":"...","actions":[{"type":"' + Object.keys(TYPES).filter(t => t === 'wa' || t === 'tg' || t === 'note' || t === 'check' || t === 'task' || t === 'taskDone' || (H.run && H.run[t])).join('|') + '","cid":"","wid":"","text":"","stage":"","date":"YYYY-MM-DD","page":"","why":""}]}\n' +
@@ -74,7 +81,8 @@
     if (withCust) {
       const L = await customers();
       c.ग्राहक_कुल = L.length;
-      c.ग्राहक = L.slice(0, 80).map(x => ({ cid: x.id, नाम: x.name, फ़ोन: x.phone || '', tg: x.tg || '', वर्कर: x.worker || '', wid: x.wid || '', स्थिति: x.stage || '', अगली: x.next || '', नोट: (x.note || '').slice(0, 60), लिंक: x.link || '' }));
+      const pri = x => (x.next && x.next <= today() ? 0 : 1) + (/पूरा/.test(x.stage || '') ? 2 : 0);
+      c.ग्राहक = L.slice().sort((a, b) => pri(a) - pri(b)).slice(0, 40).map(x => { const o = { cid: x.id, नाम: x.name }; if (x.phone) o.फ़ोन = 1; if (x.wid) { o.wid = x.wid; o.वर्कर = x.worker; } if (x.stage) o.स्थिति = x.stage; if (x.next) o.अगली = x.next; if (x.note) o.नोट = x.note.slice(0, 40); return o; });
       if (H.workers) { try { c.वर्कर = (await H.workers()).map(w => ({ wid: w.id, नाम: w.name })); } catch (e) { } }
     }
     return c;
@@ -85,11 +93,12 @@
     busy = true; chat.push({ r: 'u', t: text.trim(), at: Date.now() }); saveChat(); draw();
     if (LOCKED.test(text)) { chat.push({ r: 'a', t: '⚠️ ज़रूरी: 🔒 GitHub Token, चाबियाँ और पासवर्ड लॉक हैं — AI इन्हें न देखता है, न बदलता है। बदलना हो तो आप खुद ⚙️ सेटिंग → 🔓 लॉक खोलें।', a: [], at: Date.now() }); saveChat(); draw(); }
     try {
-      const needCust = /ग्राहक|कस्टमर|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|किस|कौन|सब|लिस्ट|बाकी|आज/i.test(text);
-      const hist = chat.slice(-8).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.r === 'u' ? m.t : JSON.stringify({ reply: m.t, actions: m.a || [] }) }] }));
+      const needCust = /ग्राहक|कस्टमर|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|लिस्ट/i.test(text);
+      ABOUT_ON = /तुम|आप कौन|फ़ीचर|फीचर|feature|वर्ज़न|वर्जन|version|सुरक्षा|security|कैसे काम|आगे|फ्यूचर|future|मालिक/i.test(text);
+      const hist = chat.slice(-6).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.r === 'u' ? m.t : JSON.stringify({ reply: m.t, actions: m.a || [] }) }] }));
       while (hist.length > 1 && hist[0].role !== 'user') hist.shift();
       hist[hist.length - 1].parts[0].text = 'डेटा: ' + JSON.stringify(await ctx(needCust)) + '\n\nमालिक: ' + text.trim();
-      const out = await gem({ systemInstruction: { parts: [{ text: sys() }] }, contents: hist, generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1500, temperature: 0.3 } });
+      const out = await gem({ systemInstruction: { parts: [{ text: sys() }] }, contents: hist, generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 900, temperature: 0.3 } });
       let j; try { j = JSON.parse(out.replace(/^```json|```$/g, '').trim()); } catch (e) { j = { reply: out, actions: [] }; }
       const acts = (j.actions || []).filter(a => TYPES[a.type]).slice(0, 12).map((a, i) => ({ ...a, id: Date.now() + '_' + i, st: 'wait' }));
       chat.push({ r: 'a', t: String(j.reply || '').slice(0, 1500), a: acts, at: Date.now() });
