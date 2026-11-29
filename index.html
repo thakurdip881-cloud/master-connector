@@ -85,7 +85,7 @@ import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, creat
 import { initializeFirestore, getFirestore, writeBatch, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="2";
+const OWN_V="3";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -681,7 +681,11 @@ function pageDuty(){
     <label>दिक्कत / नोट</label><input id="rpNote" maxlength="200">
     <label>मेरी Gmail (रिपोर्ट की कॉपी यहाँ आएगी)</label><input id="rpMail" type="email" inputmode="email" placeholder="naam@gmail.com">
     <div style="margin-top:10px"><button id="rpGo" class="ok" style="width:100%">📤 रिपोर्ट भेजें</button></div></div>
+  <div class="card"><h3>📅 इस महीने की हाज़िरी</h3><div id="myCal"></div></div>
   <div class="card"><h3>मेरी पिछली ड्यूटी</h3><div class="list" id="myDuty"></div></div>`;
+  { const TIPS=["ग्राहक का नाम लेकर बात शुरू करें — भरोसा जल्दी बनता है।","बात के तुरंत बाद follow-up लिखें, बाद में भूल जाते हैं।","एक दिन में एक ग्राहक को सिर्फ़ एक बार याद दिलाएँ।","ग्राहक के सवाल का जवाब न पता हो तो 'पूछकर बताता हूँ' कहें — अंदाज़ा न लगाएँ।","सुबह सबसे पहले आज वाले (⏰) ग्राहक देखें।","मैसेज छोटा रखें: नमस्ते, काम, एक सवाल।","ग्राहक की आवाज़ धीमी हो तो खुद भी धीरे बोलें।","हर ग्राहक से अगली बात की तारीख तय करके ही फ़ोन रखें।","किसी का नंबर/डेटा किसी और को न भेजें।","अटकें तो 🤖 AI से बात में पूछें।","काम की रिपोर्ट रोज़ भेजें — मेहनत दिखती है।","नया ग्राहक मिले तो अपना link भेजें, ताकि वह आपके नाम जुड़े।"];
+    const st=document.createElement("div"); st.className="card"; st.style.cssText="background:#fff8e1;border:1px solid #f2c94c";
+    st.innerHTML=`<b>💡 आज का टिप</b><div style="margin-top:4px">${TIPS[Math.floor(Date.now()/864e5)%TIPS.length]}</div>`; app.prepend(st); }
   let webIv = null, webFor = null;
   const stopWeb = () => { if(webIv){ clearInterval(webIv); webIv=null; webFor=null; } };
   psub(stopWeb);
@@ -785,6 +789,12 @@ function pageDuty(){
       const mins=f=>rows.filter(f).reduce((t,r)=>t+Math.max(0,((toD(r.end)||now)-(toD(r.start)||now))/60000),0), h=m=>`${Math.floor(m/60)} घंटे ${Math.round(m%60)} मिनट`;
       const mon=rows.filter(r=>(toD(r.start)||0)>=m0), days=new Set(mon.map(r=>(toD(r.start)||now).toDateString())).size;
       const st=$("#myStats"); if(st) st.innerHTML=`🕘 आज: <b>${h(mins(r=>(toD(r.start)||0)>=d0))}</b><br>📅 इस महीने: <b>${h(mins(r=>(toD(r.start)||0)>=m0))}</b> · ${days} दिन · ${mon.length} ड्यूटी`; }
+    { const el=$("#myCal"); if(el){ const n=new Date(), y=n.getFullYear(), m=n.getMonth(), days=new Date(y,m+1,0).getDate(), h={};
+      rows.forEach(r=>{ const a=toD(r.start); if(!a||a.getFullYear()!==y||a.getMonth()!==m) return; const e=toD(r.end)||new Date(); h[a.getDate()]=(h[a.getDate()]||0)+Math.max(0,(e-a)/36e5); });
+      const off=(new Date(y,m,1).getDay()+6)%7, tot=Object.values(h).reduce((a,b)=>a+b,0);
+      el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px">${["सो","मं","बु","गु","शु","श","र"].map(d=>`<b class="muted">${d}</b>`).join("")}${"<span></span>".repeat(off)}${[...Array(days)].map((_,i)=>{ const d=i+1, v=h[d], fut=d>n.getDate();
+        return `<div style="padding:5px 0;border-radius:6px;background:${v?"#d3f9d8":fut?"transparent":"#f1f3f5"};${d===n.getDate()?"outline:2px solid #0a7d3b;":""}"><b>${d}</b>${v?`<div style="font-size:10px;color:#2b8a3e">${v.toFixed(1)}घं</div>`:""}</div>`; }).join("")}</div>
+        <p class="muted" style="margin:6px 0 0">✅ ${Object.keys(h).length} दिन ड्यूटी · कुल ${tot.toFixed(1)} घंटे इस महीने</p>`; } }
     $("#myDuty").innerHTML = rows.slice(0,30).map(r=>`<div class="between"><span>${fmtD(r.start)} · ${shiftName(r.shift)}<br><span class="muted">${fmtT(r.start)} – ${r.end?fmtT(r.end):"चालू"}</span></span><span class="pill ${r.end?"":"ok"}">${fmtDur(r.start,r.end)}</span></div>`).join("") || `<p class="muted">अभी कोई रिकॉर्ड नहीं</p>`;
   }, e => toast(errMsg(e))));
 }
@@ -820,7 +830,7 @@ async function myRefCode(uid){ uid=uid||me.uid;
 async function pageMyCust(){
   const t0=tab, code=await myRefCode(); if(tab!==t0) return; const link=TOUR_URL+"?ref="+(code||me.uid), today=new Date().toISOString().slice(0,10);
   app.innerHTML=`<div class="card" style="border:2px solid #0e8a6a"><h3>🔗 मेरा ग्राहक link</h3>${code?`<p style="font-size:20px;margin:4px 0">🆔 मेरा वर्कर ID: <b>${esc(code)}</b> <button id="myCc" class="sec sm" style="width:auto">📋 कॉपी</button></p>`:""}<p class="muted">यह link ग्राहक को भेजें। जो इससे रजिस्टर करेगा (या फ़ॉर्म में यह वर्कर ID लिखेगा), वह सीधे आपके ग्राहक में आएगा।</p>
-    <div id="myLink" style="background:#f1f5f9;border:1px dashed #0e8a6a;border-radius:10px;padding:9px 10px;font-size:14px;word-break:break-all;user-select:all;color:#0b4f3f">${esc(link)}</div><button id="myCp" style="width:100%;margin-top:6px">📋 पूरा link कॉपी करें</button>
+    <div id="myLink" style="background:#f1f5f9;border:1px dashed #0e8a6a;border-radius:10px;padding:9px 10px;font-size:14px;word-break:break-all;user-select:all;color:#0b4f3f">${esc(link)}</div><button id="myCp" style="width:100%;margin-top:6px">📋 पूरा link कॉपी करें</button><details style="margin-top:6px"><summary class="muted" style="cursor:pointer">🔳 QR कोड दिखाएँ (ग्राहक कैमरे से स्कैन करे)</summary><div style="text-align:center;padding:8px"><img loading="lazy" alt="QR" style="width:200px;height:200px;background:#fff;padding:6px;border-radius:8px" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=${encodeURIComponent(link)}"></div></details>
     <a href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("नमस्ते! DIP Tour & Travels में रजिस्टर करें"+(code?" — वर्कर ID: "+code:""))}" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%;margin-top:8px;background:#229ed9;color:#fff">✈️ Telegram पर भेजें</button></a>
     <a href="https://wa.me/?text=${encodeURIComponent("नमस्ते! DIP Tour & Travels में रजिस्टर करें: "+link+(code?"\nवर्कर ID: "+code:""))}" target="_blank" rel="noopener" style="text-decoration:none"><button class="ok" style="width:100%;margin-top:8px">💬 WhatsApp पर भेजें</button></a>
     <div style="border-top:1px solid #e5e7eb;margin-top:10px;padding-top:10px"><b>📤 नए ग्राहक को सीधे भेजें</b><p class="muted" style="margin:2px 0 6px">उसका WhatsApp नंबर या Telegram ID (@नाम) डालें</p>

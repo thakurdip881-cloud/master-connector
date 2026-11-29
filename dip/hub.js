@@ -95,7 +95,7 @@ export async function mount(aiEl, leftEl, rightEl) {
       <button class="b o" id="kAdd">➕ जोड़ें</button>
       <div class="m" style="margin-top:8px">जुड़े (${L.length}) — ☑ चुनें, फिर दाएँ से भेजें</div>
       ${L.map(c => `<div class="li"><label><input type="checkbox" data-sel="${c.id}" ${SEL.has(c.id) ? 'checked' : ''} style="width:auto;margin:0"><span>${c.icon}</span><span class="n">${esc(c.name)}${c.pin ? ' <span class="pin">📌</span>' : ''}</span></label>
-        <a href="${esc(c.url)}" target="_blank" rel="noopener" title="खोलें">↗</a><button data-cp="${c.id}" title="कॉपी">📋</button><button data-pn="${c.id}" title="वर्कर पेज पर पिन">${c.pin ? '📌' : '📍'}</button><button data-dl="${c.id}" title="हटाएँ">🗑</button></div>`).join('') || '<div class="m">अभी कोई कनेक्टर नहीं</div>'}`;
+        <a href="${esc(c.url)}" target="_blank" rel="noopener" title="खोलें">↗</a><button data-cp="${c.id}" title="कॉपी">📋</button><button data-pn="${c.id}" title="वर्कर पेज पर पिन">${c.pin ? '📌' : '📍'}</button><button data-dl="${c.id}" title="हटाएँ">🗑</button><button data-qr="${c.id}" title="QR">🔳</button></div>`).join('') || '<div class="m">अभी कोई कनेक्टर नहीं</div>'}`;
     const kIn = leftEl.querySelector('#kIn'), kDet = leftEl.querySelector('#kDet');
     kIn.oninput = () => { const d = detect(kIn.value); kDet.textContent = kIn.value ? (d ? d.icon + ' ' + d.label + ' पहचाना' : '⚠️ सही लिंक/ID/नंबर नहीं') : ''; };
     leftEl.querySelector('#kAdd').onclick = async () => { const d = detect(kIn.value); if (!d) return toast('सही लिंक / @ID / नंबर डालें');
@@ -106,6 +106,8 @@ export async function mount(aiEl, leftEl, rightEl) {
     leftEl.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(L.find(c => c.id === b.dataset.cp).url));
     leftEl.querySelectorAll('[data-pn]').forEach(b => b.onclick = async () => { const c = L.find(x => x.id === b.dataset.pn);
       try { await setDoc(doc(db, 'hub/' + c.id), { pin: !c.pin }, { merge: true }); toast(c.pin ? 'पिन हटाया' : '📌 वर्कर के "मेरे ग्राहक" पेज पर दिखेगा'); } catch (e) { toast('अनुमति नहीं'); } });
+    leftEl.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => { const c = L.find(x => x.id === b.dataset.qr); let q = document.getElementById('hubQr'); if (!q) { q = document.createElement('div'); q.id = 'hubQr'; q.style.cssText = 'position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:99'; q.onclick = () => q.remove(); document.body.appendChild(q); }
+      q.innerHTML = '<div style="background:#fff;padding:14px;border-radius:14px;text-align:center;color:#222"><img style="width:240px;height:240px" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' + encodeURIComponent(c.url) + '"><div style="margin-top:6px;font-weight:bold">' + esc(c.name) + '</div><div style="font-size:12px">कहीं भी टैप करें — बंद</div></div>'; });
     leftEl.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => { if (!confirm('यह कनेक्टर हटाना है?')) return; SEL.delete(b.dataset.dl); try { await deleteDoc(doc(db, 'hub/' + b.dataset.dl)); } catch (e) { toast('अनुमति नहीं'); } });
   }
 

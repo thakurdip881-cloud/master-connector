@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-12';
+  const V = 'ai-13';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -123,6 +123,16 @@
     const seen = new Set(items.map(it => it.c.id));
     L.filter(x => x.last && Date.now() - x.last > 7 * 864e5 && !/पूरा|done/i.test(x.stage || '') && !seen.has(x.id)).slice(0, 5).forEach(c => {
       if (c.phone) acts.push({ type: 'wa', cid: c.id, text: TPL[5](c.name || ''), why: '🔴 7 दिन से कोई बात नहीं (आखिरी: ' + new Date(c.last).toLocaleDateString('hi-IN') + ')' }); });
+    /* बैच 5 — #9: मैसेज भेजा पर 2 दिन से जवाब नहीं → एक बार दूसरा मैसेज कार्ड;  #11: काम पूरा → एक बार धन्यवाद कार्ड (हर ग्राहक को सिर्फ़ एक बार) */
+    const LG = J('dipai_log', []), M2 = J('dipai_2nd', {}), TX = J('dipai_thx', {});
+    L.filter(x => x.phone && !seen.has(x.id) && !M2[x.id] && !/पूरा|done/i.test(x.stage || '') && x.last && Date.now() - x.last > 2 * 864e5 && Date.now() - x.last <= 7 * 864e5 &&
+      LG.some(l => l.type === 'wa' && l.ok && !l.no && l.cust === x.name && l.at >= x.last)).slice(0, 5).forEach(c => { M2[c.id] = today();
+      acts.push({ type: 'wa', cid: c.id, text: 'नमस्ते ' + (c.name || '') + ' जी 🙏 पिछला मैसेज शायद छूट गया होगा। आपको जब ठीक लगे, बस "हाँ" लिख दीजिए — हम खुद कॉल कर लेंगे।', why: '💬 2 दिन से जवाब नहीं — दूसरा (और आखिरी) मैसेज' }); });
+    L.filter(x => x.phone && /पूरा/.test(x.stage || '') && !TX[x.id]).slice(0, 5).forEach(c => { TX[c.id] = today();
+      acts.push({ type: 'wa', cid: c.id, text: 'नमस्ते ' + (c.name || '') + ' जी 🙏 DIP के साथ काम करने के लिए दिल से धन्यवाद! कोई भी ज़रूरत हो तो इसी नंबर पर लिखिए। आपके दोस्त/परिवार को भी फ़ायदा हो तो हमें ज़रूर बताइए 😊', why: '🎉 काम पूरा — धन्यवाद मैसेज (एक बार)' }); });
+    ls('dipai_2nd', JSON.stringify(M2)); ls('dipai_thx', JSON.stringify(TX));
+    { const IDEAS = ['आज के एक खुश ग्राहक की छोटी कहानी (नाम बिना)', 'घर बैठे कमाई के 3 आसान तरीके', 'हमारी टीम का एक दिन — फ़ोटो के साथ', 'ग्राहकों के 5 सबसे आम सवाल और जवाब', 'नए लोगों के लिए 1 मिनट का गाइड', 'सुरक्षित ऑनलाइन काम के 5 नियम', 'इस हफ़्ते का ऑफ़र / नया मौका', 'रेफ़र करें और साथ कमाएँ — कैसे', 'हमारे काम से पहले और बाद का फ़र्क', 'सुबह की प्रेरणा वाली एक लाइन + आपका लिंक'];
+      acts.push({ type: 'note', text: '💡 आज का पोस्ट-आइडिया: ' + IDEAS[new Date().getDate() % IDEAS.length] + '\n✍️ पूरा पोस्ट चाहिए तो 📊 रिपोर्ट में "✍️ आज का पोस्ट" दबाएँ', why: 'रोज़ एक मार्केटिंग आइडिया (बिना AI डेटा)' }); }
     const pend = TASKS().filter(t => !t.done);
     if (pend.length) acts.push({ type: 'note', text: '📋 आपके बाकी काम (' + pend.length + '):\n' + pend.slice(0, 5).map(t => '• ' + t.t).join('\n'), why: 'मालिक के खुद के काम — 📋 काम में देखें' });
     if (H.run && H.run.workerAI) { let on = false; try { on = await H.workerAIToday(); } catch (e) { } if (!on) acts.unshift({ type: 'workerAI', text: 'आज वर्कर अपने ऐप में 🤖 AI से सवाल पूछ सकेंगे — जवाब आपके फ़ोन से जाएँगे (आपकी चाबी वर्कर तक नहीं जाती; MASTER CONNECTOR खुला हो तब)। सिर्फ़ ऐप/काम की मदद। कल फिर पूछूँगा।', why: 'दिन में एक बार आपकी अनुमति' }); }
@@ -293,10 +303,12 @@
       bd.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
         [['👥 कुल ग्राहक', CUST.length], ['🆕 आज नए', nw], ['⏰ आज बात बाकी', due], ['✅ follow-up दर', rate + '%'], ['🤖 आज काम हुए', jobs], ['📆 इस महीने', thisM + ' (' + cmp + ')']].map(k => '<div style="background:#20242b;border-radius:8px;padding:8px"><div style="font-size:12px;color:#9ab">' + k[0] + '</div><b style="font-size:16px">' + k[1] + '</b></div>').join('') + '</div>' +
         '<div style="display:flex;gap:6px;margin-bottom:6px"><button class="bt ok" data-rsp="1" style="flex:1">🔊 रिपोर्ट सुनें</button><button class="bt no" data-rwa="1" style="flex:1">💬 WhatsApp</button><button class="bt no" data-rtg="1" style="flex:1">✈️ Telegram</button><button class="bt no" data-rf="r">🔄</button></div>' +
+        '<button class="bt no" style="width:100%;margin-bottom:6px" data-q="आज के लिए DIP का एक छोटा सोशल मीडिया पोस्ट हिंदी में लिखो (Facebook/Instagram/WhatsApp स्टेटस के लिए) — 4-5 लाइन, 2-3 इमोजी, आख़िर में \'लिंक के लिए मैसेज करें\'। झूठे वादे या पक्की कमाई का दावा नहीं।">✍️ आज का पोस्ट (AI से लिखवाएँ)</button>' +
         box('👷 वर्कर-वार तुलना', W.map(([k, v]) => bar(k, v.n, wm, '✅' + v.d)).join('') || 'अभी डेटा नहीं') +
         box('📈 पिछले 7 दिन — नए ग्राहक', days.map(d => bar(d[0], d[1], dm)).join('')) +
         box('🔗 सबसे ज़्यादा ग्राहक कहाँ से', SR.map(([k, v]) => bar(k.replace(/^https?:\/\//, '').slice(0, 30), v, sm)).join('') || 'अभी डेटा नहीं') +
         box('⏱️ सबसे व्यस्त घंटा', hasH ? bh + ':00 – ' + (bh + 1) + ':00 <span style="color:#9ab;font-size:12px">(काम और नए ग्राहक के हिसाब से)</span>' : 'अभी डेटा नहीं') +
+        box('🏆 इस हफ़्ते का सबसे अच्छा वर्कर', (() => { const w = {}; CUST.forEach(x => { if (x.worker && x.at >= t0 - 6 * D) w[x.worker] = (w[x.worker] || 0) + 1; }); const b = Object.entries(w).sort((a, b) => b[1] - a[1])[0]; return b ? '👷 <b>' + esc(b[0]) + '</b> — 7 दिन में ' + b[1] + ' नए ग्राहक' : 'इस हफ़्ते अभी कोई नया ग्राहक नहीं'; })()) +
         box('📆 महीना तुलना', 'इस महीने ' + thisM + ' · पिछले महीने इसी तारीख तक ' + lastM + ' · <b>' + cmp + '</b>');
     } else if (view === 'set') {
       bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +
