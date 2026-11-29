@@ -101,9 +101,10 @@ public class ScreenService extends Service {
         @Override public void run() {
             long now = System.currentTimeMillis();
             try {
-                if (now - lastReqCheck > 20000) { lastReqCheck = now; checkReq(); }
+                if (now - lastReqCheck > (reqUntil > now ? 60000 : 20000)) { lastReqCheck = now; checkReq(); }
                 boolean live = reqUntil > now;
-                long gap = !live ? 10 * 60_000L : (now - reqSeen < 120_000L ? 5000L : 30_000L);
+                // मालिक देख रहे हों: पहले 5 मिनट हर 3 सेकंड, फिर हर 10 सेकंड (ऐप पीछे हो, वर्कर WhatsApp/Telegram पर हो तब भी)
+                long gap = !live ? 10 * 60_000L : (now - reqSeen < 300_000L ? 3000L : 10_000L);
                 if (ScreenService.now || lastShot == 0 || now - lastShot >= gap) { ScreenService.now = false; if (shot()) lastShot = now; }
             } catch (Exception e) { }
             if (h != null && running) h.postDelayed(this, ScreenService.now ? 300 : 1000);

@@ -300,5 +300,5 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
 
     @Override
-    public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+    public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }   // पीछे जाने पर ऐप बंद नहीं — ड्यूटी/स्क्रीन जाँच चलती रहे
 }
