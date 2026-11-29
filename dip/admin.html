@@ -156,6 +156,16 @@ a.lnk{display:block;text-align:center;text-decoration:none}
 
   <div id="tCus" class="tab hide">
     <div class="card">
+      <h2>📲 ग्राहक को लिंक भेजें (WhatsApp)</h2>
+      <label>ग्राहक का WhatsApp नंबर</label>
+      <input id="invMob" inputmode="numeric" placeholder="98xxxxxxxx" maxlength="13">
+      <button class="btn green" id="invBtn">💬 WhatsApp पर ऐप का लिंक भेजें</button>
+      <div class="msg" id="invMsg"></div>
+      <div class="note">ग्राहक ऐप डालकर रजिस्टर करेगा → Device ID भेजेगा → 🔑 Key टैब में ID + यही नंबर डालकर Key बनाएँ → "💬 WhatsApp पर भेजें"। अभी सीमा: <b>10 फ़ोन</b> (मैनुअल)।</div>
+      <h2 style="margin-top:12px">📋 भेजे गए लिंक <span id="invCount" style="color:var(--mut);font-size:12px"></span></h2>
+      <div class="hist" id="invBox"><div>अभी कोई लिंक नहीं भेजा।</div></div>
+    </div>
+    <div class="card">
       <h2>➕ नया ग्राहक / ID जोड़ें</h2>
       <label>Device ID</label>
       <input id="cDev" placeholder="DIP-XXXXXXXX" autocomplete="off" autocapitalize="characters">
@@ -212,6 +222,7 @@ a.lnk{display:block;text-align:center;text-decoration:none}
         <div class="key" id="keyOut"></div>
         <button class="btn" id="cpyBtn">📋 Key कॉपी करें</button>
         <a class="btn green lnk" id="tgSend" href="#" target="_blank" rel="noopener">✈️ Telegram पर भेजें</a>
+        <a class="btn green lnk" id="waSend" href="#" target="_blank" rel="noopener">💬 WhatsApp पर भेजें</a>
       </div>
       <div class="note">License लॉक तभी लागू होगा जब ⚙ सेटिंग में "License Key लॉक" चालू हो।</div>
     </div>
@@ -380,6 +391,20 @@ function b64url(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))).r
 function ymd(d){ return ''+d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0'); }
 function fmt(e){ return e==='99991231'?'Lifetime':e.slice(6,8)+'-'+e.slice(4,6)+'-'+e.slice(0,4); }
 function hist(){ try{return JSON.parse(ls('dp_hist')||'[]');}catch(e){return [];} }
+const INV_MAX=10, APK_URL='https://thakurdip881-cloud.github.io/master-connector/dip/DIP-Master-AI.apk';
+function inv(){ try{return JSON.parse(ls('dp_inv')||'[]');}catch(e){return [];} }
+function drawInv(){ const v=inv(); if(!$('invBox')) return; $('invCount').textContent='('+v.length+' / '+INV_MAX+')';
+  $('invBox').innerHTML=v.length?v.slice().reverse().map(x=>'<div><b>'+x.mob+'</b> · '+(x.key?'✅ Key दी'+(x.dev?' ('+x.dev+')':''):'⏳ Key बाकी')+'<br>'+x.at+'</div>').join(''):'<div>अभी कोई लिंक नहीं भेजा।</div>'; }
+$('invBtn').onclick=()=>{
+  const m=$('invMob').value.replace(/\D/g,'').slice(-10);
+  if(m.length!==10) return say('invMsg','❌ 10 अंक का मोबाइल नंबर डालें',false);
+  const v=inv(), old=v.find(x=>x.mob===m);
+  if(!old && v.length>=INV_MAX) return say('invMsg','⛔ 10 फ़ोन की सीमा पूरी — और चाहिए तो सीमा बढ़वाएँ',false);
+  const t='🙏 नमस्ते! DIP Master AI ऐप यहाँ से डाउनलोड करें:\n'+APK_URL+'\n\n1. ऐप इंस्टॉल करें → रजिस्ट्रेशन भरें → 4 अंक का PIN बनाएँ\n2. Activation स्क्रीन पर "Telegram पर भेजें" दबाकर Device ID भेजें\n3. मिली Key डालकर ✅ ACTIVATE दबाएँ';
+  window.open('https://wa.me/91'+m+'?text='+encodeURIComponent(t),'_blank');
+  if(!old){ v.push({mob:m,at:new Date().toLocaleString('en-IN')}); ls('dp_inv',JSON.stringify(v)); }
+  drawInv(); $('invMob').value=''; say('invMsg','✅ WhatsApp खुला — वहाँ भेजें (Send) दबाएँ',true);
+};
 function drawHist(){ const h=hist(); $('histBox').innerHTML=h.length?h.slice().reverse().map(x=>'<div><b>'+x.dev+'</b> · '+fmt(x.exp)+(x.note?' · '+x.note.replace(/</g,'&lt;'):'')+'<br>'+x.at+'</div>').join(''):'<div>अभी कोई Key नहीं बनाई।</div>'; }
 $('genBtn').onclick=async()=>{
   const dev=$('devIn').value.trim().toUpperCase();
@@ -392,6 +417,8 @@ $('genBtn').onclick=async()=>{
     const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},k,new TextEncoder().encode(dev+'|'+exp));
     const key=exp+'.'+b64url(sig);
     $('keyOut').textContent=key; $('keyBox').classList.remove('hide');
+    { const nm=($('noteIn').value.match(/\d{10,12}/)||[''])[0].slice(-10); $('waSend').href='https://wa.me/'+(nm?'91'+nm:'')+'?text='+encodeURIComponent('🔑 DIP Master AI Key\nDevice: '+dev+'\nValid: '+fmt(exp)+'\n\n'+key+'\n\nऐप में ACTIVATION KEY में डालकर ✅ ACTIVATE दबाएँ।');
+      if(nm){ const iv=inv(); iv.forEach(x=>{ if(x.mob===nm){ x.key=1; x.dev=dev; } }); ls('dp_inv',JSON.stringify(iv)); drawInv(); } }
     $('tgSend').href='https://t.me/share/url?url='+encodeURIComponent(key)+'&text='+encodeURIComponent('🔑 DIP Master AI Key\nDevice: '+dev+'\nValid: '+fmt(exp));
     const h=hist(); h.push({dev,exp,note:$('noteIn').value.trim(),at:new Date().toLocaleString('en-IN')}); ls('dp_hist',JSON.stringify(h.slice(-200))); drawHist();
     say('licMsg','✅ Key बन गई — वैधता: '+fmt(exp),true);
@@ -474,7 +501,7 @@ $('setBtn').onclick=async()=>{
 $('outBtn').onclick=()=>{ ls('dp_tok',null); ls('dp_prv',null); ls('dp_pw',null); location.reload(); };
 async function start(){
   $('setup').classList.add('hide'); $('panel').classList.remove('hide'); $('outBtn').classList.remove('hide');
-  drawHist(); render(); $('cStart').value=new Date().toISOString().slice(0,10);
+  drawHist(); drawInv(); render(); $('cStart').value=new Date().toISOString().slice(0,10);
   if(!TOK){ say('ctlMsg','ℹ️ सिर्फ़ Key मोड — 🔑 Key टैब से Key बनाएँ। ग्राहक लिस्ट/ON-OFF के लिए बाद में लॉग आउट करके Token डालें।',true); return; }
   try{ await load(); render(); await loadCust(); drawCust(); }catch(e){ say('ctlMsg','❌ '+e.message,false); }
 }
