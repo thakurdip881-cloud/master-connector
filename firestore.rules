@@ -287,6 +287,20 @@ service cloud.firestore {
     // 🔁 नया पासवर्ड माँगना — सिर्फ़ मालिक (GitHub का सुरक्षित काम हर 30 मिनट पूरा करता है)
     match /pwreset/{uid} { allow read, write: if isOwner(); }
 
+    // 🤖 वर्कर AI: मालिक दिन में एक बार चालू करे (key + आज की तारीख); सक्रिय वर्कर सिर्फ़ पढ़ें
+    match /aiCfg/{id} {
+      allow read: if active();
+      allow write: if editor() && request.resource.data.keys().hasOnly(['day', 'by', 'at']);
+    }
+    // वर्कर का सवाल → मालिक के फ़ोन वाला AI जवाब लिखे (चाबी वर्कर तक कभी नहीं जाती)
+    match /aiQ/{id} {
+      allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if active() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'q', 'at']) && request.resource.data.q is string && request.resource.data.q.size() < 600;
+      allow update: if editor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a', 'aAt']);
+      allow delete: if editor();
+    }
+
     // बाकी सब बंद
     match /{document=**} { allow read, write: if false; }
   }

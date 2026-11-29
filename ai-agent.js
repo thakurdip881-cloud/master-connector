@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-8';
+  const V = 'ai-9';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -14,7 +14,7 @@
   const TYPES = {
     wa: '💬 WhatsApp मैसेज', tg: '✈️ Telegram खोलें', status: '🏷️ स्थिति बदलें', followup: '⏰ follow-up तारीख',
     assign: '👷 वर्कर को देना', msgWorker: '📢 वर्कर को मैसेज', msgAll: '📣 सब वर्कर को सूचना', go: '📍 पेज खोलें', check: '🔍 सिस्टम जाँच', note: '📝 नोट',
-    task: '📋 नया काम जोड़ें', taskDone: '☑️ काम पूरा'
+    task: '📋 नया काम जोड़ें', taskDone: '☑️ काम पूरा', autoDay: '🔓 आज के लिए Auto-Allow', workerAI: '👷 वर्कर AI आज चालू'
   };
 
   let H = null, root = null, CUST = [], CUST_AT = 0, CHK = [], CHK_AT = 0, busy = false, view = 'chat';
@@ -123,10 +123,16 @@
       if (c.phone) acts.push({ type: 'wa', cid: c.id, text: TPL[5](c.name || ''), why: '🔴 7 दिन से कोई बात नहीं (आखिरी: ' + new Date(c.last).toLocaleDateString('hi-IN') + ')' }); });
     const pend = TASKS().filter(t => !t.done);
     if (pend.length) acts.push({ type: 'note', text: '📋 आपके बाकी काम (' + pend.length + '):\n' + pend.slice(0, 5).map(t => '• ' + t.t).join('\n'), why: 'मालिक के खुद के काम — 📋 काम में देखें' });
+    if (H.run && H.run.workerAI) { let on = false; try { on = await H.workerAIToday(); } catch (e) { } if (!on) acts.unshift({ type: 'workerAI', text: 'आज वर्कर अपने ऐप में 🤖 AI से सवाल पूछ सकेंगे — जवाब आपके फ़ोन से जाएँगे (आपकी चाबी वर्कर तक नहीं जाती; MASTER CONNECTOR खुला हो तब)। सिर्फ़ ऐप/काम की मदद। कल फिर पूछूँगा।', why: 'दिन में एक बार आपकी अनुमति' }); }
+    if (ls('dipai_auto') !== today()) acts.unshift({ type: 'autoDay', text: 'आज के लिए: वर्कर को याद, follow-up तारीख, काम लिस्ट — बिना हर बार पूछे अपने-आप। ग्राहक को WhatsApp/Telegram मैसेज फिर भी आपके Allow से।', why: 'दिन में एक बार की अनुमति — रात 12 बजे अपने-आप खत्म' });
     acts.forEach((a, i) => { a.id = 'p' + Date.now() + '_' + i; a.st = 'wait'; });
     chat.push({ r: 'a', t: '📅 आज का शेड्यूल (' + today() + '): ' + (items.length ? items.length + ' ग्राहक — पहले वर्कर को याद, फिर ग्राहक को मैसेज। जो ठीक लगे उस पर ✅ Allow दबाएँ।' : 'आज कोई ग्राहक बाकी नहीं ✅'), a: acts, at: Date.now() });
-    ls('dipai_plan', today()); saveChat(); return true;
+    ls('dipai_plan', today()); saveChat(); await autoExec(chat.length - 1); return true;
   }
+  /* 🔓 Auto-Allow (दिन में एक बार की अनुमति): सिर्फ़ सुरक्षित काम अपने-आप — ग्राहक को मैसेज कभी नहीं */
+  const SAFE = new Set(['msgWorker', 'followup', 'task', 'taskDone', 'note']);
+  async function autoExec(mi) { if (ls('dipai_auto') !== today()) return; const m = chat[mi]; if (!m || !m.a) return;
+    for (const a of m.a) if (a.st === 'wait' && SAFE.has(a.type)) { a.auto = 1; await allow(mi, a.id); } }
 
   /* ---------- 🕘 दिन के 4 समय-सार (ऐप खुला/खुलने पर, हर स्लॉट दिन में एक बार; बिना AI कॉल) ---------- */
   const SLOTS = [[14, 'दोपहर का हिसाब'], [18, 'शाम — बाकी काम'], [21, 'रात — दिन की रिपोर्ट + कल की तैयारी']];
@@ -148,7 +154,7 @@
     for (const [sh, nm] of SLOTS) { const k = 'dipai_slot_' + d + '_' + sh; if (h < sh || ls(k)) continue; ls(k, '1');
       if (Date.now() - CUST_AT > 300000) await customers(true); const r = slotSum(sh);
       r.acts.forEach((a, i) => { a.id = 's' + Date.now() + '_' + i; a.st = 'wait'; });
-      chat.push({ r: 'a', t: '🕘 ' + nm + '\n' + r.t, a: r.acts, at: Date.now() }); any = true; }
+      chat.push({ r: 'a', t: '🕘 ' + nm + '\n' + r.t, a: r.acts, at: Date.now() }); any = true; await autoExec(chat.length - 1); }
     if (any) saveChat(); return any;
   }
 
@@ -171,6 +177,7 @@
       case 'wa': { const p = phoneOf(c); if (!p) throw new Error('इस ग्राहक का नंबर नहीं'); openU('https://wa.me/' + p + '?text=' + encodeURIComponent(t)); return 'WhatsApp खुला — वहाँ भेजें दबाएँ'; }
       case 'tg': { const u = String(c.tg || '').replace(/^@/, ''); if (!u) throw new Error('इस ग्राहक का Telegram नहीं'); clip(t); openU('https://t.me/' + u); return 'Telegram खुला — मैसेज कॉपी है, पेस्ट करके भेजें'; }
       case 'note': return 'नोट सेव';
+      case 'autoDay': ls('dipai_auto', today()); return 'आज रात 12 बजे तक वर्कर को याद, follow-up तारीख और काम अपने-आप होंगे (ग्राहक को मैसेज फिर भी आपके Allow से)';
       case 'task': { if (!t) throw new Error('काम खाली है'); const L = TASKS(); L.unshift({ id: 'k' + Date.now(), t: t.slice(0, 200), at: Date.now(), done: 0 }); setTasks(L); return 'काम लिस्ट में जुड़ा'; }
       case 'taskDone': { const L = TASKS(); const k = L.find(x => x.id === a.cid); if (!k) throw new Error('काम नहीं मिला'); k.done = Date.now(); setTasks(L); return 'काम पूरा ✅'; }
       case 'check': await runChecks(true); view = 'check'; return 'जाँच पूरी — ' + (bad() ? bad() + ' दिक्कत' : 'सब ठीक');
@@ -183,8 +190,8 @@
     const a = (chat[mi].a || []).find(x => x.id === id); if (!a || a.st !== 'wait') return;
     a.st = 'run'; draw();
     try { a.res = await run(a); a.st = 'ok'; } catch (e) { a.res = e.message || String(e); a.st = 'err'; }
-    log({ type: a.type, cust: custOf(a.cid).name || '', text: (a.text || a.stage || a.date || a.page || '').slice(0, 120), res: a.res, ok: a.st === 'ok' });
-    saveChat(); draw();
+    log({ type: a.type, cust: custOf(a.cid).name || '', text: (a.text || a.stage || a.date || a.page || '').slice(0, 120), res: (a.auto ? '🔓 अपने-आप: ' : '') + a.res, ok: a.st === 'ok' });
+    saveChat(); draw(); if (a.type === 'autoDay' && a.st === 'ok') await autoExec(mi);
   }
 
   /* ---------- दिखावट ---------- */
@@ -206,7 +213,7 @@
   const SUG = ['तुम्हें कौन-कौन से काम दिए हैं, किस वर्ज़न पर और किसके लिए काम कर रहे हो?', 'आज किन ग्राहकों से बात करनी है?', 'जिनका follow-up बाकी है उन्हें मैसेज तैयार करो', 'पूरा सिस्टम जाँचो और दिक्कत बताओ', 'कौन सा ग्राहक किस वर्कर का है?'];
   function draw() {
     if (!root) return;
-    $('.pg').textContent = '📍 अभी पेज: ' + page() + ' · ' + H.app + (busy ? ' · 🤖 सोच रहा है…' : '');
+    $('.pg').textContent = '📍 अभी पेज: ' + page() + ' · ' + H.app + (ls('dipai_auto') === today() ? ' · 🔓 आज Auto-Allow' : '') + (busy ? ' · 🤖 सोच रहा है…' : '');
     root.querySelectorAll('.tb button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
     const bd = $('.bd'); $('.ft').style.display = view === 'chat' ? 'flex' : 'none';
     if (view === 'chat') {
@@ -266,7 +273,7 @@
     } else if (view === 'set') {
       bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +
         (H.key && H.key() ? '' : '<input id="dpK" placeholder="AIza..." autocomplete="off"><button class="bt ok" data-sk="1">✅ जाँचकर सेव</button><a class="bt no" style="display:inline-block;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 फ़्री key लें</a>') + '</div>' +
-        '<div class="rw"><button class="bt no" data-clr="1">🧹 बातचीत साफ़ करें</button></div><div class="t">वर्ज़न ' + V + '</div>';
+        '<div class="rw"><b>🔓 Auto-Allow</b><div class="w" style="font-size:12px;color:#9ab">' + (ls('dipai_auto') === today() ? 'आज चालू' : 'आज बंद') + '</div>' + (ls('dipai_auto') === today() ? '<button class="bt no" data-aoff="1">⛔ आज के लिए बंद करें</button>' : '') + '</div>' + '<div class="rw"><button class="bt no" data-clr="1">🧹 बातचीत साफ़ करें</button></div><div class="t">वर्ज़न ' + V + '</div>';
     }
   }
   function open() {
@@ -310,6 +317,7 @@
       if (d.td) { const L = TASKS(); const k = L.find(x => x.id === d.td); if (k) { k.done = Date.now(); if (k.rep) { const nd = new Date((k.due || today()) + 'T09:00'); nd.setDate(nd.getDate() + (k.rep === 'd' ? 1 : 7)); L.unshift({ id: 'k' + Date.now(), t: k.t, at: Date.now(), done: 0, due: nd.toISOString().slice(0, 10), rep: k.rep }); } setTasks(L); log({ type: 'taskDone', text: k.t, res: 'पूरा', ok: true }); } draw(); return; }
       if (d.tx) { if (!confirm('यह काम लिस्ट से हटाएँ?')) return; setTasks(TASKS().filter(x => x.id !== d.tx)); draw(); return; }
       if (d.ta) { const k = TASKS().find(x => x.id === d.ta); view = 'chat'; return ask('यह काम करो: "' + (k ? k.t : '') + '" (काम id ' + d.ta + ') — जो-जो कदम चाहिए वो actions में दो।'); }
+      if (d.aoff) { ls('dipai_auto', null); draw(); return; }
       if (d.clr) { chat.length = 0; saveChat(); view = 'chat'; draw(); return; }
       if (d.sk) { const k = ($('#dpK').value || '').trim(); if (k.length < 30) return alert('यह key सही नहीं लग रही'); ls('dipai_key', k);
         try { await gem({ contents: [{ parts: [{ text: 'सिर्फ़ OK लिखो' }] }], generationConfig: { maxOutputTokens: 5 } }); alert('✅ key सेव हुई, AI चालू'); } catch (er) { ls('dipai_key', null); alert('❌ ' + er.message); } CHK_AT = 0; draw(); }

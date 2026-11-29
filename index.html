@@ -173,6 +173,25 @@ async function aiSummary(){
   if(idle.length) lines.push(`⚠️ फ़ोन से दूर: ${idle.map(d=>esc(d.name)).join(", ")}`); if(far.length) lines.push(`🚩 जगह से दूर: ${far.map(d=>esc(d.name)).join(", ")}`); if(pend.length) lines.push(`⏳ मंज़ूरी बाकी: ${pend.map(u=>esc(u.name)).join(", ")}`);
   return {short:`${open.length} ड्यूटी पर · ${absent.length} नहीं आए${idle.length||far.length?` · ⚠️ ${idle.length+far.length}`:""}`, lines, notify:`${open.length} ड्यूटी पर, ${absent.length} आज नहीं आए${idle.length?`, ${idle.length} फ़ोन से दूर`:""}`};
 }
+/* 🤖 वर्कर: "AI से पूछें" — सवाल aiQ में जाता है, मालिक के फ़ोन वाला AI जवाब लिखता है (मालिक दिन में एक बार चालू करें). तब तक ऐप-गाइड से तुरंत जवाब. दिन में 30 सवाल */
+function workerAIBtn(){ if($("#wAiBtn")) return; const b=document.createElement("button"); b.id="wAiBtn"; b.textContent="🤖 AI से पूछें"; b.style.cssText="position:fixed;left:12px;bottom:210px;z-index:40;width:auto;padding:9px 14px;border-radius:24px;box-shadow:0 3px 10px rgba(0,0,0,.25)"; document.body.appendChild(b);
+  const faq=q=>{ const w=q.toLowerCase().split(/\s+/).filter(x=>x.length>1); let best="",bs=0; Object.values(GUIDE_W).forEach(g=>g.split(/(?<=[।.?!])\s+/).forEach(line=>{ const sc=w.filter(x=>line.toLowerCase().includes(x)).length; if(sc>bs){ bs=sc; best=line; } })); return bs?best:""; };
+  b.onclick=()=>{ const p=$("#popup"); p.classList.remove("hidden"); let un=null;
+    p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">🤖 AI से पूछें</h3><button class="sec sm" id="waX">बंद</button></div><div id="waL" style="margin:8px 0"><p class="muted">ऐप कैसे चलाएँ, ग्राहक से कैसे बात करें, follow-up कैसे लिखें — कुछ भी पूछें।</p></div><textarea id="waQ" rows="2" style="width:100%" placeholder="अपना सवाल लिखें…"></textarea><p id="waE" style="color:#c0262d;font-size:13px;margin:4px 0;display:none"></p><button id="waS" style="width:100%;margin-top:6px">📤 पूछें</button></div>`;
+    $("#waX").onclick=()=>{ try{ un&&un(); }catch(_){} p.classList.add("hidden"); };
+    const say=(t,mine)=>{ const d=document.createElement("div"); d.style.cssText="padding:8px 10px;border-radius:10px;margin:6px 0;white-space:pre-wrap;"+(mine?"background:#e8f0fe;margin-left:20%":"background:#f3f4f6;margin-right:10%"); d.textContent=t; $("#waL").appendChild(d); return d; };
+    $("#waQ").oninput=()=>{ $("#waE").style.display="none"; };
+    $("#waS").onclick=async()=>{ const q=$("#waQ").value.trim(); const e=$("#waE"); if(!q){ e.textContent="पहले सवाल लिखें"; e.style.display="block"; return; }
+      const dk="wai_"+todayKey(), n=+(localStorage.getItem(dk)||0); if(n>=30){ e.textContent="आज के 30 सवाल पूरे — कल फिर पूछें"; e.style.display="block"; return; }
+      say(q,true); $("#waQ").value=""; localStorage.setItem(dk,String(n+1));
+      const f=faq(q); if(f) say("📘 ऐप गाइड से: "+f);
+      let on=false; try{ const d=await getDoc(doc(db,"aiCfg","worker")); on=d.exists() && d.data().day===todayKey(); }catch(_){}
+      if(!on){ say("⏳ मालिक ने आज AI चालू नहीं किया — ऊपर ऐप गाइड का जवाब देखें, या मालिक से पूछें।"); return; }
+      const w=say("⏳ AI जवाब लिख रहा है…");
+      try{ const r=await addDoc(collection(db,"aiQ"),{uid:me.uid,name:profile.name||"",q:q.slice(0,580),at:serverTimestamp()});
+        try{ un&&un(); }catch(_){} un=onSnapshot(r,s=>{ const x=s.data(); if(x&&x.a){ w.textContent="🤖 "+x.a; try{ un(); }catch(_){} } },()=>{});
+        setTimeout(()=>{ if(/लिख रहा/.test(w.textContent)) w.textContent="⏳ जवाब में देर — मालिक का ऐप अभी बंद है, खुलते ही जवाब आएगा (यही खिड़की दोबारा खोलकर देखें)।"; },45000);
+      }catch(err){ w.textContent="⚠️ सवाल नहीं गया: "+errMsg(err); } }; }; }
 /* 🤖 AI सहायक (सिर्फ़ मालिक) — ग्राहक + वर्कर संभाले, सिस्टम जाँचे; हर काम पर Allow. कोड: ai-agent.js */
 function setupDipAI(){
   const VER={}; const rd=(u,re,k)=>fetch(u+"?t="+Date.now(),{cache:"no-store"}).then(r=>r.text()).then(t=>{ const m=t.match(re); if(m) VER[k]=m[1]; }).catch(()=>{});
@@ -183,6 +202,7 @@ function setupDipAI(){
     versions:()=>VER,
     onBadge:n=>{ const b=$("#aiBtn"); if(b) b.style.boxShadow=n?"0 0 0 3px #d33":""; },
     onRemind:()=>{ const b=$("#aiBtn"); if(b){ b.style.boxShadow="0 0 0 3px #e8c46a"; } try{ navigator.vibrate?.([200,100,200]); }catch(_){} toast("🤖 AI सहायक में नई याद/सार"); },
+    async workerAIToday(){ const d=await getDoc(doc(db,"aiCfg","worker")); return d.exists() && d.data().day===todayKey(); },
     async workers(){ return (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending"&&u.active!==false).map(u=>({id:u.id,name:u.name||u.mobile||"वर्कर"})); },
     async customers(){
       const [cs,fs,us]=await Promise.all([getDocs(collection(db,"tCustomers")),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(500))),getDocs(collection(db,"users"))]);
@@ -217,13 +237,23 @@ function setupDipAI(){
         await updateDoc(doc(db,"tCustomers",c.id),{ref:w.id}); return c.name+" → "+w.name; },
       async msgWorker(a){ const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला"); if(!a.text) throw new Error("मैसेज खाली");
         await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:w.id,toName:w.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return w.name+" को मैसेज गया"; },
+      async workerAI(){ await setDoc(doc(db,"aiCfg","worker"),{day:todayKey(),by:me.uid,at:serverTimestamp()}); return "आज वर्कर AI चालू — वर्कर के सवालों के जवाब आपके फ़ोन से जाएँगे (ऐप खुला रहे तब)"; },
       async msgAll(a){ if(!a.text) throw new Error("मैसेज खाली"); await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return "सब वर्कर को सूचना गई"; },
       async go(a){ if(!TABS_ADMIN.some(x=>x[0]===a.page)) throw new Error("पेज नहीं मिला"); go(a.page); return "पेज खुला"; }
     }
   };
-  const start=()=>{ window.DipAgent.init(host); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
+  // 🤖 वर्कर के सवाल → यहीं (मालिक के फ़ोन) से जवाब; चाबी इसी फ़ोन में रहती है
+  const busyQ=new Set(); let qUn=null;
+  const relay=()=>{ if(qUn) return; const t0=new Date(); t0.setHours(0,0,0,0);
+    qUn=onSnapshot(query(collection(db,"aiQ"),where("at",">=",Timestamp.fromDate(t0)),limit(30)), async snap=>{
+      const k=localStorage.getItem("dipai_key"); if(!k) return; let on=false; try{ on=await host.workerAIToday(); }catch(_){} if(!on) return;
+      for(const d of snap.docs){ const x=d.data(); if(x.a||busyQ.has(d.id)) continue; busyQ.add(d.id);
+        const sys="तुम MASTER CONNECTOR के वर्कर-सहायक हो। वर्कर: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, ग्राहक से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ");
+        let out=""; for(const m of ["gemini-flash-lite-latest","gemini-2.5-flash-lite","gemini-flash-latest"]){ try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts:[{text:String(x.q||"").slice(0,600)}]}],generationConfig:{maxOutputTokens:500,temperature:0.4,thinkingConfig:{thinkingBudget:0}}})}); if(r.ok){ const j=await r.json(); out=(j.candidates?.[0]?.content?.parts||[]).map(z=>z.text||"").join("").trim(); if(out) break; } }catch(_){} }
+        if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
+  const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=8"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=9"; s.onload=start; document.head.appendChild(s);
 }
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
@@ -441,6 +471,7 @@ onAuthStateChanged(auth, async user => {
   startVoiceAI();
   startVoiceAlerts();
   if(!canEdit) workerFupNag();
+  if(!canEdit) workerAIBtn();
 });
 // ⏰ वर्कर: आज जिन ग्राहकों से बात करनी है — ऐप खुलते ही याद (दिन में 2 बार तक)
 async function workerFupNag(){ try{
