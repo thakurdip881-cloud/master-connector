@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-10';
+  const V = 'ai-11';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -116,7 +116,7 @@
     else items = L.filter(x => x.next && x.next <= today() && !/पूरा|done/i.test(x.stage || '')).map(x => ({ c: x, why: 'follow-up की तारीख ' + x.next + (x.note ? ' · ' + x.note : '') }));
     const acts = [];
     items.slice(0, 15).forEach((it, i) => { const c = it.c;
-      if (c.wid && H.run && H.run.msgWorker) acts.push({ type: 'msgWorker', wid: c.wid, cid: c.id, text: '⏰ याद: आज ' + c.name + ' से बात करनी है। बात करके MASTER CONNECTOR में follow-up लिखें।', why: 'पहले वर्कर को याद — ' + it.why });
+      if (c.wid && H.run && H.run.msgWorker && !J('dipai_rem', {})[c.id + '|' + (c.next || today())]) acts.push({ type: 'msgWorker', wid: c.wid, cid: c.id, text: '⏰ याद: आज ' + c.name + ' से बात करनी है। बात करके MASTER CONNECTOR में follow-up लिखें।', why: 'पहले वर्कर को याद — ' + it.why });
       if (c.phone) acts.push({ type: 'wa', cid: c.id, text: it.msg || ('नमस्ते ' + c.name + ' जी 🙏 DIP की तरफ़ से — आपसे बात करनी थी। आपको कब ठीक रहेगा? 2 मिनट में बात हो जाएगी।'), why: it.why });
       if (!c.wid && H.run && H.run.followup) acts.push({ type: 'followup', cid: c.id, date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), text: 'AI: अगली बात तय', why: 'अगर आज बात न हो तो 2 दिन बाद याद' });
     });
@@ -146,7 +146,7 @@
     const acts = [];
     if (h >= 18 && due.length) t += '\n⏳ बाकी ग्राहक: ' + due.slice(0, 6).map(x => x.name).join(', ');
     if (h >= 21) { t += '\n🔔 कल की follow-up: ' + (tmw.length ? tmw.length + ' — ' + tmw.slice(0, 6).map(x => x.name).join(', ') : 'कोई नहीं');
-      tmw.slice(0, 8).forEach(c => { if (c.wid && H.run && H.run.msgWorker) acts.push({ type: 'msgWorker', wid: c.wid, cid: c.id, text: '🔔 कल ' + c.name + ' से बात करनी है — आज ही तैयारी कर लें।', why: 'कल से पहले वर्कर को याद' }); }); }
+}  // वर्कर को याद सिर्फ़ एक बार — कल सुबह के शेड्यूल में
     const wd = new Date(); if (h === 14 && wd.getDay() === 1) { const wk = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10); t += '\n🗓️ इस हफ़्ते की follow-up: ' + L.filter(x => x.next && x.next >= d && x.next <= wk).length; }
     if (h === 14 && wd.getDate() === 1) t += '\n📆 नया महीना — पिछले महीने का पूरा हिसाब 📊 रिपोर्ट में देखें।';
     return { t, acts };
@@ -191,7 +191,7 @@
   async function allow(mi, id) {
     const a = (chat[mi].a || []).find(x => x.id === id); if (!a || a.st !== 'wait') return;
     a.st = 'run'; draw();
-    try { a.res = await run(a); a.st = 'ok'; } catch (e) { a.res = e.message || String(e); a.st = 'err'; }
+    try { a.res = await run(a); a.st = 'ok'; if (a.type === 'msgWorker' && a.cid) { const R = J('dipai_rem', {}); R[a.cid + '|' + (custOf(a.cid).next || today())] = Date.now(); ls('dipai_rem', JSON.stringify(R)); } } catch (e) { a.res = e.message || String(e); a.st = 'err'; }
     log({ type: a.type, cust: custOf(a.cid).name || '', text: (a.text || a.stage || a.date || a.page || '').slice(0, 120), res: (a.auto ? '🔓 अपने-आप: ' : '') + a.res, ok: a.st === 'ok' });
     saveChat(); draw(); if (a.type === 'autoDay' && a.st === 'ok') await autoExec(mi);
   }

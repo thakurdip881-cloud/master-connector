@@ -60,8 +60,9 @@ jobs:
               const C={}; (await db.collection("tCustomers").get()).docs.forEach(d=>{ C[d.id]=d.data(); });
               const U={}; (await db.collection("users").get()).docs.forEach(d=>{ U[d.id]=d.data(); });
               const seen={}, due=[]; for(const f of F){ if(seen[f.cust]) continue; seen[f.cust]=1; const st=(F.find(x=>x.cust===f.cust&&x.stage)||{}).stage; if(f.next&&f.next<=dKey&&st!=="done") due.push(f); }
+              const T0=TS.fromDate(day0), sentTxt={}; (await db.collection("commands").where("createdAt",">=",T0).get()).docs.forEach(d=>{ const x=d.data(); (sentTxt[x.to]=sentTxt[x.to]||[]).push(String(x.text||"")); });
               const newly=[];
-              for(const f of due){ const c=C[f.cust]; if(!c||!c.ref||done.includes(f.cust)) continue; const w=U[c.ref]; if(!w||w.active===false) continue;
+              for(const f of due){ const c=C[f.cust]; if(!c||!c.ref||done.includes(f.cust)) continue; const w=U[c.ref]; if(!w||w.active===false) continue; const nm=c.name||f.cname||""; if(nm && (sentTxt[c.ref]||[]).some(t=>t.includes(nm))){ newly.push(f.cust); continue; }
                 await db.collection("commands").add({text:"⏰ याद (AI): आज "+(c.name||f.cname||"ग्राहक")+" से बात करनी है। बात करके MASTER CONNECTOR में follow-up लिखें।",to:c.ref,toName:w.name||"",kind:"msg",ref:"",autoOpen:false,by:OWNER,byName:"AI सहायक",createdAt:NOW});
                 newly.push(f.cust); n.rem++; if(n.rem>=40) break; }
               if(newly.length || meta.day!==dKey) await metaRef.set({day:dKey,done:done.concat(newly).slice(-500),at:NOW},{merge:true});

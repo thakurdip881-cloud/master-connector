@@ -265,6 +265,7 @@ function setupDipAI(){
       async assign(a,c){ if(!c.id) throw new Error("ग्राहक नहीं मिला"); const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला");
         await updateDoc(doc(db,"tCustomers",c.id),{ref:w.id}); return c.name+" → "+w.name; },
       async msgWorker(a){ const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला"); if(!a.text) throw new Error("मैसेज खाली");
+        if(/याद/.test(a.text)){ const t0=new Date(); t0.setHours(0,0,0,0); try{ const ex=(await getDocs(query(collection(db,"commands"),where("to","==",w.id),limit(60)))).docs.map(d=>d.data()).filter(x=>(toD(x.createdAt)||new Date(0))>=t0); const nm=(a.text.match(/आज (.+?) से/)||[])[1]||""; if(nm && ex.some(x=>String(x.text||"").includes(nm))) return "पहले ही आज याद भेजी जा चुकी — दोबारा नहीं भेजी (एक बार ही काफ़ी)"; }catch(_){} }
         await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:w.id,toName:w.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return w.name+" को मैसेज गया"; },
       async workerAI(){ await setDoc(doc(db,"aiCfg","worker"),{day:todayKey(),by:me.uid,at:serverTimestamp()}); return "आज वर्कर AI चालू — वर्कर के सवालों के जवाब आपके फ़ोन से जाएँगे (ऐप खुला रहे तब)"; },
       async msgAll(a){ if(!a.text) throw new Error("मैसेज खाली"); await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return "सब वर्कर को सूचना गई"; },
@@ -283,7 +284,7 @@ function setupDipAI(){
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
   const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=10"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=11"; s.onload=start; document.head.appendChild(s);
 }
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
@@ -507,7 +508,7 @@ onAuthStateChanged(auth, async user => {
 async function workerFupNag(){ try{
   const F=(await getDocs(query(collection(db,"followups"),where("uid","==",me.uid),limit(500)))).docs.map(d=>d.data()).sort((a,b)=>(toD(b.at)||new Date())-(toD(a.at)||new Date()));
   const due=dueFups(F); if(!due.length) return;
-  const k="mcFupNag_"+todayKey(), n=+(localStorage.getItem(k)||0); if(n>=2) return; localStorage.setItem(k,String(n+1));
+  const k="mcFupNag_"+todayKey(), n=+(localStorage.getItem(k)||0); if(n>=1) return; localStorage.setItem(k,"1");   // हर व्यक्ति को दिन में सिर्फ़ एक बार याद
   const t=`⏰ आज ${due.length} ग्राहकों से बात करनी है: ${due.slice(0,5).map(f=>f.cname).join(", ")}${due.length>5?"…":""}`;
   toast(t); try{ navigator.vibrate?.([300,150,300]); }catch(_){} try{ if(NATIVE && NATIVE.speak) NATIVE.speak(`आज ${due.length} ग्राहकों से बात करनी है`); }catch(_){}
   const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3>⏰ आज की follow-up</h3><p>${esc(t)}</p><div class="row"><button class="ok" id="fnGo">🧳 मेरे ग्राहक खोलें</button><button class="sec" id="fnX">बाद में</button></div></div>`;
@@ -836,9 +837,9 @@ function pageDuty(){
       if(NATIVE) nativeStart(open.id, open.startLat, open.startLng); else startWeb(open);
       startIdle(open);
       if(!canEdit){ const sb=document.createElement("div"); sb.id="scrBox"; box.insertBefore(sb, $("#endBtn"));
-        if(DEV==="pc"){ const paint=()=>{ const el=$("#scrBox"); if(!el) return; el.innerHTML = scrLive() ? `<p class="pill ok" style="font-size:13px">🖥️ स्क्रीन जाँच चालू (💻 PC)</p>` : `<p class="pill bad" style="font-size:13px">⚠️ स्क्रीन शेयर बंद है — मालिक को सूचना गई</p><button class="ok" id="scrOn" style="width:100%;margin:6px 0">🖥️ स्क्रीन शेयर चालू करें</button>`;
+        if(DEV==="pc"){ const paint=()=>{ const el=$("#scrBox"); if(!el) return; el.innerHTML = scrLive() ? `<p class="pill ok" style="font-size:13px">🖥️ स्क्रीन जाँच चालू (💻 PC)</p>` : `<p class="muted" style="font-size:13px;margin:4px 0">🖥️ स्क्रीन जाँच के लिए एक बार नीचे वाला बटन दबाएँ।</p><button class="ok" id="scrOn" style="width:100%;margin:6px 0">🖥️ स्क्रीन शेयर चालू करें</button>`;
             const bt=$("#scrOn"); if(bt) bt.onclick=async()=>{ const st=await getScreen(); if(st){ hookScr(open.id); updateDoc(doc(db,"duty",open.id),{scrOn:serverTimestamp()}).catch(()=>{}); startScrWatch(open.id); } paint(); }; };
-          const hookScr=id=>{ if(!scrStream || scrStream._mc===id) return; scrStream._mc=id; scrStream.getVideoTracks().forEach(t=>t.addEventListener("ended",()=>{ updateDoc(doc(db,"duty",id),{scrOff:serverTimestamp()}).catch(()=>{}); toast("⚠️ स्क्रीन शेयर बंद — मालिक को सूचना गई"); paint(); })); };
+          const hookScr=id=>{ if(!scrStream || scrStream._mc===id) return; scrStream._mc=id; scrStream.getVideoTracks().forEach(t=>t.addEventListener("ended",()=>{ updateDoc(doc(db,"duty",id),{scrOff:serverTimestamp()}).catch(()=>{}); paint(); })); };
           if(scrLive()){ hookScr(open.id); startScrWatch(open.id); } else if(!toD(open.scrOff) || toD(open.scrOff)<(toD(open.scrOn)||toD(open.start)||new Date(0))) updateDoc(doc(db,"duty",open.id),{scrOff:serverTimestamp()}).catch(()=>{});
           paint(); }
         else if(NATIVE){ sb.innerHTML = typeof NATIVE.startScreen==="function" ? `<p class="muted">🖥️ स्क्रीन जाँच: ${nativeScreenOn()?"✅ चालू":"⏳ Allow दबाएँ"}</p>` : `<p class="muted">🖥️ स्क्रीन जाँच के लिए नया ऐप चाहिए</p>`; } }

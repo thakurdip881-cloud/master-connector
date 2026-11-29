@@ -140,7 +140,7 @@ jobs:
           const remind=async(list,headO,headW)=>{ if(!list.length) return 0;
             if(ownerChat) await send(ownerChat,headO+" ("+list.length+"):\n"+list.slice(0,25).map(f=>"• "+f.cname+" — 👷 "+(f.w?wName(f.w):"बिना वर्कर")).join("\n")+"\n\n🤖 30% Partner / MASTER CONNECTOR → 🤖 AI सहायक → 📅 आज (Allow दबाकर मैसेज भेजें)");
             const byW={}; list.forEach(f=>{ if(f.w) (byW[f.w]=byW[f.w]||[]).push(f); });
-            for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,headW+"\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक → बात करके follow-up लिखें"); }
+            if(false) for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,headW+"\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक → बात करके follow-up लिखें"); }
             return list.length; };
           if(hr>=16 && hr<19 && meta.lastPend!==dKey){ n.fup+=await remind(await dueBy(x=>x<=dKey),"⏳ आज की follow-up अभी तक बाकी","⏳ ये ग्राहक आज अभी तक बाकी हैं — शाम तक बात कर लें:"); upd.lastPend=dKey; }
           if(hr>=19 && meta.lastPre!==dKey){ const tm=new Date(IST.getTime()+864e5).toISOString().slice(0,10);
