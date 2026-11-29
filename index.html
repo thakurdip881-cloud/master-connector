@@ -496,6 +496,9 @@ onAuthStateChanged(auth, async user => {
   resumeNativeDuty();
   startAIBox();
   watchCommands();
+  if(isOwner && NATIVE && !sessionStorage.getItem("mcOwnHere")){   // 👑 मालिक पैनल अब 30% Partner में — यह फ़ोन ऐप वर्करों का
+    const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3 style="margin:0">👑 मालिक पैनल अब 30% Partner में</h3><p>MASTER CONNECTOR अब सिर्फ़ <b>वर्कर ऐप</b> है। वर्कर, लाइव, स्क्रीन, ग्राहक और रिपोर्ट देखने के लिए <b>30% Partner → 👷 वर्कर</b> बटन दबाएँ।</p><div class="row"><button class="sec" id="ownHere">यहीं खोलें (इस बार)</button></div></div>`;
+    $("#ownHere").onclick=()=>{ sessionStorage.setItem("mcOwnHere","1"); p.classList.add("hidden"); }; }
   buildNav();
   if(isOwner) setupDipAI();
   startVoiceAI();
@@ -993,6 +996,7 @@ async function pageMyCust(){
   const t0=tab, code=await myRefCode(); if(tab!==t0) return; const link=TOUR_URL+"?ref="+(code||me.uid), today=new Date().toISOString().slice(0,10);
   app.innerHTML=`<div class="card" style="border:2px solid #0e8a6a"><h3>🔗 मेरा ग्राहक link</h3>${code?`<p style="font-size:20px;margin:4px 0">🆔 मेरा वर्कर ID: <b>${esc(code)}</b> <button id="myCc" class="sec sm" style="width:auto">📋 कॉपी</button></p>`:""}<p class="muted">यह link ग्राहक को भेजें। जो इससे रजिस्टर करेगा (या फ़ॉर्म में यह वर्कर ID लिखेगा), वह सीधे आपके ग्राहक में आएगा।</p>
     <div class="row" style="gap:6px"><input id="myLink" readonly value="${esc(link)}" style="flex:1"><button id="myCp" style="flex:none;width:auto">📋 कॉपी</button></div>
+    <a href="https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("नमस्ते! DIP Tour & Travels में रजिस्टर करें"+(code?" — वर्कर ID: "+code:""))}" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%;margin-top:8px;background:#229ed9;color:#fff">✈️ Telegram पर भेजें</button></a>
     <a href="https://wa.me/?text=${encodeURIComponent("नमस्ते! DIP Tour & Travels में रजिस्टर करें: "+link+(code?"\nवर्कर ID: "+code:""))}" target="_blank" rel="noopener" style="text-decoration:none"><button class="ok" style="width:100%;margin-top:8px">💬 WhatsApp पर भेजें</button></a></div>
     <div class="card"><h3>🧳 मेरे ग्राहक <span class="pill" id="mcN">0</span></h3><div class="list" id="mcL"><p class="muted">लोड हो रहा है…</p></div></div>`;
   { const cc=$("#myCc"); if(cc) cc.onclick=()=>{ try{ navigator.clipboard.writeText(code).then(()=>toast("📋 रेफर ID कॉपी हो गया")); }catch(_){} }; }
@@ -2110,7 +2114,9 @@ async function allPeople(){
 }
 let pMsg = "";
 const pLinks = p => { const L=[]; const m=mobDigits(p.mobile), w=mobDigits(p.wa)||m, tg=String(p.tg||"").replace(/^@/,""), t=encodeURIComponent(pMsg||"");
+  if(!canEdit){ L.push(tg?["✈️ Telegram पर बात करें","https://t.me/"+tg]:["✈️ Telegram ID नहीं — ग्राहक से माँगें","#"]); if(w) L.push(["💬 WhatsApp (सिर्फ़ ज़रूरी)","https://wa.me/91"+w+(t?"?text="+t:"")]); return L; }   // वर्कर: ग्राहक से Telegram पर, WhatsApp सिर्फ़ ज़रूरी काम पर
   if(m) L.push(["📞 कॉल","tel:+91"+m]); if(w) L.push(["💬 WhatsApp","https://wa.me/91"+w+(t?"?text="+t:"")]); if(tg) L.push(["✈️ Telegram","https://t.me/"+tg]); if(p.mail) L.push(["✉️ Gmail","mailto:"+p.mail+(t?"?subject="+encodeURIComponent("DIP")+"&body="+t:"")]); return L; };
+document.addEventListener("click", e => { const a=e.target.closest('a[href^="https://wa.me/"]'); if(a && !canEdit && !confirm("WhatsApp सिर्फ़ ज़रूरी काम पर इस्तेमाल करें — ग्राहक से आम बात Telegram पर करें।\n\nफिर भी WhatsApp खोलें?")){ e.preventDefault(); e.stopPropagation(); } const h=e.target.closest('a[href="#"]'); if(h && !canEdit){ e.preventDefault(); toast("ग्राहक से उसका Telegram ID माँगकर follow-up में लिखें"); } }, true);
 const pText = p => `${p.kind}: ${p.name}\n📱 मोबाइल: ${p.mobile||"—"}\n💬 WhatsApp: ${p.wa||p.mobile||"—"}\n✉️ Gmail: ${p.mail||"—"}\n✈️ Telegram: ${p.tg||"—"}${p.extra?`\nℹ️ ${p.extra}`:""}`;
 async function showPeople(pre){
   const p=$("#popup"); p.innerHTML=`<div class="card">लोड हो रहा है…</div>`; p.classList.remove("hidden");
