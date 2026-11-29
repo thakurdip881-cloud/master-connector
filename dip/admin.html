@@ -112,6 +112,7 @@ a.lnk{display:block;text-align:center;text-decoration:none}
     <h2>🔐 पहली बार सेटअप</h2>
     <div class="note">यह जानकारी सिर्फ इसी फ़ोन/ब्राउज़र में सेव रहती है। किसी को न बताएँ।</div>
     <label>GitHub Token (Contents: Read & write — Dip और dip-config दोनों repo)</label>
+    <div class="note">💡 सिर्फ़ ग्राहक की Key बनानी है? Token खाली छोड़ें — पासवर्ड और License Private Key काफ़ी है।</div>
     <button class="btn gold" id="tokPaste" type="button">📋 कॉपी किया Token यहाँ पेस्ट करें</button>
     <input id="tokIn" type="text" placeholder="github_pat_..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="-webkit-text-security:disc">
     <div class="note" id="tokInfo"></div>
@@ -461,10 +462,11 @@ $('tokIn').oninput=tokShow;
 $('tokPaste').onclick=async()=>{ try{ const t=(await navigator.clipboard.readText()).trim(); if(!t) throw 0; $('tokIn').value=t; tokShow(); }catch(e){ $('tokInfo').textContent='❌ पेस्ट नहीं हुआ — GitHub पर 📋 से token फिर कॉपी करें, फिर यह बटन दबाकर "Allow" करें'; } };
 $('setBtn').onclick=async()=>{
   const t=$('tokIn').value.trim(); let p=$('prvIn').value.trim(); if(p && !p.startsWith('{')) p=''; const _x=0, w=$('pwIn').value;
-  if(!t) return say('setMsg','❌ GitHub Token डालें',false);
+  if(!t && !p) return say('setMsg','❌ GitHub Token या License Private Key — कम से कम एक डालें',false);
   if(w.length<6) return say('setMsg','❌ पैनल पासवर्ड कम से कम 6 अक्षर का रखें',false);
   if(p && !p.startsWith('{')){ $('prvIn').value=''; }
   if(p && p.startsWith('{')){ try{ const j=JSON.parse(p); if(j.kty!=='EC'||!j.d) throw 0; }catch(e){ return say('setMsg','❌ Private Key का टेक्स्ट सही नहीं है',false); } }
+  if(!t){ PRV=p; PW=w; ls('dp_pw',w); ls('dp_prv',p); start(); return; }
   TOK=t; PRV=p; PW=w; say('setMsg','जाँच हो रही है…',true);
   try{ await load(); await loadCust(); ls('dp_tok',t); ls('dp_pw',w); if(p) ls('dp_prv',p); start(); }
   catch(e){ TOK=''; PW=''; say('setMsg','❌ '+e.message,false); }
@@ -473,9 +475,10 @@ $('outBtn').onclick=()=>{ ls('dp_tok',null); ls('dp_prv',null); ls('dp_pw',null)
 async function start(){
   $('setup').classList.add('hide'); $('panel').classList.remove('hide'); $('outBtn').classList.remove('hide');
   drawHist(); render(); $('cStart').value=new Date().toISOString().slice(0,10);
+  if(!TOK){ say('ctlMsg','ℹ️ सिर्फ़ Key मोड — 🔑 Key टैब से Key बनाएँ। ग्राहक लिस्ट/ON-OFF के लिए बाद में लॉग आउट करके Token डालें।',true); return; }
   try{ await load(); render(); await loadCust(); drawCust(); }catch(e){ say('ctlMsg','❌ '+e.message,false); }
 }
-if(TOK) start(); else $('setup').classList.remove('hide');
+if(TOK||PRV) start(); else $('setup').classList.remove('hide');
 </script>
 <script src="voice-ai.js"></script>
 <script>
