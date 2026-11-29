@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-2';
+  const V = 'ai-3';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -96,6 +96,23 @@
     busy = false; saveChat(); draw();
   }
 
+  /* ---------- 📅 आज का शेड्यूल (बिना AI कॉल, बिना डेटा खर्च): पहले वर्कर को याद, फिर ग्राहक को मैसेज — सब Allow से ---------- */
+  async function plan(force) {
+    if (!force && ls('dipai_plan') === today()) return false;
+    const L = await customers(true); let items = [];
+    if (H.planItems) { try { items = (await H.planItems(L)) || []; } catch (e) { } }
+    else items = L.filter(x => x.next && x.next <= today() && !/पूरा|done/i.test(x.stage || '')).map(x => ({ c: x, why: 'follow-up की तारीख ' + x.next + (x.note ? ' · ' + x.note : '') }));
+    const acts = [];
+    items.slice(0, 15).forEach((it, i) => { const c = it.c;
+      if (c.wid && H.run && H.run.msgWorker) acts.push({ type: 'msgWorker', wid: c.wid, cid: c.id, text: '⏰ याद: आज ' + c.name + ' से बात करनी है। बात करके MASTER CONNECTOR में follow-up लिखें।', why: 'पहले वर्कर को याद — ' + it.why });
+      if (c.phone) acts.push({ type: 'wa', cid: c.id, text: it.msg || ('नमस्ते ' + c.name + ' जी 🙏 DIP की तरफ़ से — आपसे बात करनी थी। आपको कब ठीक रहेगा? 2 मिनट में बात हो जाएगी।'), why: it.why });
+      if (!c.wid && H.run && H.run.followup) acts.push({ type: 'followup', cid: c.id, date: new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), text: 'AI: अगली बात तय', why: 'अगर आज बात न हो तो 2 दिन बाद याद' });
+    });
+    acts.forEach((a, i) => { a.id = 'p' + Date.now() + '_' + i; a.st = 'wait'; });
+    chat.push({ r: 'a', t: '📅 आज का शेड्यूल (' + today() + '): ' + (items.length ? items.length + ' ग्राहक — पहले वर्कर को याद, फिर ग्राहक को मैसेज। जो ठीक लगे उस पर ✅ Allow दबाएँ।' : 'आज कोई ग्राहक बाकी नहीं ✅'), a: acts, at: Date.now() });
+    ls('dipai_plan', today()); saveChat(); return true;
+  }
+
   /* ---------- Allow → काम ---------- */
   const openU = u => { if (H.openUrl) return H.openUrl(u); window.open(u, '_blank'); };
   const clip = t => { try { if (H.setClip) return H.setClip(t); navigator.clipboard.writeText(t); } catch (e) { } };
@@ -184,16 +201,17 @@
     }
   }
   function open() {
-    if (root) { root.style.display = 'flex'; draw(); return; }
+    if (root) { root.style.display = 'flex'; draw(); plan(false).then(x => { if (x) { view = 'chat'; draw(); } }); return; }
     root = document.createElement('div'); root.id = 'dipai';
     root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div>' +
-      '<div class="tb"><button data-v="chat">💬 बात</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
+      '<div class="tb"><button data-v="chat">💬 बात</button><button data-pl="1">📅 आज</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
       '<div class="bd"></div><div class="ft"><textarea placeholder="काम लिखें या 🎙️ बोलें…"></textarea><button data-mic="1">🎙️</button><button data-snd="1">➤</button></div>';
     document.body.appendChild(root);
     root.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.cl) { root.style.display = 'none'; return; }
       if (d.v) { view = d.v; if (view === 'cust') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
+      if (d.pl) { view = 'chat'; await plan(true); draw(); return; }
       if (d.q) return ask(d.q);
       if (d.snd) { const t = $('.ft textarea'); const v = t.value; t.value = ''; return ask(v); }
       if (d.mic) return mic();
@@ -212,6 +230,7 @@
       if (d.sk) { const k = ($('#dpK').value || '').trim(); if (k.length < 30) return alert('यह key सही नहीं लग रही'); ls('dipai_key', k);
         try { await gem({ contents: [{ parts: [{ text: 'सिर्फ़ OK लिखो' }] }], generationConfig: { maxOutputTokens: 5 } }); alert('✅ key सेव हुई, AI चालू'); } catch (er) { ls('dipai_key', null); alert('❌ ' + er.message); } CHK_AT = 0; draw(); }
     });
+    plan(false).then(x => { if (x) { view = 'chat'; draw(); } });
     root.querySelector('.ft textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); root.querySelector('[data-snd]').click(); } });
     draw();
   }
@@ -230,6 +249,7 @@
         if (host.btnBottom) b.style.bottom = host.btnBottom; document.body.appendChild(b); }
       setTimeout(() => runChecks(), 8000);
       setInterval(() => { if (!document.hidden) runChecks(); }, 1800000);
+      setInterval(() => { if (!document.hidden && bad() && Date.now() - CHK_AT > 170000) runChecks(true); }, 180000);  // दिक्कत हो तो हर 3 मिनट दोबारा — ठीक होते ही लाल निशान अपने-आप हटे
       window.addEventListener('online', () => setTimeout(() => runChecks(true), 3000));
     },
     open, ask, refresh: () => { CUST_AT = 0; CHK_AT = 0; }

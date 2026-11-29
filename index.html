@@ -221,7 +221,7 @@ function setupDipAI(){
   };
   const start=()=>{ window.DipAgent.init(host); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=1"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=3"; s.onload=start; document.head.appendChild(s);
 }
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
@@ -477,9 +477,30 @@ const GUIDE_W={duty:"यह ड्यूटी पेज है। काम श
   cmd:"यह सूचना पेज है। एडमिन के आदेश यहाँ आते हैं। आदेश पढ़कर ठीक है दबाएँ और काम पूरा करें।",
   files:"यह फ़ाइलें पेज है। एडमिन की भेजी फ़ाइलें यहाँ हैं, इन्हें खोलें या डाउनलोड करें।",
   dip:"यह डीआईपी पेज है। यहाँ डीआईपी मास्टर की जानकारी है।"};
+/* 🤖 AI गाइड टूर — पेज की गाइड लाइन-लाइन बोलकर, जिस बटन/खाने की बात हो उसे चमकाकर + 👆 दिखाकर समझाए (फ़ोन की अपनी आवाज़: कोई डेटा नहीं) */
+let gtStop=null;
+function guideTour(txt,btn){
+  if(gtStop){ gtStop(); return; }
+  const parts=txt.split(/(?<=[।.?!])\s+/).map(x=>x.trim()).filter(Boolean); let i=0, alive=true, mark=null;
+  const cap=document.createElement("div"); cap.style.cssText="position:fixed;left:10px;right:10px;bottom:84px;z-index:60;background:#14213d;color:#fff;padding:10px 12px;border-radius:12px;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.3)"; document.body.appendChild(cap);
+  const hand=document.createElement("div"); hand.textContent="👆"; hand.style.cssText="position:absolute;z-index:61;font-size:34px;pointer-events:none;transition:all .3s;display:none"; document.body.appendChild(hand);
+  const lab=e=>(e.innerText||e.value||e.placeholder||"").replace(/[^ऀ-ॿA-Za-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+  const find=t=>{ let best=null,bl=0; document.querySelectorAll("#app button,#app a,#app select,#app input,#app textarea,#nav button").forEach(e=>{ if(!e.offsetParent) return; const l=lab(e); if(l.length<3) return; const w=l.split(" ").filter(x=>x.length>1);
+      const hit=t.includes(l)?l.length:(w.length&&w.every(x=>t.includes(x))?w.join("").length:0); if(hit>bl){ bl=hit; best=e; } }); return best; };
+  const clear=()=>{ if(mark){ mark.style.outline=mark.__o||""; mark.style.boxShadow=mark.__b||""; mark=null; } hand.style.display="none"; };
+  const end=()=>{ alive=false; clear(); cap.remove(); hand.remove(); try{ speechSynthesis.cancel(); }catch(_){} gtStop=null; btn.textContent="🤖 AI गाइड टूर"; };
+  gtStop=end; btn.textContent="⏹ टूर रोकें";
+  const step=()=>{ if(!alive) return; if(i>=parts.length) return end(); const t=parts[i++]; clear(); cap.textContent="🤖 "+t+"  ("+i+"/"+parts.length+")";
+    const e=find(t); if(e){ mark=e; e.__o=e.style.outline; e.__b=e.style.boxShadow; e.style.outline="4px solid #e33"; e.style.boxShadow="0 0 0 8px rgba(230,50,50,.25)"; e.scrollIntoView({block:"center",behavior:"smooth"});
+      setTimeout(()=>{ if(!alive||mark!==e) return; const r=e.getBoundingClientRect(); hand.style.left=(r.left+window.scrollX+r.width/2-14)+"px"; hand.style.top=(r.bottom+window.scrollY+2)+"px"; hand.style.display="block"; },350); }
+    let done=false; const next=()=>{ if(done) return; done=true; setTimeout(step,500); };
+    try{ const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=0.95; u.onend=u.onerror=next; speechSynthesis.speak(u); setTimeout(next,Math.max(4000,t.length*110)); }catch(_){ setTimeout(next,Math.max(3000,t.length*80)); } };
+  step();
+}
 function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("button"); g.id="guideBtn"; g.style.cssText="position:fixed;left:12px;bottom:150px;z-index:40;width:auto;padding:9px 14px;border-radius:24px;box-shadow:0 3px 10px rgba(0,0,0,.25)"; document.body.appendChild(g); }
-  const txt=(canEdit?GUIDE_A:GUIDE_W)[k]||""; g.classList.toggle("hidden",!txt); try{ speechSynthesis.cancel(); }catch(_){} g.textContent="🔊 AI से सुनें";
-  g.onclick=()=>{ try{ if(speechSynthesis.speaking){ speechSynthesis.cancel(); g.textContent="🔊 AI से सुनें"; return; } const u=new SpeechSynthesisUtterance(txt); u.lang="hi-IN"; u.rate=0.95; u.onend=u.onerror=()=>{ g.textContent="🔊 AI से सुनें"; }; speechSynthesis.speak(u); g.textContent="⏹ रोकें"; }catch(_){ try{ vaSay(txt); }catch(__){} } }; }
+  if(gtStop) gtStop();
+  const txt=(canEdit?GUIDE_A:GUIDE_W)[k]||""; g.classList.toggle("hidden",!txt); try{ speechSynthesis.cancel(); }catch(_){} g.textContent="🤖 AI गाइड टूर";
+  g.onclick=()=>guideTour(txt,g); }
 function go(k){ tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
 
 /* ---------- 🖥️ स्क्रीन + 🙂 चेहरा — PC/लैपटॉप: ब्राउज़र स्क्रीन-शेयर · फ़ोन ऐप: native (MainActivity) ---------- */

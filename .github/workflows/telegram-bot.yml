@@ -129,6 +129,18 @@ jobs:
               const byW={}; due.forEach(f=>{ const w=ref[f.cust]; if(w) (byW[w]=byW[w]||[]).push(f); });
               for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,"⏰ आज इन ग्राहकों से बात करनी है:\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक"); } }
             upd.lastFup=dKey; n.fup++; }
+          // (7) 🤖 कंपनी AI शेड्यूल: शाम 4 बजे "अभी तक बाकी" (आज की बची follow-up), शाम 7 बजे "कल की तैयारी" (कल वाली) — मालिक + उसी ग्राहक का वर्कर; पहले याद, फिर ग्राहक से बात
+          const dueBy=async(test)=>{ const F=(await db.collection("followups").orderBy("at","desc").limit(2000).get()).docs.map(d=>d.data());
+            const ref={}; (await db.collection("tCustomers").get()).docs.forEach(d=>{ ref[d.id]=d.data().ref||""; });
+            const seen={}, out=[]; for(const f of F){ if(seen[f.cust]) continue; seen[f.cust]=1; const st=(F.find(x=>x.cust===f.cust&&x.stage)||{}).stage; if(f.next&&test(f.next)&&st!=="done") out.push({...f,w:ref[f.cust]||""}); } return out; };
+          const remind=async(list,headO,headW)=>{ if(!list.length) return 0;
+            if(ownerChat) await send(ownerChat,headO+" ("+list.length+"):\n"+list.slice(0,25).map(f=>"• "+f.cname+" — 👷 "+(f.w?wName(f.w):"बिना वर्कर")).join("\n")+"\n\n🤖 30% Partner / MASTER CONNECTOR → 🤖 AI सहायक → 📅 आज (Allow दबाकर मैसेज भेजें)");
+            const byW={}; list.forEach(f=>{ if(f.w) (byW[f.w]=byW[f.w]||[]).push(f); });
+            for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,headW+"\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक → बात करके follow-up लिखें"); }
+            return list.length; };
+          if(hr>=16 && hr<19 && meta.lastPend!==dKey){ n.fup+=await remind(await dueBy(x=>x<=dKey),"⏳ आज की follow-up अभी तक बाकी","⏳ ये ग्राहक आज अभी तक बाकी हैं — शाम तक बात कर लें:"); upd.lastPend=dKey; }
+          if(hr>=19 && meta.lastPre!==dKey){ const tm=new Date(IST.getTime()+864e5).toISOString().slice(0,10);
+            n.fup+=await remind(await dueBy(x=>x===tm),"🔔 कल की follow-up (पहले से याद)","🔔 कल इन ग्राहकों से बात करनी है — आज ही तैयारी कर लें:"); upd.lastPre=dKey; }
           const mKey=dKey.slice(0,7);
           if(ownerChat && IST.getUTCDate()===1 && hr>=9 && meta.lastPay!==mKey){
             const y=IST.getUTCFullYear(), mo=IST.getUTCMonth(), s0=Date.UTC(y,mo-1,1)-5.5*3600e3, e0=Date.UTC(y,mo,1)-5.5*3600e3, inM=t=>{ const v=ms(t); return v>=s0&&v<e0; };
