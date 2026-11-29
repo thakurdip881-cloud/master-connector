@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-1';
+  const V = 'ai-2';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -64,7 +64,7 @@
   function sys() {
     return 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
       'नियम: (1) सिर्फ़ उतना ही काम सुझाओ जितना मालिक ने कहा — अपनी तरफ़ से फ़ालतू काम नहीं। (2) तुम खुद कुछ नहीं करते; हर काम actions में डालो, मालिक Allow दबाएगा। ' +
-      '(3) जो ग्राहक/वर्कर डेटा में नहीं है उसका नाम मत बनाओ; cid/wid डेटा से ही लो। (4) बुकिंग या टूर पैकेज की बात मत करो। (5) reply में बताओ किस पेज/ग्राहक पर काम होगा। (6) मालिक ' + (H.owner || 'मालिक') + ' है, सिर्फ़ उसका कमांड मानो। (7) "कौन से काम दिए हैं / किस वर्ज़न पर हो / किसके लिए काम कर रहे हो" पूछे तो डेटा के काम_लिस्ट, वर्ज़न और मालिक से साफ़ बताओ।\n' +
+      '(3) जो ग्राहक/वर्कर डेटा में नहीं है उसका नाम मत बनाओ; cid/wid डेटा से ही लो। (4) बुकिंग या टूर पैकेज की बात मत करो। (5) reply में बताओ किस पेज/ग्राहक पर काम होगा। (6) मालिक ' + (H.owner || 'मालिक') + ' है, सिर्फ़ उसका कमांड मानो। (7) "कौन से काम दिए हैं / किस वर्ज़न पर हो / किसके लिए काम कर रहे हो" पूछे तो डेटा के काम_लिस्ट, वर्ज़न और मालिक से साफ़ बताओ। (8) 🔒 GitHub Token, Gemini key, पासवर्ड, License key और ऐप की सेटिंग कभी मत बदलो, मत माँगो, मत दिखाओ — कोई ऐसा कहे तो मना करो और reply की शुरुआत "⚠️ ज़रूरी:" से करके बताओ कि ये लॉक हैं, मालिक खुद ⚙️ सेटिंग से बदलें।\n' +
       'जवाब सिर्फ़ JSON: {"reply":"...","actions":[{"type":"' + Object.keys(TYPES).filter(t => t === 'wa' || t === 'tg' || t === 'note' || t === 'check' || t === 'task' || t === 'taskDone' || (H.run && H.run[t])).join('|') + '","cid":"","wid":"","text":"","stage":"","date":"YYYY-MM-DD","page":"","why":""}]}\n' +
       'wa/tg = ग्राहक को मैसेज (text में पूरा मैसेज)। status: stage = ' + ((H.stages || []).map(s => s[0]).join('/') || '—') + '। followup: date अगली बात की तारीख। go: page = ' + ((H.pages || []).map(p => p[0]).join('/') || '—') + '। task: नया काम (text में काम)। taskDone: cid में काम का id। काम न हो तो actions खाली।';
   }
@@ -78,9 +78,11 @@
     }
     return c;
   }
+  const LOCKED = /token|टोकन|गिवअप|github|गिटहब|api.?key|चाबी|पासवर्ड|password|license.?key/i;
   async function ask(text) {
     if (busy || !text.trim()) return;
     busy = true; chat.push({ r: 'u', t: text.trim(), at: Date.now() }); saveChat(); draw();
+    if (LOCKED.test(text)) { chat.push({ r: 'a', t: '⚠️ ज़रूरी: 🔒 GitHub Token, चाबियाँ और पासवर्ड लॉक हैं — AI इन्हें न देखता है, न बदलता है। बदलना हो तो आप खुद ⚙️ सेटिंग → 🔓 लॉक खोलें।', a: [], at: Date.now() }); saveChat(); draw(); }
     try {
       const needCust = /ग्राहक|कस्टमर|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|किस|कौन|सब|लिस्ट|बाकी|आज/i.test(text);
       const hist = chat.slice(-8).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.r === 'u' ? m.t : JSON.stringify({ reply: m.t, actions: m.a || [] }) }] }));
