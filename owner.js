@@ -29,6 +29,9 @@ setupDipAI = function setupDipAI(){
         const due=dueFups(fs.docs.map(d=>d.data()));
         ok("आज की follow-up",!due.length,due.length?due.length+" ग्राहकों से आज बात करनी है: "+due.slice(0,4).map(f=>f.cname).join(", "):"कोई बाकी नहीं");
         const stale=ds.docs.map(d=>d.data()).filter(d=>!d.end&&toD(d.start)&&Date.now()-toD(d.start)>14*3600e3);
+        { const T0=new Date(); T0.setHours(0,0,0,0); const onT=new Set(ds.docs.map(d=>d.data()).filter(d=>(toD(d.start)||0)>=T0).map(d=>d.uid));
+          const miss=us.docs.filter(d=>{ const u=d.data(); return u.role!=="admin"&&u.active!==false&&u.status!=="pending"&&!onT.has(d.id); }).map(d=>d.data());
+          if(new Date().getHours()>=11) ok("आज की ड्यूटी शुरू",!miss.length,miss.length?miss.length+" वर्कर ने 11 बजे तक ड्यूटी शुरू नहीं की: "+miss.slice(0,4).map(u=>u.name).join(", "):"सबने शुरू की"); }
         ok("ड्यूटी",!stale.length,stale.length?stale.length+" ड्यूटी 14 घंटे से ज़्यादा खुली: "+stale.map(d=>d.name).slice(0,3).join(", "):"ठीक");
       }catch(e){ ok("Firebase डेटाबेस",0,"नहीं खुला: "+errMsg(e)); }
       for(const [n,u] of [["ग्राहक ऐप (टूर)",TOUR_URL],["ऐप ON/OFF (dip-config)","https://raw.githubusercontent.com/thakurdip881-cloud/dip-config/main/config.json"]]){
@@ -62,7 +65,7 @@ setupDipAI = function setupDipAI(){
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
   const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=13"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=16"; s.onload=start; document.head.appendChild(s);
 };
 showScreen = function showScreen(uid, name, dutyId, back){
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unF=null;
@@ -162,8 +165,12 @@ pageTour = function pageTour(){ custVidClean();
   app.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🧳 ग्राहक लिस्ट <span class="pill" id="gN">0</span></h3><button class="sec sm" id="gCsv" style="width:auto">📥 Excel</button></div>
     <div class="row" style="margin-top:8px;gap:6px"><input id="gQ" placeholder="नाम / मोबाइल / Gmail से खोजें" style="flex:2"><select id="gW" style="flex:1"><option value="">👷 सभी वर्कर</option><option value="-">बिना वर्कर</option></select><select id="gS" style="flex:1"><option value="">सभी स्थिति</option>${STAGES.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div>
     <p class="muted" style="margin:6px 0 0">👷 हर वर्कर का अपना ग्राहक link है (वर्कर ऐप → 🧳 ग्राहक)। उस link से जुड़ा ग्राहक अपने-आप उसी वर्कर के नाम पर आता है। यहाँ से वर्कर बदल भी सकते हैं।</p>
+    <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">🔁 एक वर्कर के सारे ग्राहक दूसरे को दें</summary><div class="row" style="gap:6px;margin-top:6px"><select id="trF" style="flex:1"><option value="">किससे</option></select><select id="trT" style="flex:1"><option value="">किसको</option></select></div><button id="trGo" class="sec" style="width:100%;margin-top:6px">🔁 ट्रांसफ़र करें (पूछकर)</button></details>
     <div class="list" id="gL"><p class="muted">लोड हो रहा है…</p></div></div>`;
   let all=[], W=[], F=[];
+  $("#trGo").onclick=async()=>{ const f=$("#trF").value, t=$("#trT").value; if(!f||!t||f===t) return toast("दोनों अलग वर्कर चुनें"); const L=all.filter(c=>c.ref===f); if(!L.length) return toast("उस वर्कर के पास कोई ग्राहक नहीं");
+    const wn=id=>(W.find(w=>w.id===id)||{}).name||""; if(!confirm(L.length+" ग्राहक "+wn(f)+" से "+wn(t)+" को दें? (Allow)")) return;
+    let n=0; for(const c of L){ try{ await updateDoc(doc(db,"tCustomers",c.id),{ref:t}); n++; }catch(_){} } toast("🔁 "+n+" ग्राहक "+wn(t)+" को दिए"); };
   const wName=id=>(W.find(w=>w.id===id)||{}).name||"";
   const draw=()=>{ const q=$("#gQ").value.trim().toLowerCase(), qs=skel(q), wf=$("#gW").value, sf=$("#gS").value;
     const rows=all.filter(c=>(!wf || (wf==="-"?!c.ref:c.ref===wf)) && (!sf || stOf(F.filter(f=>f.cust===c.id))===sf) && (!q || [c.name,c.mobile,c.wa,c.mail,c.tg].join(" ").toLowerCase().includes(q) || (qs.length>=2 && String(c.name).split(/\s+/).map(skel).some(n=>n.startsWith(qs)))));
@@ -196,7 +203,7 @@ pageTour = function pageTour(){ custVidClean();
     try{ if(window.MCNative&&MCNative.saveFile){ MCNative.saveFile(name,"text/csv",b64); return; } }catch(_){}
     const a=document.createElement("a"); a.href="data:text/csv;base64,"+b64; a.download=name; a.click(); };
   getDocs(collection(db,"users")).then(us=>{ W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending").sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-    const sel=$("#gW"); if(sel) sel.innerHTML=`<option value="">👷 सभी वर्कर</option><option value="-">बिना वर्कर</option>`+W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); draw(); }).catch(()=>{});
+    const sel=$("#gW"); if(sel) sel.innerHTML=`<option value="">👷 सभी वर्कर</option><option value="-">बिना वर्कर</option>`+W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); { const o=W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); const f=$("#trF"), t=$("#trT"); if(f) f.innerHTML='<option value="">किससे</option>'+o; if(t) t.innerHTML='<option value="">किसको</option>'+o; } draw(); }).catch(()=>{});
   psub(onSnapshot(query(collection(db,"followups"),orderBy("at","desc"),limit(500)),s=>{ F=s.docs.map(d=>d.data()); draw(); },()=>{}));
   psub(onSnapshot(collection(db,"tCustomers"),s=>{ all=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0)); draw(); },e=>{ $("#gL").innerHTML=`<p class="muted">${esc(errMsg(e))}</p>`; }));
 };
@@ -278,15 +285,29 @@ payReport = async function payReport(){
   $("#pyC").onclick=()=>run(n); $("#pyP").onclick=()=>run(pm);
 };
 pageHome = function pageHome(){
-  app.innerHTML = `<div class="card hidden" id="pcReqs" style="border:2px solid #c0262d"></div><div class="stat"><div id="tapOn" style="cursor:pointer"><span class="muted">अभी ड्यूटी पर 👆</span><b id="sOn">0</b></div><div id="tapLive" style="cursor:pointer;border-color:#c0262d"><span class="muted">🔴 लाइव जाँच 👆</span><b style="font-size:16px">स्क्रीन + चेहरा</b></div><div id="tapAll" style="cursor:pointer"><span class="muted">कुल वर्कर 👆</span><b id="sAll">0</b></div></div>
+  app.innerHTML = `<div class="card hidden" id="pcReqs" style="border:2px solid #c0262d"></div><div class="card hidden" id="wReqs" style="border:2px solid #f08c00"></div><div class="card"><h3>👷 आज हर वर्कर</h3><div class="list" id="wToday"><p class="muted">लोड हो रहा है…</p></div></div><div class="stat"><div id="tapOn" style="cursor:pointer"><span class="muted">अभी ड्यूटी पर 👆</span><b id="sOn">0</b></div><div id="tapLive" style="cursor:pointer;border-color:#c0262d"><span class="muted">🔴 लाइव जाँच 👆</span><b style="font-size:16px">स्क्रीन + चेहरा</b></div><div id="tapAll" style="cursor:pointer"><span class="muted">कुल वर्कर 👆</span><b id="sAll">0</b></div></div>
     <div class="card" style="border:2px solid #1a56a8"><h3>📞 वर्कर से जुड़ें</h3><div class="list" id="quickW"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><h3>अभी ड्यूटी पर</h3><div class="list" id="onNow"></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">📝 वर्कर रिपोर्ट (ताज़ा)</h3><span><button class="sec sm" id="repXls" style="width:auto">📥 रिपोर्ट Excel</button> <button class="sec sm" id="dutyXls" style="width:auto">📥 ड्यूटी Excel</button> <button class="ok sm" id="payXls" style="width:auto">💰 सैलरी + कमीशन</button></span></div>
       <p class="muted" id="bkInfo" style="margin:6px 0 0">🗄️ 3 महीने (90 दिन) का डेटा रखा जाता है, उससे पुराना रोज़ रात अपने-आप हटता है।</p><div class="list" id="repList" style="margin-top:8px"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">ड्यूटी रिपोर्ट</h3><input type="date" id="dt" style="width:auto"></div><div class="list" id="rep" style="margin-top:8px"></div></div>
     ${isOwner?`<div class="card"><h3>✈️ मुझे Telegram पर</h3><p class="muted">रोज़ रात 9 बजे पूरे दिन की रिपोर्ट, सुबह 9 बजे आज की follow-up, 2 घंटे खाली बैठने का alert और महीने की 1 तारीख को सैलरी + कमीशन — सीधे आपके Telegram पर।</p><button id="ownTg" style="background:#229ED9;width:100%">✈️ अपना Telegram जोड़ें</button></div>`:""}
+    <div class="card"><div class="between"><h3 style="margin:0">🔐 ऐप PIN</h3><button class="sec sm" style="width:auto" onclick="window.__setPin()">${localStorage.getItem("mcPin")?"बदलें / हटाएँ":"PIN लगाएँ"}</button></div><p class="muted" style="margin:4px 0 0">इस फ़ोन पर मालिक पैनल खोलते समय PIN पूछेगा</p></div>
     <div class="card" id="myDutyCard"><h3>मेरी ड्यूटी</h3><button class="sec" id="openMyDuty">मेरी ड्यूटी शुरू/खत्म करें</button></div>`;
   $("#openMyDuty").onclick = () => { clearPage(); pageDuty(); };
+  /* बैच 6: 🙋 वर्कर की माँगें (छुट्टी मंज़ूर/नामंज़ूर, दिक्कत देखी) + 👷 आज हर वर्कर का काम */
+  psub(onSnapshot(query(collection(db,"wreq"),where("status","==","new"),limit(40)), s=>{ const el=$("#wReqs"); if(!el) return; const R=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind!=="note").sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0));
+    el.classList.toggle("hidden",!R.length); el.innerHTML=`<h3>🙋 वर्कर की माँगें (${R.length})</h3>`+R.map(r=>`<div><div class="between"><span><b>${esc(r.name)}</b> · ${r.kind==="leave"?"🏖️ छुट्टी "+esc(r.from)+(r.to&&r.to!==r.from?" से "+esc(r.to):"")+" — "+esc(r.text):esc(r.text)}<br><span class="muted">${fmtD(r.at)} ${fmtT(r.at)}</span></span></div>
+      <div class="row" style="gap:6px;margin-top:4px">${r.kind==="leave"?`<button class="ok sm" data-wq="${r.id}|ok">✅ मंज़ूर</button><button class="bad sm" data-wq="${r.id}|no">❌ नामंज़ूर</button>`:`<button class="sec sm" data-wq="${r.id}|seen">👀 देख लिया</button>`}</div></div>`).join("");
+    el.querySelectorAll("[data-wq]").forEach(b=>b.onclick=async()=>{ const [id,st]=b.dataset.wq.split("|"); try{ await updateDoc(doc(db,"wreq",id),{status:st,seenAt:serverTimestamp()}); toast(st==="ok"?"✅ छुट्टी मंज़ूर":st==="no"?"❌ नामंज़ूर":"👀 ठीक"); }catch(e){ toast(errMsg(e)); } }); },()=>{}));
+  (async()=>{ try{ const T0=new Date(); T0.setHours(0,0,0,0);
+    const [us,ds,fs]=await Promise.all([getDocs(collection(db,"users")),getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(80))),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(300)))]);
+    const D=ds.docs.map(d=>d.data()).filter(d=>(toD(d.start)||0)>=T0), F=fs.docs.map(d=>d.data()).filter(f=>(toD(f.at)||0)>=T0);
+    const W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.active!==false&&u.status!=="pending");
+    const el=$("#wToday"); if(!el) return;
+    el.innerHTML=W.map(u=>{ const md=D.filter(d=>d.uid===u.id), hrs=md.reduce((a,d)=>a+Math.max(0,((toD(d.end)||new Date())-toD(d.start))/36e5),0), on=md.some(d=>!d.end), n=new Set(F.filter(f=>f.uid===u.id).map(f=>f.cust)).size, tg=+(u.pay?.tgt)||0;
+      return `<div class="between"><span><b>${esc(u.name)}</b> ${on?'<span class="pill ok">ड्यूटी पर</span>':md.length?'':'<span class="pill bad">आज नहीं आया</span>'}<br><span class="muted">🕘 ${hrs.toFixed(1)} घं · 📝 ${n}${tg?" / "+tg:""} ग्राहक</span></span>${tg?`<span style="font-weight:bold;color:${n>=tg?"#2b8a3e":"#f08c00"}">${Math.min(100,Math.round(n*100/tg))}%</span>`:""}</div>`; }).join("")||'<p class="muted">कोई वर्कर नहीं</p>';
+  }catch(e){ const el=$("#wToday"); if(el) el.innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; } })();
   { const ot=$("#ownTg"); if(ot) ot.onclick=()=>tgLink({id:OWNER_UID,name:"मालिक (आप)",mobile:""}); }
   $("#payXls").onclick = () => payReport();
   const dt = $("#dt"); const today = new Date(), todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`; dt.value = todayStr;
@@ -369,12 +390,13 @@ showPay = function showPay(u){
     <label>सैलरी (₹)</label><div class="row"><input id="pAmt" inputmode="numeric" placeholder="जैसे 12000" value="${+v.amt||""}" style="flex:2"><select id="pPer" style="flex:1"><option value="month">महीना</option><option value="day" ${v.per==="day"?"selected":""}>दिन</option></select></div>
     <label>कमीशन</label><div class="row"><input id="pCom" inputmode="decimal" placeholder="जैसे 5" value="${+v.comm||""}" style="flex:2"><select id="pCt" style="flex:1"><option value="pct">% बिक्री</option><option value="fix" ${v.ct==="fix"?"selected":""}>₹ हर काम</option></select></div>
     <label>नोट (वैकल्पिक)</label><input id="pNote" maxlength="60" placeholder="जैसे: हर काम पर" value="${esc(v.note||"")}">
+    <label>🎯 रोज़ का टारगेट (कितने ग्राहकों का follow-up)</label><input id="pTgt" inputmode="numeric" maxlength="3" placeholder="जैसे 10 (खाली = कोई टारगेट नहीं)" value="${+v.tgt||""}">
     <div style="margin-top:12px"><button id="pSave" style="width:100%">सेव करें</button></div>
     <p class="muted">वर्कर अपने ऐप में अपनी सैलरी/कमीशन देख सकेगा, दूसरों की नहीं।</p></div>`;
   $("#px").onclick=()=>p.classList.add("hidden");
   $("#pSave").onclick=async()=>{ const amt=Math.max(0,parseInt($("#pAmt").value.replace(/\D/g,""))||0), comm=Math.max(0,parseFloat($("#pCom").value)||0);
     if($("#pCt").value==="pct" && comm>100) return toast("कमीशन 100% से ज़्यादा नहीं");
-    try{ await updUser(u.id,{pay:{amt,per:$("#pPer").value,comm,ct:$("#pCt").value,note:$("#pNote").value.trim().slice(0,60)}}); toast("💰 सेव हुआ"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
+    try{ await updUser(u.id,{pay:{amt,per:$("#pPer").value,comm,ct:$("#pCt").value,note:$("#pNote").value.trim().slice(0,60),tgt:Math.min(500,Math.max(0,parseInt($("#pTgt").value)||0))}}); toast("💰 सेव हुआ"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
 };
 pageWorkers = function pageWorkers(){
   app.innerHTML = `${isOwner?`<div class="card"><h3>नया वर्कर जोड़ें</h3>
@@ -479,7 +501,8 @@ pageWorkers = function pageWorkers(){
       ${isOwner&&!owner?`<div class="row" style="margin-top:8px">
         <button class="sec sm" data-a="name" data-id="${u.id}">✏️ नाम</button>
         <button class="sec sm" data-a="shift" data-id="${u.id}">शिफ्ट बदलें</button>
-        <button class="sec sm" data-a="pay" data-id="${u.id}">💰 सैलरी/कमीशन</button>
+        <button class="sec sm" data-a="pay" data-id="${u.id}">💰 सैलरी/कमीशन/टारगेट</button>
+        <button class="sec sm" data-a="note" data-id="${u.id}">⭐ तारीफ़ / ⚠️ सलाह</button>
         <button class="sec sm" data-a="perm" data-id="${u.id}">${u.canEdit?"अनुमति हटाएँ":"एडमिन अनुमति दें"}</button>
         <button class="sm" data-a="ref" data-id="${u.id}" style="background:#0e8a6a">🆔 वर्कर ID / link</button>
         <button class="sec sm" data-a="pwr" data-id="${u.id}">🔁 नया पासवर्ड</button>
@@ -500,6 +523,8 @@ pageWorkers = function pageWorkers(){
         if(b.dataset.a==="ref"){ return showRefLink(u); }
         if(b.dataset.a==="pwr"){ if(!confirm(u.name+" का लॉगिन पासवर्ड बदलकर नया बनाऊँ? पुराना काम नहीं करेगा।")) return; await pwReset(u); return; }
         if(b.dataset.a==="pay"){ return showPay(u); }
+        if(b.dataset.a==="note"){ const t=(prompt("⭐ तारीफ़ या ⚠️ सलाह लिखें — "+u.name+" को उसके ऐप में दिखेगी (सलाह हो तो शुरू में ! लगाएँ):")||"").trim(); if(!t) return;
+          const warn=t.startsWith("!"); await addDoc(collection(db,"wreq"),{uid:u.id,name:u.name||"",kind:"note",text:t.replace(/^!\s*/,"").slice(0,300),tone:warn?"warn":"good",status:"new",at:serverTimestamp(),by:me.uid}); toast(warn?"⚠️ सलाह भेजी":"⭐ तारीफ़ भेजी"); return; }
         if(b.dataset.a==="name"){ const n=(prompt("नया नाम लिखें:", u.name||"")||"").trim().slice(0,40); if(!n || n===u.name) return; await updUser(u.id,{name:n}); if(u.id===me.uid){ profile.name=n; $("#who").textContent=`${n} · मुख्य एडमिन`; } }
         if(b.dataset.a==="act"){ if(!confirm(u.status==="pending"?"KYC देख ली? इस वर्कर को मंज़ूरी दें?":u.active===false?"अकाउंट चालू करें?":"अकाउंट बंद करें? ये व्यक्ति लॉगिन नहीं कर पाएगा।")) return; await updUser(u.id,{active:u.active===false,status:u.active===false?"approved":"blocked"}); }
         toast("बदलाव सेव हुआ");

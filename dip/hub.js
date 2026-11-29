@@ -91,17 +91,17 @@ export async function mount(aiEl, leftEl, rightEl) {
   /* ================= 🔗 मल्टी कनेक्टर (बाएँ) ================= */
   function drawLeft() {
     leftEl.innerHTML = `<h2>🔗 कनेक्टर</h2><div class="m">कुछ भी डालें: रेफर लिंक, Telegram @ID, WhatsApp नंबर, कोई भी वेबसाइट</div>
-      <input id="kIn" placeholder="लिंक / @ID / नंबर"><div class="m" id="kDet"></div><input id="kNm" placeholder="नाम (जैसे: मेरा रेफर)">
+      <input id="kIn" placeholder="लिंक / @ID / नंबर"><div class="m" id="kDet"></div><input id="kNm" placeholder="नाम (जैसे: मेरा रेफर)"><label class="m" style="display:flex;gap:6px;align-items:center">⌛ आख़िरी तारीख (वैकल्पिक)<input id="kEx" type="date" style="flex:1;width:auto"></label>
       <button class="b o" id="kAdd">➕ जोड़ें</button>
       <div class="m" style="margin-top:8px">जुड़े (${L.length}) — ☑ चुनें, फिर दाएँ से भेजें</div>
-      ${L.map(c => `<div class="li"><label><input type="checkbox" data-sel="${c.id}" ${SEL.has(c.id) ? 'checked' : ''} style="width:auto;margin:0"><span>${c.icon}</span><span class="n">${esc(c.name)}${c.pin ? ' <span class="pin">📌</span>' : ''}</span></label>
+      ${L.map(c => `<div class="li"><label><input type="checkbox" data-sel="${c.id}" ${SEL.has(c.id) ? 'checked' : ''} style="width:auto;margin:0"><span>${c.icon}</span><span class="n">${esc(c.name)}${c.pin ? ' <span class="pin">📌</span>' : ''}${c.ex ? (c.ex < todayKey() ? ' <span class="pin" style="color:#e03131">⌛ बंद</span>' : ' <span class="m">⌛ ' + esc(c.ex.slice(5)) + '</span>') : ''}</span></label>
         <a href="${esc(c.url)}" target="_blank" rel="noopener" title="खोलें">↗</a><button data-cp="${c.id}" title="कॉपी">📋</button><button data-pn="${c.id}" title="वर्कर पेज पर पिन">${c.pin ? '📌' : '📍'}</button><button data-dl="${c.id}" title="हटाएँ">🗑</button><button data-qr="${c.id}" title="QR">🔳</button></div>`).join('') || '<div class="m">अभी कोई कनेक्टर नहीं</div>'}`;
     const kIn = leftEl.querySelector('#kIn'), kDet = leftEl.querySelector('#kDet');
     kIn.oninput = () => { const d = detect(kIn.value); kDet.textContent = kIn.value ? (d ? d.icon + ' ' + d.label + ' पहचाना' : '⚠️ सही लिंक/ID/नंबर नहीं') : ''; };
     leftEl.querySelector('#kAdd').onclick = async () => { const d = detect(kIn.value); if (!d) return toast('सही लिंक / @ID / नंबर डालें');
       if (L.some(c => c.url === d.url)) return toast('यह पहले से जुड़ा है');
       const name = (leftEl.querySelector('#kNm').value.trim() || d.label + ' · ' + d.show).slice(0, 60);
-      try { const r = await addDoc(collection(db, 'hub'), { name, url: d.url, type: d.type, icon: d.icon, pin: false, at: serverTimestamp() }); SEL.add(r.id); toast('✅ जुड़ गया'); } catch (e) { toast('सेव नहीं हुआ'); } };
+      try { const r = await addDoc(collection(db, 'hub'), { name, url: d.url, type: d.type, icon: d.icon, pin: false, ex: leftEl.querySelector('#kEx').value || '', at: serverTimestamp() }); SEL.add(r.id); toast('✅ जुड़ गया'); } catch (e) { toast('सेव नहीं हुआ'); } };
     leftEl.querySelectorAll('[data-sel]').forEach(b => b.onchange = () => { b.checked ? SEL.add(b.dataset.sel) : SEL.delete(b.dataset.sel); drawRight(); });
     leftEl.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(L.find(c => c.id === b.dataset.cp).url));
     leftEl.querySelectorAll('[data-pn]').forEach(b => b.onclick = async () => { const c = L.find(x => x.id === b.dataset.pn);
@@ -114,7 +114,7 @@ export async function mount(aiEl, leftEl, rightEl) {
   /* ================= 📤 वर्कर / पैनल पर भेजें (दाएँ) ================= */
   let TO = 'all';
   function drawRight() {
-    const picked = L.filter(c => SEL.has(c.id));
+    const picked = L.filter(c => SEL.has(c.id) && !(c.ex && c.ex < todayKey()));
     rightEl.innerHTML = `<h2>📤 भेजें</h2><div class="m">चुने हुए: <b>${picked.length}</b> ${picked.map(c => c.icon).join(' ')}</div>
       <select id="sTo"><option value="all">👥 सभी वर्कर</option>${U.map(u => `<option value="${esc(u.id)}" ${TO === u.id ? 'selected' : ''}>👷 ${esc(u.name)}</option>`).join('')}</select>
       <input id="sTx" placeholder="साथ में मैसेज (जैसे: यह लिंक ग्राहकों को भेजें)">
@@ -134,7 +134,7 @@ export async function mount(aiEl, leftEl, rightEl) {
     rightEl.querySelector('#sTg').onclick = () => { if (!need()) return; const t = txt(); window.open('https://t.me/share/url?url=' + encodeURIComponent(picked[0].url) + '&text=' + encodeURIComponent(t), '_blank'); };
   }
   function hubStart() {
-    subs.push(onSnapshot(query(collection(db, 'hub'), orderBy('at', 'desc'), limit(50)), s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); L.forEach(c => { if (!c.icon) c.icon = '🔗'; }); drawLeft(); drawRight(); }, () => { leftEl.innerHTML = '<h2>🔗 कनेक्टर</h2><div class="m">⏳ नियम लागू हो रहे हैं — 2 मिनट बाद खोलें</div>'; }));
+    subs.push(onSnapshot(query(collection(db, 'hub'), orderBy('at', 'desc'), limit(50)), s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); L.forEach(c => { if (!c.icon) c.icon = '🔗'; if (c.pin && c.ex && c.ex < todayKey()) setDoc(doc(db, 'hub/' + c.id), { pin: false }, { merge: true }).catch(() => { }); }); drawLeft(); drawRight(); }, () => { leftEl.innerHTML = '<h2>🔗 कनेक्टर</h2><div class="m">⏳ नियम लागू हो रहे हैं — 2 मिनट बाद खोलें</div>'; }));
     getDocs(collection(db, 'users')).then(s => { U = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.active !== false && u.role !== 'admin' && d0(u)).sort((a, b) => String(a.name).localeCompare(b.name)); drawRight(); }).catch(() => { });
     drawLeft(); drawRight();
   }

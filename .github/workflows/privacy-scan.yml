@@ -1,0 +1,38 @@
+name: Privacy scan
+# 🔒 बैच 7: public repo में किसी का मोबाइल नंबर / ईमेल / चाबी गलती से न जाए — हर push और हर रविवार जाँच; मिले तो Issue बनता है
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: जाँच
+        id: s
+        run: |
+          set +e
+          # चाबी जैसे टेक्स्ट (Google/GitHub/Telegram) — Firebase की public web key छोड़कर (वह छिपाने वाली नहीं होती)
+          K=$(git grep -nIE 'AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{40,}|[0-9]{8,10}:AA[0-9A-Za-z_-]{30,}' -- . ':!*.apk' | grep -v 'AIzaSyApw_GttyXeEmHFvKlJjoQFI11KuL4ahxI' | head -20)
+          # 10 अंक के भारतीय मोबाइल नंबर (कोड/डेमो/अपने नंबर छोड़कर)
+          M=$(git grep -nIoE '(^|[^0-9A-Za-z])[6-9][0-9]{9}([^0-9]|$)' -- '*.html' '*.js' '*.json' '*.md' | grep -vE '9876543210|9811111111|9000000000|8691019233|placeholder|जैसे' | head -20)
+          { echo "K<<EOF"; echo "$K"; echo "EOF"; echo "M<<EOF"; echo "$M"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          echo "चाबी: $(echo -n "$K" | grep -c .) · नंबर: $(echo -n "$M" | grep -c .)"
+      - name: मिला तो Issue
+        if: steps.s.outputs.K != '' || steps.s.outputs.M != ''
+        uses: actions/github-script@v7
+        env:
+          K: ${{ steps.s.outputs.K }}
+          M: ${{ steps.s.outputs.M }}
+        with:
+          script: |
+            const body = '🔒 Privacy scan को public repo में ये मिले — जाँचकर हटाएँ:\n\n**चाबी जैसे:**\n```\n' + (process.env.K || '—') + '\n```\n**मोबाइल नंबर जैसे:**\n```\n' + (process.env.M || '—') + '\n```';
+            const open = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'privacy' });
+            if (open.data.length) await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: open.data[0].number, body });
+            else await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: '🔒 Privacy: public repo में नंबर/चाबी मिली', body, labels: ['privacy'] });

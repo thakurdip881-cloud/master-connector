@@ -75,6 +75,20 @@ service cloud.firestore {
     }
 
     // ---------- वर्कर की काम की रिपोर्ट (हर 12 घंटे) — वर्कर अपनी भेजे/देखे, एडमिन सब देखे ----------
+    // 🙋 वर्कर की माँगें (छुट्टी / दिक्कत / बैटरी) + मालिक की तारीफ़/चेतावनी — बैच 6
+    match /wreq/{id} {
+      allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if (active() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.kind in ['leave', 'issue', 'bat', 'lesson']
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'text', 'from', 'to', 'status', 'at'])
+          && request.resource.data.status == 'new'
+          && request.resource.data.text is string && request.resource.data.text.size() <= 300)
+        || (editor() && request.resource.data.kind == 'note'
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'text', 'tone', 'status', 'at', 'by'])
+          && request.resource.data.text is string && request.resource.data.text.size() <= 300);
+      allow update: if editor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'seenAt']);
+      allow delete: if isOwner();
+    }
     match /reports/{id} {
       allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
       allow create: if active() && request.resource.data.uid == request.auth.uid
