@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-16';
+  const V = 'ai-17';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -238,7 +238,7 @@
   }
 
   /* ---------- दिखावट ---------- */
-  const CSS = '#dipai.car .bd{font-size:19px}#dipai.car .bt,#dipai.car .ok,#dipai.car .no{font-size:18px;padding:12px 14px}#dipai.car .ft button[data-mic]{font-size:34px;min-width:84px;background:#c0262d}#dipai.car .tb button{font-size:15px;padding:10px 6px}' + '#dipai-b{position:fixed;left:12px;bottom:86px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#d4a84a;color:#111;font-size:26px;box-shadow:0 3px 10px #0006}' +
+  const CSS = 'body.dipai-open #vaBox{display:none!important}' + '#dipai.car .bd{font-size:19px}#dipai.car .bt,#dipai.car .ok,#dipai.car .no{font-size:18px;padding:12px 14px}#dipai.car .ft button[data-mic]{font-size:34px;min-width:84px;background:#c0262d}#dipai.car .tb button{font-size:15px;padding:10px 6px}' + '#dipai-b{position:fixed;left:12px;bottom:86px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#d4a84a;color:#111;font-size:26px;box-shadow:0 3px 10px #0006}' +
     '#dipai-b i{position:absolute;top:-4px;right:-4px;background:#d33;color:#fff;font:bold 12px sans-serif;border-radius:10px;padding:2px 6px;font-style:normal}' +
     '#dipai{position:fixed;inset:0;z-index:9999;background:#14161b;color:#eee;display:flex;flex-direction:column;font:15px/1.45 system-ui,sans-serif}' +
     '#dipai .hd{padding:10px 12px;background:#1d2027;border-bottom:1px solid #333;display:flex;gap:8px;align-items:center}#dipai .hd b{color:#e8c46a;flex:1}' +
@@ -346,6 +346,7 @@
         box('💰 खर्च बनाम कमाई (इस महीने, खुद डालें)', (() => { const E = J('dipai_money', []).filter(x => x.at >= m0); const inc = E.filter(x => x.t === 'in').reduce((a, x) => a + x.a, 0), exp = E.filter(x => x.t === 'out').reduce((a, x) => a + x.a, 0);
           return '⬆️ कमाई ₹' + inc + ' · ⬇️ खर्च ₹' + exp + ' · <b>' + (inc - exp >= 0 ? '✅ बचत ₹' + (inc - exp) : '⚠️ घाटा ₹' + (exp - inc)) + '</b><div style="display:flex;gap:4px;margin-top:6px"><input id="dpMa" inputmode="numeric" placeholder="₹" style="width:70px"><input id="dpMn" placeholder="किस बात का" style="flex:1"><button class="bt ok" data-mo="in">+कमाई</button><button class="bt no" data-mo="out">-खर्च</button></div>' + E.slice(-5).reverse().map(x => '<div style="font-size:12px;color:#9ab">' + (x.t === 'in' ? '⬆️' : '⬇️') + ' ₹' + x.a + ' ' + esc(x.n) + '</div>').join(''); })()) +
         '<button class="bt no" style="width:100%;margin-top:6px" data-prt="1">🖨️ आज की रिपोर्ट PDF (प्रिंट से सेव)</button>' +
+        box('⏳ आज किस पेज पर कितना समय (इस फ़ोन पर)', (() => { const P = Object.entries(J('dipai_pt_' + today(), {})).sort((a, b) => b[1] - a[1]).slice(0, 6), mx = P.length ? P[0][1] : 0; return P.length ? P.map(([k, v]) => bar(k, v, mx, 'मिनट')).join('') : 'अभी डेटा नहीं'; })()) +
         box('📆 महीना तुलना', 'इस महीने ' + thisM + ' · पिछले महीने इसी तारीख तक ' + lastM + ' · <b>' + cmp + '</b>');
     } else if (view === 'set') {
       bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +
@@ -360,6 +361,7 @@
     }
   }
   function open() {
+    document.body.classList.add('dipai-open');
     if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } })); return; }
     root = document.createElement('div'); root.id = 'dipai';
     root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div>' +
@@ -368,7 +370,7 @@
     document.body.appendChild(root); root.classList.toggle('car', CAR);
     root.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.cl) { root.style.display = 'none'; return; }
+      if (d.cl) { root.style.display = 'none'; document.body.classList.remove('dipai-open'); return; }
       if (d.v) { view = d.v; if (view === 'cust' || view === 'rep') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
       if (d.sp !== undefined) { const m = chat[+d.sp]; if (!m) return; const t = m.t + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड हैं।' : '');
         try { if (H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { } return; }
@@ -454,6 +456,8 @@
   }
 
   try { window.__dipErr = window.__dipErr || []; window.addEventListener('error', e => { window.__dipErr.push(new Date().toLocaleString('hi-IN') + ' · ' + (e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '')); if (window.__dipErr.length > 30) window.__dipErr.shift(); }); window.addEventListener('unhandledrejection', e => { window.__dipErr.push(new Date().toLocaleString('hi-IN') + ' · ' + String(e.reason && e.reason.message || e.reason).slice(0, 150)); }); } catch (e) { }
+  /* #47: किस पेज पर कितना समय (इस फ़ोन पर, आज) */
+  setInterval(() => { try { if (document.hidden || !H || !H.page) return; const k = 'dipai_pt_' + today(), P = J(k, {}), pg = String(H.page() || '—').slice(0, 30); P[pg] = (P[pg] || 0) + 1; ls(k, JSON.stringify(P)); } catch (e) { } }, 60000);
   window.DipAgent = {
     init(host) {
       H = host; if (document.getElementById('dipai-b')) return;

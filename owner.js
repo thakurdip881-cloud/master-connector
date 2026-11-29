@@ -34,6 +34,9 @@ setupDipAI = function setupDipAI(){
           if(new Date().getHours()>=11) ok("आज की ड्यूटी शुरू",!miss.length,miss.length?miss.length+" वर्कर ने 11 बजे तक ड्यूटी शुरू नहीं की: "+miss.slice(0,4).map(u=>u.name).join(", "):"सबने शुरू की"); }
         ok("ड्यूटी",!stale.length,stale.length?stale.length+" ड्यूटी 14 घंटे से ज़्यादा खुली: "+stale.map(d=>d.name).slice(0,3).join(", "):"ठीक");
       }catch(e){ ok("Firebase डेटाबेस",0,"नहीं खुला: "+errMsg(e)); }
+      try{ const T0=new Date(); T0.setHours(0,0,0,0); const au=(await getDocs(query(collection(db,"audit"),orderBy("at","desc"),limit(30)))).docs.map(d=>d.data()).filter(a=>a.by!==OWNER_UID&&(toD(a.at)||0)>=T0);
+        ok("दूसरों के बदलाव (आज)",!au.length,au.length?au.length+" बदलाव किसी और ने किए: "+au.slice(0,3).map(a=>(a.byName||"?")+" → "+(a.name||"")+" ("+(a.act||"")+")").join(", "):"कोई नहीं"); }catch(_){}
+      for(const [n,u] of [["30% Partner APK","apps/30-Partner.apk"],["ऐप वर्ज़न लिस्ट","apps/versions.json"],["सारे लिंक पेज","links.html"]]){ try{ const r=await fetch(u+"?x="+Date.now(),{method:"HEAD",cache:"no-store"}); ok("लिंक: "+n,r.ok,r.ok?"खुल रहा है":"टूटा ("+r.status+")"); }catch(e){ ok("लिंक: "+n,0,"नहीं खुला"); } }
       for(const [n,u] of [["ग्राहक ऐप (टूर)",TOUR_URL],["ऐप ON/OFF (dip-config)","https://raw.githubusercontent.com/thakurdip881-cloud/dip-config/main/config.json"]]){
         try{ const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"}); ok(n,r.ok,r.ok?"चालू":"दिक्कत ("+r.status+")"); }catch(_){ ok(n,0,"नहीं खुली"); } }
       return out;
@@ -65,7 +68,7 @@ setupDipAI = function setupDipAI(){
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
   const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=16"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=17"; s.onload=start; document.head.appendChild(s);
 };
 showScreen = function showScreen(uid, name, dutyId, back){
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unF=null;

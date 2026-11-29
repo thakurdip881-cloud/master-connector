@@ -97,7 +97,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="5";
+const OWN_V="6";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -457,6 +457,10 @@ onAuthStateChanged(auth, async user => {
   if(JOIN_CODE && !user) return showJoin();
   if(!user){ me=null; return showLogin(); }
   me = user; isOwner = user.uid === OWNER_UID;
+  /* 🔒 #118: वर्कर ने 24 घंटे से ऐप नहीं खोला तो सुरक्षा के लिए दोबारा लॉगिन (मालिक पर लागू नहीं) */
+  try{ const la=+localStorage.getItem("mcSeen_"+user.uid)||0; localStorage.setItem("mcSeen_"+user.uid,String(Date.now()));
+    if(!isOwner && la && Date.now()-la>24*3600e3){ toast("🔒 24 घंटे बाद — सुरक्षा के लिए दोबारा लॉगिन करें"); await signOut(auth); return; } }catch(_){}
+  setInterval(()=>{ try{ if(me) localStorage.setItem("mcSeen_"+me.uid,String(Date.now())); }catch(_){} },10*60e3);
   const ref = doc(db,"users",user.uid);
   try {
     let snap = await getDoc(ref);
@@ -476,6 +480,8 @@ onAuthStateChanged(auth, async user => {
   if(isOwner && NATIVE && !sessionStorage.getItem("mcOwnHere")){   // 👑 मालिक पैनल अब 30% Partner में — यह फ़ोन ऐप वर्करों का
     const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3 style="margin:0">👑 मालिक पैनल अब 30% Partner में</h3><p>MASTER CONNECTOR अब सिर्फ़ <b>वर्कर ऐप</b> है। वर्कर, लाइव, स्क्रीन, ग्राहक और रिपोर्ट देखने के लिए <b>30% Partner → 👷 वर्कर</b> बटन दबाएँ।</p><div class="row"><button class="sec" id="ownHere">यहीं खोलें (इस बार)</button></div></div>`;
     $("#ownHere").onclick=()=>{ sessionStorage.setItem("mcOwnHere","1"); p.classList.add("hidden"); }; }
+  /* #96: ऐप अटके (पेज खाली रहे) तो अपने-आप एक बार दोबारा चालू */
+  setTimeout(()=>{ try{ const a=$("#app"); if(a && !a.innerText.trim() && !sessionStorage.getItem("mcRe")){ sessionStorage.setItem("mcRe","1"); location.reload(); } else sessionStorage.removeItem("mcRe"); }catch(_){} },25000);
   if(canEdit) pinLock();
   if(canEdit) ownerLoad().catch(()=>{});   // मालिक: owner.js पहले से लोड
   buildNav();
@@ -701,7 +707,7 @@ function pageDuty(){
     <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:bold">🏖️ छुट्टी माँगें</summary><div class="row" style="gap:6px"><input type="date" id="lvF" style="flex:1"><input type="date" id="lvT" style="flex:1"></div><input id="lvR" maxlength="150" placeholder="कारण (जैसे: घर में शादी)"><button id="lvGo" class="ok" style="width:100%;margin-top:6px">📤 छुट्टी की अर्ज़ी भेजें</button></details>
     <div class="list" id="myReq" style="margin-top:6px"></div></div>
   <div class="card"><h3>📅 इस महीने की हाज़िरी</h3><div id="myCal"></div></div>
-  <div class="card"><h3>🎓 ट्रेनिंग और नियम</h3><div id="trn"></div></div>
+  <div class="card"><h3>🎓 ट्रेनिंग और नियम</h3><button class="sec" id="fullTour" style="width:100%;margin-bottom:6px">🧭 पूरे ऐप का टूर (5 मिनट)</button><div id="trn"></div></div>
   <div class="card"><h3>मेरी पिछली ड्यूटी</h3><div class="list" id="myDuty"></div></div>`;
   /* बैच 6 (वर्कर): 🎯 टारगेट, 🙋 दिक्कत/छुट्टी, ⭐ तारीफ़/चेतावनी देखना, 🔋 बैटरी सूचना, 🆕 नए वर्कर का 3 दिन का प्लान */
   (async()=>{ try{
@@ -715,6 +721,13 @@ function pageDuty(){
       const k="np"+dd, D=JSON.parse(localStorage.getItem(k)||"{}");
       el.innerHTML=`<h3>🆕 नए वर्कर का प्लान — ${P[0]}</h3>`+P.slice(1).map((t,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:normal"><input type="checkbox" data-np="${i}" ${D[i]?"checked":""} style="width:auto;margin:0">${t}</label>`).join("");
       el.querySelectorAll("[data-np]").forEach(c=>c.onchange=()=>{ D[c.dataset.np]=c.checked; localStorage.setItem(k,JSON.stringify(D)); if(Object.values(D).filter(Boolean).length===3) toast("🎉 आज का प्लान पूरा!"); }); } }
+  $("#fullTour").onclick=()=>{ const ST=[["duty","🕘 ड्यूटी","यहाँ ड्यूटी शुरू/खत्म करें, काम की रिपोर्ट भेजें, अपना टारगेट, हाज़िरी, मदद और छुट्टी देखें।"],["tour","🧳 मेरे ग्राहक","यहाँ आपका ग्राहक link और QR है। link भेजें — ग्राहक आपके नाम जुड़ेगा। हर ग्राहक पर WhatsApp/Telegram बटन और 📝 follow-up।"],["files","📁 फ़ाइलें","मालिक की भेजी फ़ाइलें, फ़ोटो और पाठ यहाँ मिलते हैं — टैप करके खोलें या सेव करें।"],["ai","🤖 AI से बात","कुछ भी समझ न आए तो यहाँ बोलकर या लिखकर पूछें — AI बताएगा।"],["","✅ बस इतना!","रोज़: ड्यूटी शुरू → ग्राहकों से बात → follow-up → रिपोर्ट → ड्यूटी खत्म। ऊपर लाल 📣 मैसेज आए तो OK दबाएँ।"]];
+    let i=0; const o=document.createElement("div"); o.style.cssText="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0 10px 100px"; document.body.appendChild(o);
+    const show=()=>{ nav.querySelectorAll("button").forEach(b=>b.style.outline=""); const [k,t,d]=ST[i]; const nb=k&&nav.querySelector(`button[data-k="${k}"]`); if(nb){ nb.style.outline="3px solid #ffd43b"; nb.style.position="relative"; nb.style.zIndex="61"; }
+      o.innerHTML=`<div style="background:#fff;border-radius:14px;padding:14px;max-width:420px;width:100%"><b style="font-size:18px">${t}</b><p style="font-size:16px;margin:8px 0">${d}</p><div class="between"><span class="muted">${i+1}/${ST.length}</span><button id="ftN" style="width:auto">${i<ST.length-1?"आगे ▶":"✅ समझ गया"}</button></div></div>`;
+      try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/[^\p{L}\s]/gu,"")+"। "+d); u.lang="hi-IN"; speechSynthesis.speak(u); }catch(_){}
+      o.querySelector("#ftN").onclick=()=>{ if(++i<ST.length) show(); else { o.remove(); nav.querySelectorAll("button").forEach(b=>{ b.style.outline=""; b.style.zIndex=""; }); try{ speechSynthesis.cancel(); }catch(_){} toast("🎉 टूर पूरा"); } }; };
+    show(); };
   /* 🎓 बैच 9 (ट्रेनिंग): 5 छोटे पाठ + हर पाठ के 3 सवाल, पास होने पर मालिक को दिखे, 🎭 मुश्किल ग्राहक अभ्यास, 📜 नियम-पुस्तिका, 📹 ट्रेनिंग कॉल, 🏅 सर्टिफ़िकेट — बिना नेट भी (कोई डेटा नहीं) */
   { const LS=[["📞 ग्राहक से पहली बात","नाम लेकर नमस्ते करें, अपना और DIP का नाम बताएँ, फिर एक सवाल पूछें: 'आपको किस बात की जानकारी चाहिए?' ज़्यादा न बोलें, ग्राहक को बोलने दें।",[["पहली बात में सबसे पहले क्या करें?",["ग्राहक का नाम लेकर नमस्ते","सीधे पैसे की बात","लंबा भाषण"],0],["ग्राहक बोल रहा हो तो?",["बीच में टोकें","ध्यान से सुनें","फ़ोन रख दें"],1],["पहली बात के आख़िर में?",["कुछ नहीं","अगली बात का समय तय करें","बार-बार कॉल करें"],1]]],
     ["📝 follow-up सही लिखना","हर बात के बाद 2 लाइन में लिखें: क्या बात हुई और ग्राहक ने क्या कहा। अगली बात की तारीख ज़रूर रखें — AI उसी दिन याद दिलाएगा।",[["follow-up कब लिखें?",["हफ़्ते के आख़िर में","बात के तुरंत बाद","कभी नहीं"],1],["follow-up में ज़रूरी क्या है?",["अगली बात की तारीख","ग्राहक का पता","कुछ नहीं"],0],["तारीख रखने से क्या होगा?",["कुछ नहीं","उस दिन AI याद दिलाएगा","ग्राहक हट जाएगा"],1]]],
@@ -729,7 +742,8 @@ function pageDuty(){
         LS.map((l,i)=>`<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">${D[i]?"✅":"📘"} पाठ ${i+1}: ${l[0]}</summary><p>${l[1]}</p>${l[2].map((q,j)=>`<div style="margin:6px 0"><b style="font-size:14px">${j+1}. ${q[0]}</b>${q[1].map((o,k)=>`<label style="display:flex;gap:6px;align-items:center;font-weight:normal;margin:3px 0"><input type="radio" name="q${i}_${j}" value="${k}" style="width:auto;margin:0">${o}</label>`).join("")}</div>`).join("")}<button class="sec sm" data-lq="${i}" style="width:auto">✔️ जवाब जाँचें</button></details>`).join("")+
         `<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">🎭 मुश्किल ग्राहक का अभ्यास</summary>${RP.map((r,i)=>`<div style="margin:8px 0"><b style="font-size:14px">${r[0]}</b>${r[1].map((o,k)=>`<button class="sec sm" data-rp="${i}|${k}" style="display:block;width:100%;text-align:left;margin:3px 0">${o}</button>`).join("")}</div>`).join("")}</details>`+
         `<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">📜 कंपनी के नियम</summary><ol style="padding-left:20px;margin:6px 0">${RULES.map(r=>`<li style="margin:3px 0">${r}</li>`).join("")}</ol></details>`+
-        `<button class="sec" id="trCall" style="width:100%;margin-top:4px">📹 मालिक से ट्रेनिंग वीडियो कॉल (फ़्री)</button>`;
+        `<div id="ownLes"></div><button class="sec" id="trCall" style="width:100%;margin-top:4px">📹 मालिक से ट्रेनिंग वीडियो कॉल (फ़्री)</button>`;
+      getDocs(query(collection(db,"files"),orderBy("createdAt","desc"),limit(40))).then(s=>{ const F=s.docs.map(d=>d.data()).filter(f=>/^\s*(पाठ|lesson|ट्रेनिंग)/i.test(f.title||"")); const e=$("#ownLes"); if(e&&F.length) e.innerHTML=`<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">🎙️ मालिक के पाठ (${F.length})</summary>${F.map(f=>`<div style="margin:4px 0">▶️ ${esc(f.title)} <span class="muted">— 📁 फ़ाइलें टैब में खोलें</span></div>`).join("")}</details>`; }).catch(()=>{});
       el.querySelectorAll("[data-lq]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.lq; let ok=0; LS[i][2].forEach((q,j)=>{ const v=el.querySelector(`input[name="q${i}_${j}"]:checked`); if(v&&+v.value===q[2]) ok++; });
         if(ok<3){ toast(`${ok}/3 सही — पाठ फिर पढ़कर दोबारा करें`); return; } D[i]=1; localStorage.setItem(K,JSON.stringify(D)); toast("🎉 पाठ "+(i+1)+" पास!"); try{ await sendReq("lesson","🎓 पाठ "+(i+1)+" पास (3/3): "+LS[i][0]); }catch(_){} draw(); });
       el.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.rp.split("|").map(Number); const ok=k===RP[i][2]; b.style.background=ok?"#d3f9d8":"#ffe3e3"; toast(ok?"✅ बढ़िया जवाब":"❌ यह जवाब ग्राहक को नाराज़ कर सकता है — दूसरा चुनें"); });
