@@ -203,7 +203,7 @@ async function act(x) {
     const t = ($('cxTok').value || '').trim(); if (!/^github_pat_\w{70,}$/.test(t)) return toast('❌ यह GitHub Token नहीं लग रहा');
     const r = await fetch('https://api.github.com/repos/' + OWNER + '/Dip', { headers: { Authorization: 'Bearer ' + t } });
     if (!r.ok) return toast('❌ Token से Dip repo नहीं खुला (' + r.status + ')');
-    ls('dp_tok', t); TOK = t; if ($('cxExp').value) st('cx_tokexp', $('cxExp').value); Object.keys(localStorage).filter(k => k.startsWith('cx_')).forEach(k => st(k, null)); toast('✅ नया Token सेव हुआ'); checkAll();
+    ls('dp_tok', t); TOK = t; Object.keys(localStorage).filter(k => k.startsWith('cx_')).forEach(k => st(k, null)); if ($('cxExp').value) st('cx_tokexp', $('cxExp').value); toast('✅ नया Token सेव हुआ'); checkAll();
   }
   else if (x === 'ghOut') { if (confirm('GitHub Token, पैनल पासवर्ड और License Key इस फ़ोन से हटाकर लॉगआउट करें?')) { ls('dp_tok', null); ls('dp_prv', null); ls('dp_pw', null); location.reload(); } }
   else if (x === 'fbIn') form('fb', '<div class="dt">MASTER CONNECTOR वाला मोबाइल/ईमेल और पासवर्ड</div><input id="cxE" placeholder="मोबाइल या ईमेल" autocomplete="username"><input id="cxP" type="password" placeholder="पासवर्ड" autocomplete="current-password"><div class="ac"><button class="gd" data-x="fbGo">🔑 लॉगिन करें</button></div>');
