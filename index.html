@@ -177,13 +177,13 @@ async function aiSummary(){
    जवाब: मालिक का फ़ोन (खुला हो) या सर्वर AI — चाबी वर्कर तक कभी नहीं. मालिक दिन में एक बार चालू करें. दिन में 30 सवाल */
 function workerAIBtn(){ if($("#wAiBox")) return;
   const st=document.createElement("style"); st.textContent=`#wAiBox{position:fixed;right:12px;bottom:86px;z-index:45;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;width:auto}
-#wAiBox .av{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7a3,#e8a33a 70%);display:flex;align-items:center;justify-content:center;font-size:34px;box-shadow:0 4px 14px rgba(0,0,0,.3);position:relative}
-#wAiBox .av:after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid rgba(232,163,58,.55);animation:wai 2.4s ease-out infinite}
+#wAiBox .av{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe7a3,#e8a33a 70%);display:flex;align-items:center;justify-content:center;font-size:52px;box-shadow:0 4px 14px rgba(0,0,0,.3);position:relative}
+#wAiBox .av:after{content:"";position:absolute;inset:-8px;border-radius:50%;border:4px solid rgba(232,163,58,.55);animation:wai 2.4s ease-out infinite}
 #wAiBox.talk .av:after{animation-duration:.7s;border-color:#2e9d5a}#wAiBox.listen .av:after{animation-duration:.9s;border-color:#d33}
-#wAiBox .lb{font:600 12px system-ui;color:#14213d;background:#fff;border-radius:10px;padding:2px 8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#wAiBox .lb{font:700 15px system-ui;color:#14213d;background:#fff;border-radius:12px;padding:4px 12px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 @keyframes wai{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.35);opacity:0}}
-#wAiPan{position:fixed;right:10px;left:10px;bottom:170px;z-index:46;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px}
-#wAiPan .row button{width:auto;flex:1;font-size:13px;padding:8px 6px}`;
+#wAiPan{position:fixed;right:10px;left:10px;bottom:212px;z-index:46;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px}
+#wAiPan .row button{width:auto;flex:1;font-size:16px;padding:14px 8px;border-radius:12px}#wAiPan b{font-size:18px}`;
   document.head.appendChild(st);
   const box=document.createElement("button"); box.id="wAiBox"; box.innerHTML=`<span class="av">🤖</span><span class="lb">AI से बात करें</span>`; document.body.appendChild(box);
   const lb=box.querySelector(".lb"), mode=(m,t)=>{ box.className=m||""; lb.textContent=t||"AI से बात करें"; };
