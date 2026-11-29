@@ -68,9 +68,10 @@ setupDipAI = function setupDipAI(){
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
   const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=17"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=18"; s.onload=start; document.head.appendChild(s);
 };
 showScreen = function showScreen(uid, name, dutyId, back){
+  try{ addDoc(collection(db,"audit"),{at:serverTimestamp(),by:me.uid,byName:profile?.name||"Admin",uid,name:name||"",act:"🖥️ स्क्रीन जाँची"}).catch(()=>{}); }catch(_){}
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unF=null;
   const ask=async()=>{ try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+3600000)),by:me.uid,at:serverTimestamp()}); }catch(e){ toast(errMsg(e)); } };
   p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">🖥️ ${esc(name)} की स्क्रीन</h3><span>${back?`<button class="sec sm" id="ssB">⬅ वापस</button> `:""}<button class="sec sm" id="ssX">बंद</button></span></div>
@@ -170,7 +171,7 @@ pageTour = function pageTour(){ custVidClean();
     <p class="muted" style="margin:6px 0 0">👷 हर वर्कर का अपना ग्राहक link है (वर्कर ऐप → 🧳 ग्राहक)। उस link से जुड़ा ग्राहक अपने-आप उसी वर्कर के नाम पर आता है। यहाँ से वर्कर बदल भी सकते हैं।</p>
     <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">🔁 एक वर्कर के सारे ग्राहक दूसरे को दें</summary><div class="row" style="gap:6px;margin-top:6px"><select id="trF" style="flex:1"><option value="">किससे</option></select><select id="trT" style="flex:1"><option value="">किसको</option></select></div><button id="trGo" class="sec" style="width:100%;margin-top:6px">🔁 ट्रांसफ़र करें (पूछकर)</button></details>
     <div class="list" id="gL"><p class="muted">लोड हो रहा है…</p></div></div>`;
-  let all=[], W=[], F=[];
+  let all=[], W=[], F=[], CV={};
   $("#trGo").onclick=async()=>{ const f=$("#trF").value, t=$("#trT").value; if(!f||!t||f===t) return toast("दोनों अलग वर्कर चुनें"); const L=all.filter(c=>c.ref===f); if(!L.length) return toast("उस वर्कर के पास कोई ग्राहक नहीं");
     const wn=id=>(W.find(w=>w.id===id)||{}).name||""; if(!confirm(L.length+" ग्राहक "+wn(f)+" से "+wn(t)+" को दें? (Allow)")) return;
     let n=0; for(const c of L){ try{ await updateDoc(doc(db,"tCustomers",c.id),{ref:t}); n++; }catch(_){} } toast("🔁 "+n+" ग्राहक "+wn(t)+" को दिए"); };
@@ -182,6 +183,7 @@ pageTour = function pageTour(){ custVidClean();
       return `<div><div class="between"><b>${esc(c.name)}</b><select class="stg" data-id="${esc(c.id)}" style="width:auto;padding:4px 6px;font-size:13px">${STAGES.map(([k,l])=>`<option value="${k}"${stOf(fs)===k?" selected":""}>${l}</option>`).join("")}</select></div><span class="muted">📱 ${esc(c.mobile||"—")} · 💬 ${esc(c.wa||c.mobile||"—")} · ✉️ ${esc(c.mail||"—")} · ✈️ ${esc(c.tg||"—")}${c.at?` · जुड़े: ${fmtD(c.at)}`:""}</span>
         <div class="row" style="margin-top:4px;gap:6px"><span style="flex:none">👷</span><select class="asg" data-id="${esc(c.id)}" style="flex:1;padding:6px"><option value="">— कोई वर्कर नहीं —</option>${W.map(w=>`<option value="${esc(w.id)}"${c.ref===w.id?" selected":""}>${esc(w.name)}</option>`).join("")}${c.ref&&!wName(c.ref)?`<option value="${esc(c.ref)}" selected>(हटाया गया वर्कर)</option>`:""}</select></div>
         ${c.refRaw||c.refBy?`<p class="muted" style="margin:4px 0">🆔 ग्राहक ने भरा: <b>${esc(c.refRaw||"—")}</b> (${c.refKind==="worker"?"👷 वर्कर":c.refKind==="friend"?"👥 दोस्त":"?"})${c.ref&&c.refCode?" · ✅ वर्कर से मिला":c.refBy?` · ✅ दोस्त: <b>${esc((all.find(x=>x.id===c.refBy)||{}).name||"ग्राहक")}</b>`:" · ❓ मिला नहीं — ऊपर वर्कर चुनें"} <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️</button></p>`:`<p class="muted" style="margin:4px 0">🆔 दोस्त/वर्कर ID अभी नहीं भरा <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️ भरें</button></p>`}
+        ${fs.length?`<p class="muted" style="margin:2px 0;font-size:12px">📞 ${Object.entries(fs.reduce((m,f)=>(m[f.wname||"?"]=(m[f.wname||"?"]||0)+1,m),{})).map(([w,n])=>esc(w)+" "+n+" बार").join(" · ")}</p>`:""}${CV[c.id]?`<p class="muted" style="margin:2px 0;font-size:12px">👀 आज खोला: ${CV[c.id].map(esc).join(", ")}</p>`:""}
         ${lf?`<p class="muted" style="margin:4px 0">📝 ${fmtD(lf.at)} · ${esc(lf.wname||"")}: ${esc(lf.note)}${lf.next?` · ⏰ अगली बात: ${esc(lf.next)}`:""}${fs.length>1?` <button class="sec sm fall" data-id="${esc(c.id)}" style="padding:2px 8px">सारे ${fs.length}</button>`:""}</p>`:`<p class="muted" style="margin:4px 0">📝 अभी कोई follow-up नहीं</p>`}
         <div class="row" style="margin-top:4px;gap:6px;flex-wrap:wrap"><button class="sec sm cvid" data-id="${esc(c.id)}" style="width:auto">🎥 फ़ॉर्म वीडियो</button><span></span>${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></div>`; }).join("") || `<p class="muted">${all.length?"कोई नहीं मिला":"अभी कोई ग्राहक नहीं"}</p>`;
     $("#gL").querySelectorAll(".redit").forEach(b=>b.onclick=async()=>{ const c=all.find(x=>x.id===b.dataset.id); if(!c) return; const v=prompt("सही ID लिखें (वर्कर का 8 अंक ID हो तो अपने-आप वर्कर से जुड़ेगा):",c.refRaw||""); if(v==null) return;
@@ -204,10 +206,12 @@ pageTour = function pageTour(){ custVidClean();
   $("#gCsv").onclick=()=>{ const c=v=>`"${String(v||"").replace(/"/g,'""')}"`; const csv="﻿नाम,मोबाइल,WhatsApp,Gmail,Telegram,जुड़े,वर्कर,स्थिति,आखिरी follow-up\n"+all.map(x=>{ const fs=F.filter(f=>f.cust===x.id), lf=fs[0]; return [x.name,x.mobile,x.wa,x.mail,x.tg,x.at?fmtD(x.at):"",wName(x.ref),stName(stOf(fs)),lf?fmtD(lf.at)+" "+lf.note:""].map(c).join(","); }).join("\n");
     const b64=btoa(unescape(encodeURIComponent(csv))), name=`ग्राहक-लिस्ट-${new Date().toISOString().slice(0,10)}.csv`;
     try{ if(window.MCNative&&MCNative.saveFile){ MCNative.saveFile(name,"text/csv",b64); return; } }catch(_){}
-    const a=document.createElement("a"); a.href="data:text/csv;base64,"+b64; a.download=name; a.click(); };
+    const a=document.createElement("a"); a.href="data:text/csv;base64,"+b64; a.download=name; a.click();
+    if(confirm("📊 Google Sheet में खोलना है? नई शीट खुलेगी — वहाँ File → Import → यही डाउनलोड हुई CSV चुनें।")) window.open("https://sheets.new","_blank"); };
   getDocs(collection(db,"users")).then(us=>{ W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending").sort((a,b)=>String(a.name).localeCompare(String(b.name)));
     const sel=$("#gW"); if(sel) sel.innerHTML=`<option value="">👷 सभी वर्कर</option><option value="-">बिना वर्कर</option>`+W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); { const o=W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); const f=$("#trF"), t=$("#trT"); if(f) f.innerHTML='<option value="">किससे</option>'+o; if(t) t.innerHTML='<option value="">किसको</option>'+o; } draw(); }).catch(()=>{});
   psub(onSnapshot(query(collection(db,"followups"),orderBy("at","desc"),limit(500)),s=>{ F=s.docs.map(d=>d.data()); draw(); },()=>{}));
+  { const d=new Date(), tk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; getDocs(query(collection(db,"cview"),where("d","==",tk))).then(s=>{ CV={}; s.docs.forEach(x=>{ const v=x.data(); Object.entries(v.m||{}).forEach(([cid,t])=>{ (CV[cid]=CV[cid]||[]).push((v.name||"?")+" "+fmtT(t)); }); }); draw(); }).catch(()=>{}); }
   psub(onSnapshot(collection(db,"tCustomers"),s=>{ all=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0)); draw(); },e=>{ $("#gL").innerHTML=`<p class="muted">${esc(errMsg(e))}</p>`; }));
 };
 showRefLink = async function showRefLink(u){ const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card">लोड हो रहा है…</div>`;

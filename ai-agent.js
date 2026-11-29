@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-17';
+  const V = 'ai-18';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -233,7 +233,7 @@
     const a = (chat[mi].a || []).find(x => x.id === id); if (!a || a.st !== 'wait') return;
     a.st = 'run'; draw();
     try { a.res = await run(a); a.st = 'ok'; if (a.type === 'msgWorker' && a.cid) { const R = J('dipai_rem', {}); R[a.cid + '|' + (custOf(a.cid).next || today())] = Date.now(); ls('dipai_rem', JSON.stringify(R)); } } catch (e) { a.res = e.message || String(e); a.st = 'err'; }
-    log({ type: a.type, cust: custOf(a.cid).name || '', text: (a.text || a.stage || a.date || a.page || '').slice(0, 120), res: (a.auto ? '🔓 अपने-आप: ' : '') + a.res, ok: a.st === 'ok' });
+    log({ type: a.type, cust: custOf(a.cid).name || '', cid: a.cid || '', ti: (a.type === 'wa' || a.type === 'tg') ? (a.ti || 0) : undefined, text: (a.text || a.stage || a.date || a.page || '').slice(0, 120), res: (a.auto ? '🔓 अपने-आप: ' : '') + a.res, ok: a.st === 'ok' });
     saveChat(); draw(); if (a.type === 'autoDay' && a.st === 'ok') await autoExec(mi);
   }
 
@@ -347,6 +347,9 @@
           return '⬆️ कमाई ₹' + inc + ' · ⬇️ खर्च ₹' + exp + ' · <b>' + (inc - exp >= 0 ? '✅ बचत ₹' + (inc - exp) : '⚠️ घाटा ₹' + (exp - inc)) + '</b><div style="display:flex;gap:4px;margin-top:6px"><input id="dpMa" inputmode="numeric" placeholder="₹" style="width:70px"><input id="dpMn" placeholder="किस बात का" style="flex:1"><button class="bt ok" data-mo="in">+कमाई</button><button class="bt no" data-mo="out">-खर्च</button></div>' + E.slice(-5).reverse().map(x => '<div style="font-size:12px;color:#9ab">' + (x.t === 'in' ? '⬆️' : '⬇️') + ' ₹' + x.a + ' ' + esc(x.n) + '</div>').join(''); })()) +
         '<button class="bt no" style="width:100%;margin-top:6px" data-prt="1">🖨️ आज की रिपोर्ट PDF (प्रिंट से सेव)</button>' +
         box('⏳ आज किस पेज पर कितना समय (इस फ़ोन पर)', (() => { const P = Object.entries(J('dipai_pt_' + today(), {})).sort((a, b) => b[1] - a[1]).slice(0, 6), mx = P.length ? P[0][1] : 0; return P.length ? P.map(([k, v]) => bar(k, v, mx, 'मिनट')).join('') : 'अभी डेटा नहीं'; })()) +
+        box('✏️ कौन-सा मैसेज नमूना ज़्यादा चला (A/B)', (() => { const g = {}; L.filter(x => (x.type === 'wa' || x.type === 'tg') && x.ok && !x.no && x.ti !== undefined && x.cid).forEach(x => { const k = x.ti; g[k] = g[k] || { s: new Set(), d: 0 }; g[k].s.add(x.cid); });
+          const R = Object.entries(g).map(([k, v]) => { const d = [...v.s].filter(id => { const c = CUST.find(z => z.id === id); return c && /पूरा|फ़ॉर्म भरा|बुकिंग/.test(c.stage || ''); }).length; return [k, v.s.size, d]; }).sort((a, b) => (b[2] / b[1]) - (a[2] / a[1]));
+          return R.length ? R.map(([k, n, d]) => 'नमूना ' + (+k + 1) + ': ' + n + ' ग्राहक को भेजा → ' + d + ' आगे बढ़े (' + Math.round(d * 100 / n) + '%)').join('<br>') + '<div style="font-size:11px;color:#9ab">✏️ दूसरा नमूना दबाकर बदले गए मैसेज भी गिने जाते हैं</div>' : 'अभी डेटा नहीं — मैसेज भेजने के बाद दिखेगा'; })()) +
         box('📆 महीना तुलना', 'इस महीने ' + thisM + ' · पिछले महीने इसी तारीख तक ' + lastM + ' · <b>' + cmp + '</b>');
     } else if (view === 'set') {
       bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +

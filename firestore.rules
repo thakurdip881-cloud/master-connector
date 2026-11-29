@@ -89,6 +89,18 @@ service cloud.firestore {
       allow update: if editor() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'seenAt']);
       allow delete: if isOwner();
     }
+    // 👀 #48 वर्कर ने कौन-सा ग्राहक कब खोला (रोज़ का एक doc) — सिर्फ़ मालिक/एडमिन पढ़े
+    match /cview/{id} {
+      allow read: if editor();
+      allow create, update: if active() && id == request.auth.uid + '_' + request.resource.data.d
+        && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['uid', 'name', 'd', 'm']);
+    }
+    // 🔗 #136 गिनती वाले लिंक (r.html) — कोई भी सिर्फ़ गिनती +1 कर सके
+    match /go/{id} {
+      allow read: if true;
+      allow create, delete: if isOwner();
+      allow update: if isOwner() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c']) && request.resource.data.c == resource.data.get('c', 0) + 1);
+    }
     match /reports/{id} {
       allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
       allow create: if active() && request.resource.data.uid == request.auth.uid

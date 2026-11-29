@@ -47,7 +47,8 @@ export async function mount(aiEl, leftEl, rightEl) {
   const toast = m => { let t = document.getElementById('hubToast'); if (!t) { t = document.createElement('div'); t.id = 'hubToast'; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 14px;border-radius:10px;z-index:99;font-size:14px'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2200); };
   const copy = t => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('✓ कॉपी हो गया')).catch(() => prompt('कॉपी करें:', t));
 
-  let ME = null, L = [], U = [], SEL = new Set(), subs = [];
+  let ME = null, L = [], U = [], SEL = new Set(), subs = [], GO = {};
+  const TRK = c => c && c.go ? 'https://thakurdip881-cloud.github.io/master-connector/r.html?i=' + c.id : (c ? c.url : '');
   const login = () => {
     const h = `<div class="m">🔐 यह हिस्सा चलाने के लिए MASTER CONNECTOR वाले ईमेल/पासवर्ड से एक बार Login करें</div>
       <input id="hE" placeholder="मोबाइल नंबर या ईमेल"><input id="hP" type="password" placeholder="पासवर्ड"><button class="b" id="hGo">Login</button>`;
@@ -94,21 +95,21 @@ export async function mount(aiEl, leftEl, rightEl) {
       <input id="kIn" placeholder="लिंक / @ID / नंबर"><div class="m" id="kDet"></div><input id="kNm" placeholder="नाम (जैसे: मेरा रेफर)"><label class="m" style="display:flex;gap:6px;align-items:center">⌛ आख़िरी तारीख (वैकल्पिक)<input id="kEx" type="date" style="flex:1;width:auto"></label>
       <button class="b o" id="kAdd">➕ जोड़ें</button>
       <div class="m" style="margin-top:8px">जुड़े (${L.length}) — ☑ चुनें, फिर दाएँ से भेजें</div>
-      ${L.map(c => `<div class="li"><label><input type="checkbox" data-sel="${c.id}" ${SEL.has(c.id) ? 'checked' : ''} style="width:auto;margin:0"><span>${c.icon}</span><span class="n">${esc(c.name)}${c.pin ? ' <span class="pin">📌</span>' : ''}${c.ex ? (c.ex < todayKey() ? ' <span class="pin" style="color:#e03131">⌛ बंद</span>' : ' <span class="m">⌛ ' + esc(c.ex.slice(5)) + '</span>') : ''}</span></label>
-        <a href="${esc(c.url)}" target="_blank" rel="noopener" title="खोलें">↗</a><button data-cp="${c.id}" title="कॉपी">📋</button><button data-pn="${c.id}" title="वर्कर पेज पर पिन">${c.pin ? '📌' : '📍'}</button><button data-dl="${c.id}" title="हटाएँ">🗑</button><button data-qr="${c.id}" title="QR">🔳</button></div>`).join('') || '<div class="m">अभी कोई कनेक्टर नहीं</div>'}`;
+      ${L.map(c => `<div class="li"><label><input type="checkbox" data-sel="${c.id}" ${SEL.has(c.id) ? 'checked' : ''} style="width:auto;margin:0"><span>${c.icon}</span><span class="n">${esc(c.name)}${c.pin ? ' <span class="pin">📌</span>' : ''}${GO[c.id] !== undefined ? ' <span class="m">👆' + GO[c.id] + '</span>' : ''}${c.sentAt && toD(c.sentAt) && Date.now() - toD(c.sentAt) > 2 * 864e5 ? ' <span class="pin" title="2 दिन पहले भेजा">⏰ फिर याद दिलाएँ</span>' : ''}${c.ex ? (c.ex < todayKey() ? ' <span class="pin" style="color:#e03131">⌛ बंद</span>' : ' <span class="m">⌛ ' + esc(c.ex.slice(5)) + '</span>') : ''}</span></label>
+        <a href="${esc(c.url)}" target="_blank" rel="noopener" title="खोलें">↗</a><button data-cp="${c.id}" title="गिनती वाला link कॉपी">📋</button><button data-pn="${c.id}" title="वर्कर पेज पर पिन">${c.pin ? '📌' : '📍'}</button><button data-dl="${c.id}" title="हटाएँ">🗑</button><button data-qr="${c.id}" title="QR">🔳</button></div>`).join('') || '<div class="m">अभी कोई कनेक्टर नहीं</div>'}`;
     const kIn = leftEl.querySelector('#kIn'), kDet = leftEl.querySelector('#kDet');
     kIn.oninput = () => { const d = detect(kIn.value); kDet.textContent = kIn.value ? (d ? d.icon + ' ' + d.label + ' पहचाना' : '⚠️ सही लिंक/ID/नंबर नहीं') : ''; };
     leftEl.querySelector('#kAdd').onclick = async () => { const d = detect(kIn.value); if (!d) return toast('सही लिंक / @ID / नंबर डालें');
       if (L.some(c => c.url === d.url)) return toast('यह पहले से जुड़ा है');
       const name = (leftEl.querySelector('#kNm').value.trim() || d.label + ' · ' + d.show).slice(0, 60);
-      try { const r = await addDoc(collection(db, 'hub'), { name, url: d.url, type: d.type, icon: d.icon, pin: false, ex: leftEl.querySelector('#kEx').value || '', at: serverTimestamp() }); SEL.add(r.id); toast('✅ जुड़ गया'); } catch (e) { toast('सेव नहीं हुआ'); } };
+      try { const r = await addDoc(collection(db, 'hub'), { name, url: d.url, type: d.type, icon: d.icon, pin: false, go: true, ex: leftEl.querySelector('#kEx').value || '', at: serverTimestamp() }); SEL.add(r.id); setDoc(doc(db, 'go/' + r.id), { url: d.url, c: 0 }).catch(() => { }); toast('✅ जुड़ गया'); } catch (e) { toast('सेव नहीं हुआ'); } };
     leftEl.querySelectorAll('[data-sel]').forEach(b => b.onchange = () => { b.checked ? SEL.add(b.dataset.sel) : SEL.delete(b.dataset.sel); drawRight(); });
-    leftEl.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(L.find(c => c.id === b.dataset.cp).url));
+    leftEl.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => copy(TRK(L.find(c => c.id === b.dataset.cp))));
     leftEl.querySelectorAll('[data-pn]').forEach(b => b.onclick = async () => { const c = L.find(x => x.id === b.dataset.pn);
       try { await setDoc(doc(db, 'hub/' + c.id), { pin: !c.pin }, { merge: true }); toast(c.pin ? 'पिन हटाया' : '📌 वर्कर के "मेरे ग्राहक" पेज पर दिखेगा'); } catch (e) { toast('अनुमति नहीं'); } });
     leftEl.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => { const c = L.find(x => x.id === b.dataset.qr); let q = document.getElementById('hubQr'); if (!q) { q = document.createElement('div'); q.id = 'hubQr'; q.style.cssText = 'position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:99'; q.onclick = () => q.remove(); document.body.appendChild(q); }
       q.innerHTML = '<div style="background:#fff;padding:14px;border-radius:14px;text-align:center;color:#222"><img style="width:240px;height:240px" src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=' + encodeURIComponent(c.url) + '"><div style="margin-top:6px;font-weight:bold">' + esc(c.name) + '</div><div style="font-size:12px">कहीं भी टैप करें — बंद</div></div>'; });
-    leftEl.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => { if (!confirm('यह कनेक्टर हटाना है?')) return; SEL.delete(b.dataset.dl); try { await deleteDoc(doc(db, 'hub/' + b.dataset.dl)); } catch (e) { toast('अनुमति नहीं'); } });
+    leftEl.querySelectorAll('[data-dl]').forEach(b => b.onclick = async () => { if (!confirm('यह कनेक्टर हटाना है?')) return; SEL.delete(b.dataset.dl); try { await deleteDoc(doc(db, 'hub/' + b.dataset.dl)); deleteDoc(doc(db, 'go/' + b.dataset.dl)).catch(() => { }); } catch (e) { toast('अनुमति नहीं'); } });
   }
 
   /* ================= 📤 वर्कर / पैनल पर भेजें (दाएँ) ================= */
@@ -123,18 +124,20 @@ export async function mount(aiEl, leftEl, rightEl) {
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="b g" id="sWa">💬 WhatsApp</button><button class="b t" id="sTg">✈️ Telegram</button></div>
       <div class="m" style="margin-top:6px">📌 पिन वाले लिंक हर वर्कर के "मेरे ग्राहक" पेज पर हमेशा दिखते हैं</div>`;
     rightEl.querySelector('#sTo').value = TO; rightEl.querySelector('#sTo').onchange = e => TO = e.target.value;
-    const txt = () => { const m = rightEl.querySelector('#sTx').value.trim(); return (m ? m + '\n' : '') + picked.map(c => c.icon + ' ' + c.name + ': ' + c.url).join('\n'); };
+    const txt = () => { const m = rightEl.querySelector('#sTx').value.trim(); return (m ? m + '\n' : '') + picked.map(c => c.icon + ' ' + c.name + ': ' + TRK(c)).join('\n'); };
+    const sent = () => picked.forEach(c => setDoc(doc(db, 'hub/' + c.id), { sentAt: serverTimestamp() }, { merge: true }).catch(() => { }));
     const need = () => { if (!picked.length) { toast('बाएँ से ☑ कनेक्टर चुनें'); return false; } return true; };
     rightEl.querySelector('#sGo').onclick = async () => { if (!need()) return; const u = U.find(x => x.id === TO), ao = rightEl.querySelector('#sAo').checked, m = rightEl.querySelector('#sTx').value.trim();
       const b = rightEl.querySelector('#sGo'); b.disabled = true;
-      try { for (const c of picked) await addDoc(collection(db, 'commands'), { text: ((m ? m + ' — ' : '🔗 ') + c.name).slice(0, 1000), to: TO, toName: u ? u.name : 'सब', kind: 'link', ref: c.url, autoOpen: ao, by: ME.uid, byName: 'Admin', createdAt: serverTimestamp() });
-        toast('📤 ' + picked.length + ' लिंक ' + (u ? u.name : 'सभी वर्कर') + ' को भेजे'); } catch (e) { toast('भेजा नहीं गया'); }
+      try { for (const c of picked) await addDoc(collection(db, 'commands'), { text: ((m ? m + ' — ' : '🔗 ') + c.name).slice(0, 1000), to: TO, toName: u ? u.name : 'सब', kind: 'link', ref: TRK(c), autoOpen: ao, by: ME.uid, byName: 'Admin', createdAt: serverTimestamp() });
+        toast('📤 ' + picked.length + ' लिंक ' + (u ? u.name : 'सभी वर्कर') + ' को भेजे'); sent(); } catch (e) { toast('भेजा नहीं गया'); }
       b.disabled = false; };
-    rightEl.querySelector('#sWa').onclick = () => { if (need()) window.open('https://wa.me/?text=' + encodeURIComponent(txt()), '_blank'); };
-    rightEl.querySelector('#sTg').onclick = () => { if (!need()) return; const t = txt(); window.open('https://t.me/share/url?url=' + encodeURIComponent(picked[0].url) + '&text=' + encodeURIComponent(t), '_blank'); };
+    rightEl.querySelector('#sWa').onclick = () => { if (need()) sent(), window.open('https://wa.me/?text=' + encodeURIComponent(txt()), '_blank'); };
+    rightEl.querySelector('#sTg').onclick = () => { if (!need()) return; sent(); const t = txt(); window.open('https://t.me/share/url?url=' + encodeURIComponent(TRK(picked[0])) + '&text=' + encodeURIComponent(t), '_blank'); };
   }
   function hubStart() {
-    subs.push(onSnapshot(query(collection(db, 'hub'), orderBy('at', 'desc'), limit(50)), s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); L.forEach(c => { if (!c.icon) c.icon = '🔗'; if (c.pin && c.ex && c.ex < todayKey()) setDoc(doc(db, 'hub/' + c.id), { pin: false }, { merge: true }).catch(() => { }); }); drawLeft(); drawRight(); }, () => { leftEl.innerHTML = '<h2>🔗 कनेक्टर</h2><div class="m">⏳ नियम लागू हो रहे हैं — 2 मिनट बाद खोलें</div>'; }));
+    subs.push(onSnapshot(collection(db, 'go'), s => { GO = {}; s.docs.forEach(d => GO[d.id] = d.data().c || 0); drawLeft(); }, () => { }));
+    subs.push(onSnapshot(query(collection(db, 'hub'), orderBy('at', 'desc'), limit(50)), s => { L = s.docs.map(d => ({ id: d.id, ...d.data() })); L.forEach(c => { if (!c.icon) c.icon = '🔗'; if (!c.go) { setDoc(doc(db, 'go/' + c.id), { url: c.url, c: 0 }).then(() => setDoc(doc(db, 'hub/' + c.id), { go: true }, { merge: true })).catch(() => { }); } if (c.pin && c.ex && c.ex < todayKey()) setDoc(doc(db, 'hub/' + c.id), { pin: false }, { merge: true }).catch(() => { }); }); drawLeft(); drawRight(); }, () => { leftEl.innerHTML = '<h2>🔗 कनेक्टर</h2><div class="m">⏳ नियम लागू हो रहे हैं — 2 मिनट बाद खोलें</div>'; }));
     getDocs(collection(db, 'users')).then(s => { U = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.active !== false && u.role !== 'admin' && d0(u)).sort((a, b) => String(a.name).localeCompare(b.name)); drawRight(); }).catch(() => { });
     drawLeft(); drawRight();
   }

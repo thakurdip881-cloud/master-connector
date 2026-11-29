@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>DIP — खुल रहा है…</title>
+<style>body{font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#fff8ef;color:#333;text-align:center}a{color:#0e8a6a}</style></head>
+<body><div id="m">⏳ खुल रहा है…</div>
+<script>
+/* 🔗 #136 गिनती वाला लिंक: r.html?i=<id> → क्लिक +1 (Firestore go/<id>) → असली लिंक पर भेजता है। कोई निजी जानकारी नहीं ली जाती। */
+(async () => {
+  const id = (new URLSearchParams(location.search).get('i') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  const B = 'https://firestore.googleapis.com/v1/projects/master-connector-f2a0d/databases/(default)/documents', K = 'AIzaSyApw_GttyXeEmHFvKlJjoQFI11KuL4ahxI';
+  const m = document.getElementById('m');
+  if (!id) { m.textContent = 'लिंक अधूरा है'; return; }
+  try {
+    const r = await fetch(B + '/go/' + id + '?key=' + K); if (!r.ok) throw 0;
+    const j = await r.json(), url = j.fields && j.fields.url && j.fields.url.stringValue;
+    if (!url || !/^https:\/\//.test(url)) throw 0;
+    try { if (!sessionStorage.getItem('go_' + id)) { sessionStorage.setItem('go_' + id, '1');
+      await fetch(B.replace('/documents', '/documents:commit') + '?key=' + K, { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ writes: [{ transform: { document: 'projects/master-connector-f2a0d/databases/(default)/documents/go/' + id, fieldTransforms: [{ fieldPath: 'c', increment: { integerValue: '1' } }] } }] }) }); } } catch (e) { }
+    location.replace(url);
+  } catch (e) { m.innerHTML = 'यह लिंक अब चालू नहीं है।'; }
+})();
+</script></body></html>
