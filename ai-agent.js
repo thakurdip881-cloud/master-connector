@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-4';
+  const V = 'ai-5';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -187,12 +187,30 @@
           ((m.a || []).filter(a => a.st === 'wait').length > 1 ? '<button class="bt ok" data-all="' + i + '">✅ सब Allow</button>' : '')).join('');
       bd.scrollTop = 1e9;
     } else if (view === 'cust') {
-      bd.innerHTML = '<div class="w" style="color:#9ab">कुल ' + CUST.length + ' ग्राहक · <button class="bt no" data-rf="c">🔄</button></div><input id="dpF" placeholder="🔍 नाम / नंबर / वर्कर खोजें">' + '<div id="dpL"></div>';
-      const f = () => { const q = ($('#dpF').value || '').toLowerCase(); const L = CUST.filter(x => !q || [x.name, x.phone, x.worker, x.tg, x.stage].join(' ').toLowerCase().includes(q));
-        $('#dpL').innerHTML = L.slice(0, 100).map(x => '<div class="rw"><b>' + esc(x.name || '—') + '</b>' + (x.stage ? ' · ' + esc(x.stage) : '') + '<div class="w" style="font-size:12px;color:#9ab">' +
-          [x.phone && '📱 ' + x.phone, x.tg && '✈️ ' + x.tg, x.worker && '👷 ' + x.worker, x.next && '⏰ ' + x.next, x.src && '📂 ' + x.src].filter(Boolean).map(esc).join(' · ') + '</div>' +
-          '<button class="bt no" data-askc="' + esc(x.id) + '">🤖 इस ग्राहक का काम</button></div>').join('') || '<div class="rw">कोई नहीं</div>'; };
+      const TG = J('dipai_tags', {}), T7 = Date.now() - 7 * 864e5, due = CUST.filter(x => x.next && x.next <= today() && !/पूरा/.test(x.stage || '')).length,
+        stale = CUST.filter(x => x.last && x.last < T7 && !/पूरा/.test(x.stage || '')).length, done = CUST.filter(x => /पूरा|फ़ॉर्म भरा/.test(x.stage || '')).length;
+      const dupK = {}; CUST.forEach(x => { const p = phoneOf(x); if (p.length >= 10) (dupK[p] = dupK[p] || []).push(x.id); }); const DUP = new Set(Object.values(dupK).filter(a => a.length > 1).flat());
+      bd.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
+        [['👥 कुल', CUST.length], ['⏰ आज बाकी', due], ['🔴 7 दिन से चुप', stale], ['✅ पूरे', CUST.length ? Math.round(done * 100 / CUST.length) + '%' : '0%']].map(k => '<div style="background:#20242b;border-radius:8px;padding:8px"><div style="font-size:12px;color:#9ab">' + k[0] + '</div><b style="font-size:18px">' + k[1] + '</b></div>').join('') + '</div>' +
+        '<div><button class="bt no" data-rf="c">🔄</button><button class="bt no" data-csv="1">📥 Excel</button><button class="bt no" data-fl="">सब</button><button class="bt no" data-fl="hot">🔥 गर्म</button><button class="bt no" data-fl="imp">⭐ ज़रूरी</button><button class="bt no" data-fl="dup">👯 डुप्लीकेट ' + DUP.size + '</button><button class="bt no" data-fl="wk">👷 वर्कर-वार</button></div>' +
+        '<input id="dpF" placeholder="🔍 नाम / नंबर / वर्कर खोजें"><div id="dpL"></div>';
+      const tagH = x => { const t = TG[x.id] || ''; return ['hot|🔥 गर्म', 'cold|🧊 ठंडा', 'imp|⭐ ज़रूरी'].map(z => { const [k, l] = z.split('|'); return '<button class="bt ' + (t === k ? 'ok' : 'no') + '" style="padding:3px 8px;font-size:12px" data-tg="' + esc(x.id) + '|' + k + '">' + l + '</button>'; }).join(''); };
+      const row = x => '<div class="rw"><b data-cd="' + esc(x.id) + '" style="text-decoration:underline">' + esc(x.name || '—') + '</b>' + (x.stage ? ' · ' + esc(x.stage) : '') + (DUP.has(x.id) ? ' · 👯' : '') + (x.last && x.last < T7 ? ' · 🔴' : '') + '<div class="w" style="font-size:12px;color:#9ab">' +
+        [x.phone && '📱 ' + x.phone, x.tg && '✈️ ' + x.tg, x.worker && '👷 ' + x.worker, x.next && '⏰ ' + x.next, x.src && '📂 ' + x.src].filter(Boolean).map(esc).join(' · ') + '</div><div>' + tagH(x) + '</div>' +
+        '<button class="bt no" data-askc="' + esc(x.id) + '">🤖 इस ग्राहक का काम</button></div>';
+      const f = () => { const q = ($('#dpF').value || '').toLowerCase(), fl = root.__fl || '';
+        let L = CUST.filter(x => !q || [x.name, x.phone, x.worker, x.tg, x.stage].join(' ').toLowerCase().includes(q));
+        if (fl === 'hot' || fl === 'imp') L = L.filter(x => TG[x.id] === fl); if (fl === 'dup') L = L.filter(x => DUP.has(x.id)).sort((a, b) => phoneOf(a).localeCompare(phoneOf(b)));
+        if (fl === 'wk') { const g = {}; L.forEach(x => (g[x.worker || 'बिना वर्कर'] = g[x.worker || 'बिना वर्कर'] || []).push(x));
+          $('#dpL').innerHTML = Object.keys(g).sort().map(w => { const a = g[w]; return '<div class="rw" style="background:#1d2027"><b>👷 ' + esc(w) + '</b> · ' + a.length + ' ग्राहक · ⏰ ' + a.filter(x => x.next && x.next <= today() && !/पूरा/.test(x.stage || '')).length + ' आज · ✅ ' + a.filter(x => /पूरा/.test(x.stage || '')).length + ' पूरे</div>'; }).join('') || '<div class="rw">कोई नहीं</div>'; return; }
+        $('#dpL').innerHTML = L.slice(0, 100).map(row).join('') || '<div class="rw">कोई नहीं</div>'; };
       $('#dpF').oninput = f; f();
+    } else if (view === 'cdet') {
+      const x = custOf(root.__cd) || {}, Lg = J('dipai_log', []).filter(l => l.cust && l.cust === x.name).slice(0, 30);
+      bd.innerHTML = '<button class="bt no" data-v="cust">← ग्राहक</button><div class="rw"><b style="font-size:17px">' + esc(x.name || '—') + '</b><div style="font-size:13px;line-height:1.8;margin-top:4px">' +
+        [x.phone && '📱 ' + x.phone, x.tg && '✈️ ' + x.tg, x.worker && '👷 ' + x.worker, x.stage && '🏷️ ' + x.stage, x.next && '⏰ अगली बात: ' + x.next, x.last && '🕒 आखिरी: ' + new Date(x.last).toLocaleDateString('hi-IN'), x.note && '📝 ' + x.note, x.link && '🔗 ' + x.link, x.src && '📂 ' + x.src].filter(Boolean).map(esc).join('<br>') + '</div>' +
+        '<button class="bt no" data-askc="' + esc(x.id) + '">🤖 इस ग्राहक का काम</button></div><div class="w" style="color:#9ab;margin-top:8px">इस ग्राहक पर हुए काम</div>' +
+        (Lg.map(l => '<div class="rw">' + (l.ok ? '✅' : '⚠️') + ' ' + esc(TYPES[l.type] || l.type) + '<div class="w" style="font-size:12px;color:#9ab">' + when(l.at) + ' · ' + esc(l.text || '') + ' → ' + esc(l.res || '') + '</div></div>').join('') || '<div class="rw">अभी कोई काम दर्ज नहीं</div>');
     } else if (view === 'check') {
       bd.innerHTML = '<button class="bt ok" data-rf="k">🔍 अभी पूरा सिस्टम जाँचें</button><button class="bt no" data-fix="1">🤖 AI से ठीक करने के काम</button>' +
         (CHK_AT ? '<div class="t" style="margin:6px 0">आखिरी जाँच: ' + when(CHK_AT) + ' · अपने-आप हर 30 मिनट (ऐप खुला हो तो)</div>' : '') +
@@ -207,8 +225,9 @@
       const L = J('dipai_log', []);
       const T0 = new Date(); T0.setHours(0, 0, 0, 0); const LT = L.filter(x => x.at >= T0.getTime()), ka = LT.filter(x => x.ok && !x.no && !x.sz).length, kn = LT.filter(x => x.no).length, kc = new Set(LT.map(x => x.cust).filter(Boolean)).size;
       bd.innerHTML = '<div class="rw" style="background:#1d2a22;border-radius:10px"><b>📊 आज का मेरा काम</b><div style="font-size:13px;margin-top:4px">✅ ' + ka + ' Allow · ❌ ' + kn + ' मना · 👤 ' + kc + ' ग्राहक · ☑️ ' + TASKS().filter(t => t.done && t.done >= T0.getTime()).length + ' काम पूरे</div></div>' +
-        '<div class="w" style="color:#9ab">किस पेज पर, किस ग्राहक का, क्या काम हुआ (आखिरी 200)</div>' + (L.map(x => '<div class="rw">' + (x.ok ? '✅' : '⚠️') + ' <b>' + esc(TYPES[x.type] || x.type) + '</b>' + (x.cust ? ' · 👤 ' + esc(x.cust) : '') +
-        '<div class="w" style="font-size:12px;color:#9ab">' + when(x.at) + ' · ' + esc(x.app) + ' · 📍 ' + esc(x.page) + (x.text ? ' · ' + esc(x.text) : '') + ' → ' + esc(x.res || '') + '</div></div>').join('') || '<div class="rw">अभी कोई काम नहीं हुआ</div>');
+        '<input id="dpH" placeholder="🔍 हिस्ट्री में खोजें (नाम / काम / तारीख)" value="' + esc(root.__hq || '') + '">' + (L.filter(x => { const q = (root.__hq || '').toLowerCase(); return !q || [x.cust, x.text, x.res, TYPES[x.type], x.page, when(x.at)].join(' ').toLowerCase().includes(q); }).map(x => '<div class="rw">' + (x.ok ? '✅' : '⚠️') + ' <b>' + esc(TYPES[x.type] || x.type) + '</b>' + (x.cust ? ' · 👤 ' + esc(x.cust) : '') +
+        '<div class="w" style="font-size:12px;color:#9ab">' + when(x.at) + ' · ' + esc(x.app) + ' · 📍 ' + esc(x.page) + (x.text ? ' · ' + esc(x.text) : '') + ' → ' + esc(x.res || '') + '</div></div>').join('') || '<div class="rw">' + (root.__hq ? 'कुछ नहीं मिला' : 'अभी कोई काम नहीं हुआ') + '</div>');
+      const h = $('#dpH'); if (h) h.oninput = () => { root.__hq = h.value; draw(); const n = $('#dpH'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } };
     } else if (view === 'set') {
       bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +
         (H.key && H.key() ? '' : '<input id="dpK" placeholder="AIza..." autocomplete="off"><button class="bt ok" data-sk="1">✅ जाँचकर सेव</button><a class="bt no" style="display:inline-block;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 फ़्री key लें</a>') + '</div>' +
@@ -241,6 +260,12 @@
       if (d.tp) { const [i, id] = d.tp.split('|'); const a = chat[+i].a.find(x => x.id === id); if (!a) return; const c = custOf(a.cid); a.ti = ((a.ti || 0) + 1) % TPL.length; a.text = TPL[a.ti](c.name || ''); saveChat(); draw(); return; }
       if (d.all) { for (const a of chat[+d.all].a.filter(x => x.st === 'wait')) await allow(+d.all, a.id); return; }
       if (d.rf === 'c') { await customers(true); draw(); return; }
+      if (d.fl !== undefined) { root.__fl = d.fl; draw(); return; }
+      if (d.tg) { const [id, k] = d.tg.split('|'); const T = J('dipai_tags', {}); T[id] = T[id] === k ? '' : k; ls('dipai_tags', JSON.stringify(T)); draw(); return; }
+      if (d.csv) { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', T = J('dipai_tags', {});
+        const csv = '\ufeff' + ['नाम,फ़ोन,Telegram,वर्कर,स्थिति,अगली बात,आखिरी बात,टैग,नोट,स्रोत'].concat(CUST.map(x => [x.name, x.phone, x.tg, x.worker, x.stage, x.next, x.last ? new Date(x.last).toLocaleDateString('hi-IN') : '', T[x.id] || '', x.note, x.src].map(q).join(','))).join('\n');
+        if (H.saveFile) { H.saveFile('grahak-' + today() + '.csv', csv); } else { const u = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); const l = document.createElement('a'); l.href = u; l.download = 'grahak-' + today() + '.csv'; document.body.appendChild(l); l.click(); l.remove(); }
+        log({ type: 'note', text: 'ग्राहक लिस्ट Excel (' + CUST.length + ')', res: 'फ़ाइल बनी', ok: true }); return; }
       if (d.rf === 'k') { b.disabled = true; await runChecks(true); draw(); return; }
       if (d.fix) { view = 'chat'; await runChecks(); return ask('सिस्टम जाँच में जो दिक्कतें हैं उन्हें ठीक करने के काम बताओ।'); }
       if (d.askc) { const c = custOf(d.askc); view = 'chat'; return ask('ग्राहक "' + (c.name || '') + '" (cid ' + c.id + ') — इसकी स्थिति देखो और अगला काम बताओ।'); }
@@ -253,6 +278,7 @@
         try { await gem({ contents: [{ parts: [{ text: 'सिर्फ़ OK लिखो' }] }], generationConfig: { maxOutputTokens: 5 } }); alert('✅ key सेव हुई, AI चालू'); } catch (er) { ls('dipai_key', null); alert('❌ ' + er.message); } CHK_AT = 0; draw(); }
     });
     wake(); plan(false).then(x => { if (x) { view = 'chat'; draw(); } });
+    root.addEventListener('click', e => { const t = e.target.closest('[data-cd]'); if (t) { root.__cd = t.dataset.cd; view = 'cdet'; draw(); } });
     root.querySelector('.ft textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); root.querySelector('[data-snd]').click(); } });
     draw();
   }
