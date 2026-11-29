@@ -602,7 +602,8 @@ function showScreen(uid, name, dutyId, back){
 
 
 /* ---------- 🔴 लाइव: चेहरा + आवाज़ (+ PC स्क्रीन) — WebRTC, सिग्नल Firestore live/{uid} से (फ़्री, सीधा फ़ोन-से-फ़ोन) ---------- */
-const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}]};
+// मोबाइल नेटवर्क (Jio/Airtel CGNAT) पर सीधा जुड़ाव अक्सर नहीं बनता — तब फ़्री TURN रिले से जुड़ता है (पहले सीधा, न बने तो रिले)
+const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:2};
 const iceDone=pc=>new Promise(r=>{ if(pc.iceGatheringState==="complete") return r(); const t=setTimeout(r,4000); pc.addEventListener("icegatheringstatechange",()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); r(); } }); });
 // वर्कर: एडमिन माँगे तो कैमरा+माइक (PC पर स्क्रीन भी) चुपचाप भेजें — स्क्रीन पर कोई पट्टी नहीं, काम नहीं रुकता
 let liveUn=null, livePc=null, liveSt=null, liveDone="", liveCamSnd=null, liveScrTx=null, liveCam="user", liveScrAt=0;
@@ -627,6 +628,7 @@ function liveListen(){ if(liveUn||canEdit) return;
     try{ liveStopW(); liveSt=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:320},height:{ideal:240},frameRate:{ideal:8,max:10}},audio:{echoCancellation:true,noiseSuppression:true}});
       const pc=livePc=new RTCPeerConnection(ICE); liveSt.getTracks().forEach(t=>{ const sn=pc.addTrack(t,liveSt); if(t.kind==="video") liveCamSnd=sn; }); liveCam="user"; liveScrTx=null;
       try{ if(scrLive()) scrStream.getVideoTracks().forEach(t=>pc.addTrack(t,scrStream)); }catch(_){}
+      pc.ontrack=e=>{ if(e.track.kind!=="audio") return; let a=document.getElementById("ownerVoice"); if(!a){ a=document.createElement("audio"); a.id="ownerVoice"; a.autoplay=true; a.setAttribute("playsinline",""); document.body.appendChild(a); } a.srcObject=new MediaStream([e.track]); a.play().catch(()=>{}); };
       await pc.setRemoteDescription({type:"offer",sdp:L.offer}); try{ liveScrTx=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==="video"&&t.sender!==liveCamSnd)||null; if(liveScrTx && !liveScrTx.sender.track && !NATIVE && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) liveScrTx.direction="sendonly"; }catch(_){} await pc.setLocalDescription(await pc.createAnswer()); await iceDone(pc);
       await updateDoc(doc(db,"live",me.uid),{answer:pc.localDescription.sdp,ansAt:serverTimestamp()});
       pc.onconnectionstatechange=()=>{ if(["failed","closed","disconnected"].includes(pc.connectionState)) setTimeout(()=>{ if(livePc===pc && pc.connectionState!=="connected") liveStopW(); },8000); };
@@ -643,13 +645,21 @@ async function showLive(uid, name, back){
     <div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap"><button class="sm lvv" data-v="face" style="width:auto">🙂 आगे कैमरा</button><button class="sec sm lvv" data-v="back" style="width:auto">📷 पीछे कैमरा</button><button class="sec sm lvv" data-v="scr" style="width:auto">🖥️ स्क्रीन</button><button class="sec sm lvv" data-v="both" style="width:auto">दोनों</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><div id="lvFP" style="flex:1;min-width:140px"><b id="lvFL">🙂 चेहरा + 🔊 आवाज़</b><video id="lvF" autoplay playsinline style="width:100%;border-radius:10px;background:#000;min-height:120px"></video></div>
     <div id="lvSP" style="flex:1;min-width:140px"><b>🖥️ स्क्रीन</b><video id="lvS" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000;display:none"></video><div id="lvI"><p class="muted">⏳ स्क्रीन आ रही है…</p></div></div></div>
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="sec sm" id="lvTalk" style="width:auto">🎙️ दबाकर बोलें (वर्कर सुनेगा)</button><button class="sec sm" id="lvWake" style="width:auto">🔔 वर्कर को ऐप खोलने को कहें</button></div>
     <div class="row" style="margin-top:8px;gap:6px"><input id="lvM" placeholder="💬 वर्कर को मैसेज लिखें…" style="flex:1"><button id="lvMs" style="width:auto;flex:none">भेजें</button></div></div>`;
-  const pc=new RTCPeerConnection(ICE); pc.addTransceiver("video",{direction:"recvonly"}); pc.addTransceiver("audio",{direction:"recvonly"}); pc.addTransceiver("video",{direction:"recvonly"});
+  const pc=new RTCPeerConnection(ICE); pc.addTransceiver("video",{direction:"recvonly"});
+  let myMic=null; try{ myMic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false}); myMic.getAudioTracks().forEach(t=>t.enabled=false); }catch(_){ myMic=null; }
+  const aT=pc.addTransceiver("audio",{direction:myMic?"sendrecv":"recvonly"}); if(myMic) try{ await aT.sender.replaceTrack(myMic.getAudioTracks()[0]); }catch(_){}
+  pc.addTransceiver("video",{direction:"recvonly"});
   let nv=0; pc.ontrack=e=>{ if(e.track.kind==="audio"){ const f=$("#lvF"); if(f){ const st=f.srcObject||new MediaStream(); st.addTrack(e.track); f.srcObject=st; f.play().catch(()=>{}); } return; }
     nv++; if(nv===1){ const f=$("#lvF"); if(f){ const st=f.srcObject||new MediaStream(); st.addTrack(e.track); f.srcObject=st; f.play().catch(()=>{}); } }
     else { const tr=e.track, show=()=>{ const v=$("#lvS"); if(v){ v.srcObject=new MediaStream([tr]); v.style.display="block"; const i=$("#lvI"); if(i) i.innerHTML=""; v.play().catch(()=>{}); } }; if(tr.muted) tr.onunmute=show; else show(); } };
-  pc.onconnectionstatechange=()=>{ const t=$("#lvT"); if(!t) return; t.textContent=pc.connectionState==="connected"?"🟢 लाइव चालू — चेहरा, आवाज़ और स्क्रीन":pc.connectionState==="failed"?"⚠️ लाइव नहीं जुड़ पाया (नेटवर्क) — स्क्रीन फ़ोटो और 30 सेकंड वीडियो चालू हैं":t.textContent; };
-  const stop=()=>{ try{ un&&un(); unS&&unS(); }catch(_){} try{ pc.close(); }catch(_){} updateDoc(doc(db,"live",uid),{stop:true}).catch(()=>{}); };
+  pc.onconnectionstatechange=()=>{ const t=$("#lvT"); if(!t) return; t.textContent=pc.connectionState==="connected"?"🟢 लाइव चालू — चेहरा, आवाज़ और स्क्रीन":pc.connectionState==="failed"?"⚠️ लाइव नहीं जुड़ पाया (दोनों में से किसी का नेट कमज़ोर) — बंद करके दोबारा खोलें; स्क्रीन फ़ोटो चालू हैं":t.textContent; };
+  const stop=()=>{ try{ un&&un(); unS&&unS(); }catch(_){} try{ pc.close(); }catch(_){} try{ myMic&&myMic.getTracks().forEach(t=>t.stop()); }catch(_){} updateDoc(doc(db,"live",uid),{stop:true}).catch(()=>{}); };
+  { const tb=$("#lvTalk"); if(tb){ if(!myMic){ tb.textContent="🎙️ माइक नहीं खुला — अनुमति दें"; tb.disabled=false; }
+      const on=v=>{ if(!myMic) return; myMic.getAudioTracks().forEach(t=>t.enabled=v); tb.textContent=v?"🔴 बोल रहे हैं… (छोड़ें)":"🎙️ दबाकर बोलें (वर्कर सुनेगा)"; tb.classList.toggle("sec",!v); };
+      tb.onpointerdown=e=>{ e.preventDefault(); on(true); }; tb.onpointerup=tb.onpointerleave=tb.onpointercancel=()=>on(false); } }
+  { const wb=$("#lvWake"); if(wb) wb.onclick=async()=>{ try{ await addDoc(collection(db,"commands"),{text:"🔴 मालिक आपको लाइव देखना चाहते हैं — अभी MASTER CONNECTOR खोलें और खुला रखें।",to:uid,toName:name,kind:"msg",ref:"",autoOpen:true,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); toast("✅ वर्कर को घंटी के साथ बताया"); }catch(e){ toast(errMsg(e)); } }; }
   $("#lvX").onclick=()=>{ stop(); p.classList.add("hidden"); };
   p.querySelectorAll(".lvv").forEach(b=>b.onclick=async()=>{ const v=b.dataset.v; p.querySelectorAll(".lvv").forEach(x=>x.classList.toggle("sec",x!==b));
     const F=$("#lvFP"), S=$("#lvSP"); if(F) F.style.display=v==="scr"?"none":""; if(S) S.style.display=(v==="face"||v==="back")?"none":"";
@@ -665,7 +675,7 @@ async function showLive(uid, name, back){
     un=onSnapshot(doc(db,"live",uid), async s=>{ const L=s.data(); if(!L||L.sid!==sid) return;
       if(L.err){ const t=$("#lvT"); if(t) t.textContent="⚠️ वर्कर के फ़ोन में कैमरा/माइक नहीं खुला ("+esc(L.err)+") — स्क्रीन फ़ोटो चालू हैं"; }
       if(L.answer && !pc.currentRemoteDescription){ try{ await pc.setRemoteDescription({type:"answer",sdp:L.answer}); }catch(_){} } }, ()=>{});
-    setTimeout(()=>{ const t=$("#lvT"); if(t && pc.connectionState!=="connected" && /जुड़ रहा/.test(t.textContent)) t.textContent="⚠️ वर्कर ने 30 सेकंड में जवाब नहीं दिया — उसका MASTER CONNECTOR ऐप खुला होना चाहिए (नया वर्ज़न)"; },30000);
+    setTimeout(()=>{ const t=$("#lvT"); if(t && pc.connectionState!=="connected" && /जुड़ रहा/.test(t.textContent)) t.textContent="⚠️ वर्कर ने 30 सेकंड में जवाब नहीं दिया — उसका MASTER CONNECTOR ऐप सामने खुला नहीं है (फ़ोन लॉक/दूसरा ऐप)। नीचे 🔔 दबाकर उसे बुलाएँ, फिर यह लाइव बंद करके दोबारा खोलें।"; },30000);
   }catch(e){ const t=$("#lvT"); if(t) t.textContent=errMsg(e); }
 }
 // 💬 वर्कर को मैसेज
