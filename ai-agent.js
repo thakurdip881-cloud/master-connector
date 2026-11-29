@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-5';
+  const V = 'ai-6';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -13,7 +13,7 @@
   const when = t => new Date(t).toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
   const TYPES = {
     wa: '💬 WhatsApp मैसेज', tg: '✈️ Telegram खोलें', status: '🏷️ स्थिति बदलें', followup: '⏰ follow-up तारीख',
-    assign: '👷 वर्कर को देना', msgWorker: '📢 वर्कर को मैसेज', go: '📍 पेज खोलें', check: '🔍 सिस्टम जाँच', note: '📝 नोट',
+    assign: '👷 वर्कर को देना', msgWorker: '📢 वर्कर को मैसेज', msgAll: '📣 सब वर्कर को सूचना', go: '📍 पेज खोलें', check: '🔍 सिस्टम जाँच', note: '📝 नोट',
     task: '📋 नया काम जोड़ें', taskDone: '☑️ काम पूरा'
   };
 
@@ -118,6 +118,30 @@
     ls('dipai_plan', today()); saveChat(); return true;
   }
 
+  /* ---------- 🕘 दिन के 4 समय-सार (ऐप खुला/खुलने पर, हर स्लॉट दिन में एक बार; बिना AI कॉल) ---------- */
+  const SLOTS = [[14, 'दोपहर का हिसाब'], [18, 'शाम — बाकी काम'], [21, 'रात — दिन की रिपोर्ट + कल की तैयारी']];
+  function slotSum(h) {
+    const L = CUST, d = today(), tm = new Date(Date.now() + 864e5).toISOString().slice(0, 10), T0 = new Date(); T0.setHours(0, 0, 0, 0);
+    const LG = J('dipai_log', []).filter(x => x.at >= T0.getTime()), due = L.filter(x => x.next && x.next <= d && !/पूरा/.test(x.stage || '')), tmw = L.filter(x => x.next === tm && !/पूरा/.test(x.stage || ''));
+    const pend = TASKS().filter(t => !t.done), od = pend.filter(t => t.due && t.due < d);
+    let t = '📊 आज अब तक: ✅ ' + LG.filter(x => x.ok && !x.no && !x.sz).length + ' काम हुए · ⏰ ' + due.length + ' ग्राहक बाकी · 📋 ' + pend.length + ' आपके काम बाकी' + (od.length ? ' (' + od.length + ' की तारीख निकली)' : '');
+    const acts = [];
+    if (h >= 18 && due.length) t += '\n⏳ बाकी ग्राहक: ' + due.slice(0, 6).map(x => x.name).join(', ');
+    if (h >= 21) { t += '\n🔔 कल की follow-up: ' + (tmw.length ? tmw.length + ' — ' + tmw.slice(0, 6).map(x => x.name).join(', ') : 'कोई नहीं');
+      tmw.slice(0, 8).forEach(c => { if (c.wid && H.run && H.run.msgWorker) acts.push({ type: 'msgWorker', wid: c.wid, cid: c.id, text: '🔔 कल ' + c.name + ' से बात करनी है — आज ही तैयारी कर लें।', why: 'कल से पहले वर्कर को याद' }); }); }
+    const wd = new Date(); if (h === 14 && wd.getDay() === 1) { const wk = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10); t += '\n🗓️ इस हफ़्ते की follow-up: ' + L.filter(x => x.next && x.next >= d && x.next <= wk).length; }
+    if (h === 14 && wd.getDate() === 1) t += '\n📆 नया महीना — पिछले महीने का पूरा हिसाब 📊 रिपोर्ट में देखें।';
+    return { t, acts };
+  }
+  async function slots() {
+    const h = new Date().getHours(), d = today(); let any = false;
+    for (const [sh, nm] of SLOTS) { const k = 'dipai_slot_' + d + '_' + sh; if (h < sh || ls(k)) continue; ls(k, '1');
+      if (Date.now() - CUST_AT > 300000) await customers(true); const r = slotSum(sh);
+      r.acts.forEach((a, i) => { a.id = 's' + Date.now() + '_' + i; a.st = 'wait'; });
+      chat.push({ r: 'a', t: '🕘 ' + nm + '\n' + r.t, a: r.acts, at: Date.now() }); any = true; }
+    if (any) saveChat(); return any;
+  }
+
   /* ---------- Allow → काम ---------- */
   const openU = u => { if (H.openUrl) return H.openUrl(u); window.open(u, '_blank'); };
   const clip = t => { try { if (H.setClip) return H.setClip(t); navigator.clipboard.writeText(t); } catch (e) { } };
@@ -177,7 +201,7 @@
     const bd = $('.bd'); $('.ft').style.display = view === 'chat' ? 'flex' : 'none';
     if (view === 'chat') {
       bd.innerHTML = (chat.length ? '' : '<div class="m a">नमस्ते! मैं आपका AI सहायक हूँ। जो काम कहेंगे वही करूँगा — हर काम से पहले आपसे ✅ Allow माँगूँगा।</div><div class="ch">' + SUG.map(s => '<button data-q="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>') +
-        chat.map((m, i) => '<div class="m ' + m.r + '">' + esc(m.t) + '<div class="t">' + when(m.at) + '</div></div>' +
+        chat.map((m, i) => '<div class="m ' + m.r + '">' + esc(m.t) + '<div class="t">' + when(m.at) + (m.r === 'a' ? ' <button class="bt no" style="padding:1px 8px;margin:0 0 0 6px;font-size:12px" data-sp="' + i + '">🔊 सुनें</button>' : '') + '</div></div>' +
           (m.a || []).map(a => { const c = custOf(a.cid);
             return '<div class="ac"><b>' + TYPES[a.type] + '</b>' + (c.name ? ' · 👤 ' + esc(c.name) : '') + (a.page ? ' · 📍 ' + esc(a.page) : '') +
               (a.text ? '<div style="margin-top:4px;white-space:pre-wrap">' + esc(a.text) + '</div>' : '') + (a.stage ? '<div>स्थिति: ' + esc(a.stage) + '</div>' : '') + (a.date ? '<div>तारीख: ' + esc(a.date) + '</div>' : '') +
@@ -218,9 +242,10 @@
     } else if (view === 'task') {
       const L = TASKS(), vv = vers();
       bd.innerHTML = '<div class="rw"><b>👑 मालिक:</b> ' + esc(H.owner || '—') + '<br><b>🤖 AI:</b> ' + V + ' · <b>ऐप:</b> ' + esc(H.app) + '<div class="w" style="font-size:12px;color:#9ab">' + Object.keys(vv).map(k => esc(k) + ': ' + esc(vv[k])).join(' · ') + '</div></div>' +
-        '<input id="dpT" placeholder="➕ नया काम लिखें"><button class="bt ok" data-at="1">➕ जोड़ें</button>' +
-        (L.map(t => '<div class="rw">' + (t.done ? '☑️ <s>' : '⬜ <b>') + esc(t.t) + (t.done ? '</s>' : '</b>') + '<div class="w" style="font-size:12px;color:#9ab">' + when(t.at) + (t.done ? ' · पूरा ' + when(t.done) : '') + '</div>' +
-          (t.done ? '' : '<button class="bt ok" data-td="' + t.id + '">☑️ पूरा</button><button class="bt no" data-ta="' + t.id + '">🤖 AI से करवाएँ</button>') + '<button class="bt no" data-tx="' + t.id + '">🗑️</button></div>').join('') || '<div class="rw">अभी कोई काम नहीं दिया</div>');
+        '<input id="dpT" placeholder="➕ नया काम लिखें"><div style="display:flex;gap:6px"><input id="dpTd" type="date" style="flex:1"><select id="dpTr" style="flex:1;margin-top:6px;border-radius:8px;background:#111;color:#eee;border:1px solid #444"><option value="">एक बार</option><option value="d">रोज़</option><option value="w">हर हफ़्ते</option></select></div><button class="bt ok" data-at="1">➕ जोड़ें</button>' +
+        (L.slice().sort((a, b) => (!!a.done - !!b.done) || String(a.due || '9').localeCompare(String(b.due || '9'))).map(t => { const od = !t.done && t.due && t.due < today();
+          return '<div class="rw"' + (od ? ' style="border-left:3px solid #d33"' : '') + '>' + (t.done ? '☑️ <s>' : '⬜ <b>') + esc(t.t) + (t.done ? '</s>' : '</b>') + '<div class="w" style="font-size:12px;color:' + (od ? '#f88' : '#9ab') + '">' + when(t.at) + (t.due ? ' · 📅 ' + t.due + (od ? ' (तारीख निकल गई)' : '') : '') + (t.rep ? ' · 🔁 ' + (t.rep === 'd' ? 'रोज़' : 'हर हफ़्ते') : '') + (t.done ? ' · पूरा ' + when(t.done) : '') + '</div>' +
+          (t.done ? '' : '<button class="bt ok" data-td="' + t.id + '">☑️ पूरा</button><button class="bt no" data-ta="' + t.id + '">🤖 AI से करवाएँ</button>') + '<button class="bt no" data-tx="' + t.id + '">🗑️</button></div>'; }).join('') || '<div class="rw">अभी कोई काम नहीं दिया</div>');
     } else if (view === 'log') {
       const L = J('dipai_log', []);
       const T0 = new Date(); T0.setHours(0, 0, 0, 0); const LT = L.filter(x => x.at >= T0.getTime()), ka = LT.filter(x => x.ok && !x.no && !x.sz).length, kn = LT.filter(x => x.no).length, kc = new Set(LT.map(x => x.cust).filter(Boolean)).size;
@@ -235,7 +260,7 @@
     }
   }
   function open() {
-    if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => { if (x) { view = 'chat'; draw(); } }); return; }
+    if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } })); return; }
     root = document.createElement('div'); root.id = 'dipai';
     root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div>' +
       '<div class="tb"><button data-v="chat">💬 बात</button><button data-pl="1">📅 आज</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
@@ -245,6 +270,8 @@
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.cl) { root.style.display = 'none'; return; }
       if (d.v) { view = d.v; if (view === 'cust') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
+      if (d.sp !== undefined) { const m = chat[+d.sp]; if (!m) return; const t = m.t + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड हैं।' : '');
+        try { if (H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { } return; }
       if (d.pl) { view = 'chat'; await plan(true); draw(); return; }
       if (d.q) return ask(d.q);
       if (d.snd) { const t = $('.ft textarea'); const v = t.value; t.value = ''; return ask(v); }
@@ -269,15 +296,15 @@
       if (d.rf === 'k') { b.disabled = true; await runChecks(true); draw(); return; }
       if (d.fix) { view = 'chat'; await runChecks(); return ask('सिस्टम जाँच में जो दिक्कतें हैं उन्हें ठीक करने के काम बताओ।'); }
       if (d.askc) { const c = custOf(d.askc); view = 'chat'; return ask('ग्राहक "' + (c.name || '') + '" (cid ' + c.id + ') — इसकी स्थिति देखो और अगला काम बताओ।'); }
-      if (d.at) { const v = ($('#dpT').value || '').trim(); if (!v) return; const L = TASKS(); L.unshift({ id: 'k' + Date.now(), t: v.slice(0, 200), at: Date.now(), done: 0 }); setTasks(L); draw(); return; }
-      if (d.td) { const L = TASKS(); const k = L.find(x => x.id === d.td); if (k) { k.done = Date.now(); setTasks(L); log({ type: 'taskDone', text: k.t, res: 'पूरा', ok: true }); } draw(); return; }
+      if (d.at) { const v = ($('#dpT').value || '').trim(); if (!v) { $('#dpT').placeholder = '⚠️ पहले काम लिखें'; return; } const L = TASKS(); L.unshift({ id: 'k' + Date.now(), t: v.slice(0, 200), at: Date.now(), done: 0, due: $('#dpTd').value || '', rep: $('#dpTr').value || '' }); setTasks(L); draw(); return; }
+      if (d.td) { const L = TASKS(); const k = L.find(x => x.id === d.td); if (k) { k.done = Date.now(); if (k.rep) { const nd = new Date((k.due || today()) + 'T09:00'); nd.setDate(nd.getDate() + (k.rep === 'd' ? 1 : 7)); L.unshift({ id: 'k' + Date.now(), t: k.t, at: Date.now(), done: 0, due: nd.toISOString().slice(0, 10), rep: k.rep }); } setTasks(L); log({ type: 'taskDone', text: k.t, res: 'पूरा', ok: true }); } draw(); return; }
       if (d.tx) { if (!confirm('यह काम लिस्ट से हटाएँ?')) return; setTasks(TASKS().filter(x => x.id !== d.tx)); draw(); return; }
       if (d.ta) { const k = TASKS().find(x => x.id === d.ta); view = 'chat'; return ask('यह काम करो: "' + (k ? k.t : '') + '" (काम id ' + d.ta + ') — जो-जो कदम चाहिए वो actions में दो।'); }
       if (d.clr) { chat.length = 0; saveChat(); view = 'chat'; draw(); return; }
       if (d.sk) { const k = ($('#dpK').value || '').trim(); if (k.length < 30) return alert('यह key सही नहीं लग रही'); ls('dipai_key', k);
         try { await gem({ contents: [{ parts: [{ text: 'सिर्फ़ OK लिखो' }] }], generationConfig: { maxOutputTokens: 5 } }); alert('✅ key सेव हुई, AI चालू'); } catch (er) { ls('dipai_key', null); alert('❌ ' + er.message); } CHK_AT = 0; draw(); }
     });
-    wake(); plan(false).then(x => { if (x) { view = 'chat'; draw(); } });
+    wake(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } }));
     root.addEventListener('click', e => { const t = e.target.closest('[data-cd]'); if (t) { root.__cd = t.dataset.cd; view = 'cdet'; draw(); } });
     root.querySelector('.ft textarea').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); root.querySelector('[data-snd]').click(); } });
     draw();
@@ -299,6 +326,7 @@
       setInterval(() => { if (!document.hidden) runChecks(); }, 1800000);
       setInterval(() => { if (!document.hidden && bad() && Date.now() - CHK_AT > 170000) runChecks(true); }, 180000);  // दिक्कत हो तो हर 3 मिनट दोबारा — ठीक होते ही लाल निशान अपने-आप हटे
       window.addEventListener('online', () => setTimeout(() => runChecks(true), 3000));
+      setInterval(() => { if (!document.hidden && SLOTS.some(([sh]) => new Date().getHours() >= sh && !ls('dipai_slot_' + today() + '_' + sh))) slots().then(y => { if (y) { const b = document.getElementById('dipai-b'); if (b) b.innerHTML = '🤖<i>🕘</i>'; try { H.onRemind && H.onRemind(); } catch (e) { } if (root && root.style.display !== 'none') draw(); } }); }, 300000);
       setInterval(() => { if (!document.hidden && J('dipai_snooze', []).some(z => z.due <= Date.now())) { if (wake()) { try { H.onRemind && H.onRemind(); } catch (e) { } const b = document.getElementById('dipai-b'); if (b) b.innerHTML = '🤖<i>⏰</i>'; if (root && root.style.display !== 'none') draw(); } } }, 60000);
     },
     open, ask, refresh: () => { CUST_AT = 0; CHK_AT = 0; }

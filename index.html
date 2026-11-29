@@ -182,6 +182,7 @@ function setupDipAI(){
     pages:TABS_ADMIN.map(([k,,t])=>[k,t]), stages:STAGES,
     versions:()=>VER,
     onBadge:n=>{ const b=$("#aiBtn"); if(b) b.style.boxShadow=n?"0 0 0 3px #d33":""; },
+    onRemind:()=>{ const b=$("#aiBtn"); if(b){ b.style.boxShadow="0 0 0 3px #e8c46a"; } try{ navigator.vibrate?.([200,100,200]); }catch(_){} toast("🤖 AI सहायक में नई याद/सार"); },
     async workers(){ return (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending"&&u.active!==false).map(u=>({id:u.id,name:u.name||u.mobile||"वर्कर"})); },
     async customers(){
       const [cs,fs,us]=await Promise.all([getDocs(collection(db,"tCustomers")),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(500))),getDocs(collection(db,"users"))]);
@@ -216,12 +217,13 @@ function setupDipAI(){
         await updateDoc(doc(db,"tCustomers",c.id),{ref:w.id}); return c.name+" → "+w.name; },
       async msgWorker(a){ const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला"); if(!a.text) throw new Error("मैसेज खाली");
         await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:w.id,toName:w.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return w.name+" को मैसेज गया"; },
+      async msgAll(a){ if(!a.text) throw new Error("मैसेज खाली"); await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return "सब वर्कर को सूचना गई"; },
       async go(a){ if(!TABS_ADMIN.some(x=>x[0]===a.page)) throw new Error("पेज नहीं मिला"); go(a.page); return "पेज खुला"; }
     }
   };
   const start=()=>{ window.DipAgent.init(host); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
-  const s=document.createElement("script"); s.src="ai-agent.js?v=5"; s.onload=start; document.head.appendChild(s);
+  const s=document.createElement("script"); s.src="ai-agent.js?v=6"; s.onload=start; document.head.appendChild(s);
 }
 function startAIBox(){
   const b=$("#aiBtn"); b.classList.remove("hidden"); clearInterval(window.__aiIv);
