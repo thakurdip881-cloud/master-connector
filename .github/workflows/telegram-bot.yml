@@ -77,8 +77,8 @@ jobs:
                       if(pc) L.push("💻 PC पर काम की अनुमति बाकी: "+pc);
             return L.join("\n"); };
           // (2)+(4) आने वाले संदेश
-            // ⚠️ बॉट दो और जगह से भी चलता है — टकराव न हो: यहाँ से संदेश पढ़ना (getUpdates) बंद; सिर्फ़ भेजना। पढ़ना तभी जब repo variable TG_POLL=1 हो और कहीं webhook न लगा हो
-            const wh=await tg("getWebhookInfo"); const canPoll=process.env.TG_POLL==="1" && !(wh.ok&&wh.result&&wh.result.url);
+            // बॉट (@EarnReferIndiaBot) सिर्फ़ MC के लिए (user 30-11) — संदेश यहीं पढ़े जाते हैं। बंद करना हो: repo variable TG_POLL=0। webhook लगा हो तो अपने-आप बंद
+            const wh=await tg("getWebhookInfo"); const canPoll=process.env.TG_POLL!=="0" && !(wh.ok&&wh.result&&wh.result.url);
             if(!canPoll) console.log("TG_POLL_OFF (दूसरी जगह से चलता है)");
             const up=canPoll?await tg("getUpdates",{offset:(meta.offset||0),timeout:0,allowed_updates:["message"]}):{ok:false,result:[]};
             let offset=meta.offset||0;
