@@ -176,21 +176,27 @@ jobs:
           JS
           # ⚡ तेज़ जवाब (user 30-11): एक run ~14 मिनट जागता है — Telegram पर नया मैसेज आते ही (1 मिनट के अंदर) बॉट चलता है;
           # Firebase की बचत: पूरा काम सिर्फ़ शुरू में, मैसेज आने पर, और हर 15 मिनट में। आख़िर में अगला run खुद शुरू (GitHub की देरी खत्म)।
+          # 📢 पैनल से नया आदेश (एक वर्कर या "सब") — हर चक्कर में Firebase में सिर्फ़ 2 चीज़ें देखता है, नया हो तो तुरंत Telegram पर सबको एक साथ
+          cat > "$RUNNER_TEMP/chk.js" <<'JS'
+          const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
+          (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{}; if(!m.lastCmd){ console.log("0"); return; }
+            const q=await db.collection("commands").where("createdAt",">",m.lastCmd).limit(1).get(); console.log(q.empty?"0":"1"); })().catch(()=>console.log("0"));
+          JS
           r=0; node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); end=$(( last + 840 ))
           if [ "$TG_POLL" != "0" ]; then
             while [ "$(date +%s)" -lt "$end" ]; do
-              j=$(curl -s -m 60 "https://api.telegram.org/bot$TG/getUpdates?timeout=45&limit=100" || true)
+              j=$(curl -s -m 45 "https://api.telegram.org/bot$TG/getUpdates?timeout=30&limit=100" || true)
               [ "$(printf '%s' "$j" | jq -r '.ok' 2>/dev/null)" = "true" ] || { echo "PEEK_OFF"; break; }
               mx=$(printf '%s' "$j" | jq -r '[.result[].update_id]|max // empty')
               if [ -n "$mx" ]; then
                 node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
                 curl -s -m 20 "https://api.telegram.org/bot$TG/getUpdates?offset=$((mx+1))&limit=1&timeout=0" >/dev/null || true
-              elif [ $(( $(date +%s) - last )) -ge 900 ]; then
+              elif [ "$(node "$RUNNER_TEMP/chk.js" 2>/dev/null)" = "1" ] || [ $(( $(date +%s) - last )) -ge 900 ]; then
                 node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
               fi
             done
           fi
-          rm -f "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/bot.js"; exit $r
+          rm -f "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/bot.js" "$RUNNER_TEMP/chk.js"; exit $r
       - name: अगला run शुरू करो
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
