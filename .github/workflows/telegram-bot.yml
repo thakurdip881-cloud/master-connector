@@ -14,10 +14,12 @@ on:
     - cron: '3,18,33,48 * * * *'
 permissions:
   contents: read
+  actions: write
 concurrency: { group: telegram-bot, cancel-in-progress: false }
 jobs:
   bot:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
@@ -172,5 +174,24 @@ jobs:
             console.log("TG_OK codes:",n.codes,"linked:",n.linked,"updates:",n.upd,"cmds:",n.cmds,"replies:",n.replies,"pw:",n.pw,"rep:",n.rep,"fup:",n.fup,"pay:",n.pay,"idle:",n.idle);
           })().catch(e=>{ console.log("ERR",e.code||e.name||""); process.exit(1); });
           JS
-          node "$RUNNER_TEMP/bot.js"; r=$?
+          # ⚡ तेज़ जवाब (user 30-11): एक run ~14 मिनट जागता है — Telegram पर नया मैसेज आते ही (1 मिनट के अंदर) बॉट चलता है;
+          # Firebase की बचत: पूरा काम सिर्फ़ शुरू में, मैसेज आने पर, और हर 15 मिनट में। आख़िर में अगला run खुद शुरू (GitHub की देरी खत्म)।
+          r=0; node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); end=$(( last + 840 ))
+          if [ "$TG_POLL" != "0" ]; then
+            while [ "$(date +%s)" -lt "$end" ]; do
+              j=$(curl -s -m 60 "https://api.telegram.org/bot$TG/getUpdates?timeout=45&limit=100" || true)
+              [ "$(printf '%s' "$j" | jq -r '.ok' 2>/dev/null)" = "true" ] || { echo "PEEK_OFF"; break; }
+              mx=$(printf '%s' "$j" | jq -r '[.result[].update_id]|max // empty')
+              if [ -n "$mx" ]; then
+                node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
+                curl -s -m 20 "https://api.telegram.org/bot$TG/getUpdates?offset=$((mx+1))&limit=1&timeout=0" >/dev/null || true
+              elif [ $(( $(date +%s) - last )) -ge 900 ]; then
+                node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
+              fi
+            done
+          fi
           rm -f "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/bot.js"; exit $r
+      - name: अगला run शुरू करो
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run telegram-bot.yml --ref main -R "$GITHUB_REPOSITORY" || true
