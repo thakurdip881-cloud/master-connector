@@ -32,6 +32,7 @@ jobs:
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1
+          export NODE_PATH="$PWD/node_modules"
           cat > "$RUNNER_TEMP/bot.js" <<'JS'
           const a=require("firebase-admin"), cr=require("crypto");
           a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
