@@ -296,7 +296,7 @@ pageHome = function pageHome(){
     <div class="card" style="border:2px solid #1a56a8"><h3>📞 वर्कर से जुड़ें</h3><div class="list" id="quickW"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><h3>अभी ड्यूटी पर</h3><div class="list" id="onNow"></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">📝 वर्कर रिपोर्ट (ताज़ा)</h3><span><button class="sec sm" id="repXls" style="width:auto">📥 रिपोर्ट Excel</button> <button class="sec sm" id="dutyXls" style="width:auto">📥 ड्यूटी Excel</button> <button class="ok sm" id="payXls" style="width:auto">💰 सैलरी + कमीशन</button></span></div>
-      <p class="muted" id="bkInfo" style="margin:6px 0 0">🗄️ 3 महीने (90 दिन) का डेटा रखा जाता है, उससे पुराना रोज़ रात अपने-आप हटता है।</p>${isOwner?`<div class="row" style="gap:6px;margin-top:6px"><button class="sec sm" id="bkMake" style="width:auto">🗄️ पासवर्ड वाला बैकअप</button><button class="sec sm" id="bkOpen" style="width:auto">🔓 बैकअप जाँचें</button></div>`:""}<div class="list" id="repList" style="margin-top:8px"><p class="muted">लोड हो रहा है…</p></div></div>
+      <p class="muted" id="bkInfo" style="margin:6px 0 0">🗄️ 3 महीने (90 दिन) का डेटा रखा जाता है, उससे पुराना रोज़ रात अपने-आप हटता है।</p>${isOwner?`<div class="row" style="gap:6px;margin-top:6px"><button class="sec sm" id="bkMake" style="width:auto">🗄️ पासवर्ड वाला बैकअप</button><button class="sec sm" id="bkOpen" style="width:auto">🔓 बैकअप जाँचें</button><button class="sec sm" id="wkVid" style="width:auto">🎬 हफ़्ते का वीडियो-सार</button></div>`:""}<div class="list" id="repList" style="margin-top:8px"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">ड्यूटी रिपोर्ट</h3><input type="date" id="dt" style="width:auto"></div><div class="list" id="rep" style="margin-top:8px"></div></div>
     ${isOwner?`<div class="card"><h3>✈️ मुझे Telegram पर</h3><p class="muted">रोज़ रात 9 बजे पूरे दिन की रिपोर्ट, सुबह 9 बजे आज की follow-up, 2 घंटे खाली बैठने का alert और महीने की 1 तारीख को सैलरी + कमीशन — सीधे आपके Telegram पर।</p><button id="ownTg" style="background:#229ED9;width:100%">✈️ अपना Telegram जोड़ें</button></div>`:""}
     <div class="card"><div class="between"><h3 style="margin:0">🔐 ऐप PIN</h3><button class="sec sm" style="width:auto" onclick="window.__setPin()">${localStorage.getItem("mcPin")?"बदलें / हटाएँ":"PIN लगाएँ"}</button></div><p class="muted" style="margin:4px 0 0">इस फ़ोन पर मालिक पैनल खोलते समय PIN पूछेगा</p></div>
@@ -372,6 +372,35 @@ pageHome = function pageHome(){
       const rows=[["तारीख","समय","नाम","मोबाइल","क्या काम किया","कितने काम/ग्राहक","बिक्री/कमाई ₹","दिक्कत/नोट","Gmail"]].concat(s.docs.map(d=>{ const r=d.data(); const t=toD(r.at); return [t?`${String(t.getDate()).padStart(2,"0")}-${String(t.getMonth()+1).padStart(2,"0")}-${t.getFullYear()}`:"",fmtT(r.at),r.name,r.mobile,r.text,r.cnt||0,r.amt||0,r.note,r.mail]; }));
       const csv="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n"); saveCsv(`worker-reports-${todayStr}.csv`, csv); toast(`📥 ${s.size} रिपोर्ट की Excel फ़ाइल बनी`);
     }catch(e){ toast(errMsg(e)); } b.disabled=false; };
+  /* 🎬 #54 हफ़्ते का वीडियो-सार — पिछले 7 दिन का हिसाब छोटी स्लाइड-वीडियो में (फ़ोन पर ही बनता है, कोई सर्वर नहीं) */
+  { const wv=$("#wkVid"); if(wv) wv.onclick=async()=>{ wv.disabled=true; wv.textContent="⏳ बन रहा है…";
+    try{ const T0=Date.now()-7*864e5, inW=v=>(toD(v)?.getTime()||0)>=T0;
+      const [us,ds,fs,rs,cs]=await Promise.all([getDocs(collection(db,"users")),getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(600))),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(2000))),getDocs(query(collection(db,"reports"),orderBy("at","desc"),limit(500))),getDocs(collection(db,"tCustomers"))]);
+      const W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!==OWNER_UID&&u.role!=="admin");
+      const D=ds.docs.map(d=>d.data()).filter(d=>inW(d.start)), F=fs.docs.map(d=>d.data()).filter(f=>inW(f.at)), R=rs.docs.map(d=>d.data()).filter(r=>inW(r.at)), C=cs.docs.map(d=>d.data()).filter(c=>inW(c.at));
+      const hrs=id=>D.filter(d=>d.uid===id).reduce((t,d)=>t+Math.max(0,((toD(d.end)||new Date())-toD(d.start))/36e5),0);
+      const rows=W.map(u=>({n:u.name||"वर्कर",h:hrs(u.id),f:F.filter(f=>f.uid===u.id).length,c:C.filter(c=>c.ref===u.id).length,k:R.filter(r=>r.uid===u.id).reduce((t,r)=>t+(+r.cnt||0),0),dd:new Set(D.filter(d=>d.uid===u.id).map(d=>toD(d.start).toDateString())).size})).sort((a,b)=>b.h-a.h);
+      const fd=t=>`${t.getDate()}/${t.getMonth()+1}`, tot=rows.reduce((t,r)=>t+r.h,0);
+      const S=[["🎬 हफ़्ते का सार",[fd(new Date(T0))+" से "+fd(new Date())+" तक","MASTER CONNECTOR"]],
+        ["📊 पूरी टीम",["⏱️ कुल ड्यूटी: "+tot.toFixed(1)+" घंटे","📞 follow-up: "+F.length,"🧳 नए ग्राहक: "+C.length,"📝 रिपोर्ट: "+R.length]],
+        ...rows.map(r=>["👷 "+r.n,["⏱️ "+r.h.toFixed(1)+" घंटे · "+r.dd+" दिन","📞 follow-up: "+r.f,"🧳 नए ग्राहक: "+r.c,"🔢 काम: "+r.k]]),
+        ...(rows.length?[["🏆 सबसे ज़्यादा समय",[rows[0].n,rows[0].h.toFixed(1)+" घंटे"]]]:[]),["🙏 धन्यवाद",["अगले हफ़्ते और बेहतर!"]]];
+      const cv=document.createElement("canvas"); cv.width=720; cv.height=1280; const x=cv.getContext("2d");
+      const draw=(i)=>{ const g=x.createLinearGradient(0,0,0,1280); g.addColorStop(0,"#14213d"); g.addColorStop(1,"#1a56a8"); x.fillStyle=g; x.fillRect(0,0,720,1280);
+        x.fillStyle="#ffd166"; x.font="bold 58px sans-serif"; x.textAlign="center"; x.fillText(S[i][0],360,420);
+        x.fillStyle="#fff"; x.font="40px sans-serif"; S[i][1].forEach((l,j)=>x.fillText(l,360,540+j*80));
+        x.fillStyle="rgba(255,255,255,.5)"; x.font="26px sans-serif"; x.fillText((i+1)+" / "+S.length,360,1220); };
+      const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card" style="text-align:center"><h3 style="margin:0 0 6px">🎬 हफ़्ते का वीडियो-सार</h3><div id="wkBox"></div><p class="muted" id="wkSt">वीडियो बन रहा है…</p><button class="sec" id="wkX">बंद</button></div>`;
+      $("#wkX").onclick=()=>p.classList.add("hidden"); cv.style.cssText="width:100%;max-width:300px;border-radius:12px"; $("#wkBox").appendChild(cv);
+      const canRec=cv.captureStream&&window.MediaRecorder; let rec=null, parts=[];
+      if(canRec){ try{ const mt=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(m=>MediaRecorder.isTypeSupported(m))||""; rec=new MediaRecorder(cv.captureStream(25),mt?{mimeType:mt,videoBitsPerSecond:600000}:{}); rec.ondataavailable=e=>e.data.size&&parts.push(e.data); rec.start(); }catch(_){ rec=null; } }
+      for(let i=0;i<S.length;i++){ draw(i); await new Promise(r=>setTimeout(r,2500)); }
+      if(rec){ await new Promise(r=>{ rec.onstop=r; rec.stop(); }); const blob=new Blob(parts,{type:"video/webm"}), name=`hafte-ka-saar-${todayStr}.webm`;
+        if(window.MCNative&&MCNative.saveFile){ const u8=new Uint8Array(await blob.arrayBuffer()); let b=""; for(let i=0;i<u8.length;i+=8192) b+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); MCNative.saveFile(name,"video/webm",btoa(b)); $("#wkSt").textContent="✅ वीडियो Downloads में सेव हुआ"; }
+        else { const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.textContent="📥 वीडियो डाउनलोड करें"; a.className="btn"; a.style.cssText="display:block;margin:8px 0;font-weight:bold"; $("#wkSt").replaceWith(a); } }
+      else $("#wkSt").textContent="इस फ़ोन में वीडियो सेव नहीं होता — ऊपर स्लाइड देख लीं ✅";
+    }catch(e){ toast(errMsg(e)); }
+    wv.disabled=false; wv.textContent="🎬 हफ़्ते का वीडियो-सार"; }; }
   /* 🗄️ #57 + #114: पूरा बैकअप एक फ़ाइल में, पासवर्ड से बंद (AES-256) — फ़ाइल को Drive में रख लें; पासवर्ड के बिना कोई नहीं खोल सकता */
   { const enc=new TextEncoder(), b64=u=>{ let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s); }, ub=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
     const key=async(pw,salt)=>crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);

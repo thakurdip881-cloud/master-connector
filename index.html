@@ -105,7 +105,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="11";
+const OWN_V="12";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -577,6 +577,19 @@ const GUIDE_W={duty:"यह ड्यूटी पेज है। काम श
   cmd:"यह सूचना पेज है। एडमिन के आदेश यहाँ आते हैं। आदेश पढ़कर ठीक है दबाएँ और काम पूरा करें।",
   files:"यह फ़ाइलें पेज है। एडमिन की भेजी फ़ाइलें यहाँ हैं, इन्हें खोलें या डाउनलोड करें।",
   dip:"यह डीआईपी पेज है। यहाँ डीआईपी मास्टर की जानकारी है।"};
+/* 🌐 #88 गाइड अंग्रेज़ी में भी — गाइड बटन के पास "EN / हिं" से बदलें (फ़ोन में याद रहता है) */
+const GUIDE_A_EN={home:"This is the Home page. Tap the On duty or Total workers box at the top. Then tap a worker's name. If the worker is on duty, tap the green See screen and face button to check that they are really working.",
+  workers:"This is the Workers page. If a name shows Off in red, tap the green Turn on button. Change password, shift, salary, admin permission and Telegram from here.",
+  tour:"This is the Customer list. Under each customer you can see which worker it belongs to. You can change the worker there. Set the status to New, Talked or Done.",
+  cmd:"This is the Command page. Write the order, choose the worker and tap Send. It reaches the worker's phone at once.",
+  files:"This is the Files page. Add a file here, and workers can open or download it on their phone.",
+  dip:"This is the DIP page."};
+const GUIDE_W_EN={duty:"This is the Duty page. When you start work, tap Start duty. If the phone asks for location, camera or screen permission, allow it. Do not open personal videos during duty. When work is over, tap End duty and fill the report.",
+  tour:"This is the Customer page. Your refer ID and link are at the top. Send the link to the customer with the Copy button or the Send on WhatsApp button. Any customer who registers with this link or your 8-digit refer ID will appear in your list below. Talk to every customer and write a follow-up.",
+  cmd:"This is the Notice page. Orders from the admin come here. Read the order, tap OK and finish the work.",
+  files:"This is the Files page. Files sent by the admin are here. Open or download them.",
+  dip:"This is the DIP page."};
+const gLang=()=>{ try{ return localStorage.getItem("mcGLang")==="en"?"en":"hi"; }catch(_){ return "hi"; } };
 /* 🤖 AI गाइड टूर — पेज की गाइड लाइन-लाइन बोलकर, जिस बटन/खाने की बात हो उसे चमकाकर + 👆 दिखाकर समझाए (फ़ोन की अपनी आवाज़: कोई डेटा नहीं) */
 let gtStop=null;
 function guideTour(txt,btn){
@@ -594,12 +607,14 @@ function guideTour(txt,btn){
     const e=find(t); if(e){ mark=e; e.__o=e.style.outline; e.__b=e.style.boxShadow; e.style.outline="4px solid #e33"; e.style.boxShadow="0 0 0 8px rgba(230,50,50,.25)"; e.scrollIntoView({block:"center",behavior:"smooth"});
       setTimeout(()=>{ if(!alive||mark!==e) return; const r=e.getBoundingClientRect(); hand.style.left=(r.left+window.scrollX+r.width/2-14)+"px"; hand.style.top=(r.bottom+window.scrollY+2)+"px"; hand.style.display="block"; },350); }
     let done=false; const next=()=>{ if(done) return; done=true; setTimeout(step,500); };
-    try{ const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=0.95; u.onend=u.onerror=next; speechSynthesis.speak(u); setTimeout(next,Math.max(4000,t.length*110)); }catch(_){ setTimeout(next,Math.max(3000,t.length*80)); } };
+    try{ const u=new SpeechSynthesisUtterance(t); u.lang=/[ऀ-ॿ]/.test(t)?"hi-IN":"en-IN"; u.rate=0.95; u.onend=u.onerror=next; speechSynthesis.speak(u); setTimeout(next,Math.max(4000,t.length*110)); }catch(_){ setTimeout(next,Math.max(3000,t.length*80)); } };
   step();
 }
 function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("button"); g.id="guideBtn"; g.style.cssText="position:fixed;left:12px;bottom:150px;z-index:40;width:auto;padding:9px 14px;border-radius:24px;box-shadow:0 3px 10px rgba(0,0,0,.25)"; document.body.appendChild(g); }
   if(gtStop) gtStop();
-  const txt=(canEdit?GUIDE_A:GUIDE_W)[k]||""; window.__guideTxt=txt; g.classList.toggle("hidden",!txt||!canEdit); try{ speechSynthesis.cancel(); }catch(_){} g.textContent="🤖 AI गाइड टूर";
+  const en=gLang()==="en", txt=(en?(canEdit?GUIDE_A_EN:GUIDE_W_EN)[k]:"")||(canEdit?GUIDE_A:GUIDE_W)[k]||""; window.__guideTxt=txt; g.classList.toggle("hidden",!txt||!canEdit); try{ speechSynthesis.cancel(); }catch(_){} g.textContent=en?"🤖 Guide tour":"🤖 AI गाइड टूर";
+  let lb=$("#gLangBtn"); if(!lb){ lb=document.createElement("button"); lb.id="gLangBtn"; lb.className="sec"; lb.style.cssText="position:fixed;left:12px;bottom:198px;z-index:40;width:auto;padding:5px 10px;border-radius:16px;font-size:13px"; document.body.appendChild(lb); }
+  lb.textContent=en?"🌐 हिंदी":"🌐 EN"; lb.classList.toggle("hidden",!txt||!canEdit); lb.onclick=()=>{ try{ localStorage.setItem("mcGLang",en?"hi":"en"); }catch(_){} guideBtn(k); toast(en?"गाइड अब हिंदी में":"Guide is now in English"); };
   g.onclick=()=>guideTour(txt,g); }
 function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
 
