@@ -287,6 +287,19 @@ service cloud.firestore {
     }
 
     // ---------- 🆘 वर्कर की अर्ज़ी: पासवर्ड भूल गए / मोबाइल नंबर बदला (बिना लॉगिन भेज सके, पढ़े सिर्फ़ एडमिन) ----------
+    // ---------- 📱 किस फ़ोन/ब्राउज़र से लॉगिन (डिवाइस ID) — वर्कर सिर्फ़ अपना नया रिकॉर्ड बनाए, मालिक देखे ----------
+    match /logins/{id} {
+      allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if active() && request.resource.data.uid == request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.dev
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'dev', 'ua', 'at'])
+        && request.resource.data.dev is string && request.resource.data.dev.size() <= 40
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.ua is string && request.resource.data.ua.size() <= 200
+        && request.resource.data.at == request.time;
+      allow update, delete: if isOwner();
+    }
+
     match /help/{id} {
       allow read, delete: if editor();
       allow create, update: if editor() || (

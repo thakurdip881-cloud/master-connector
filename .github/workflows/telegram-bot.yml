@@ -170,8 +170,13 @@ jobs:
             if(gap>2*3600e3 && (nw<lw || Date.now()-nw>2*3600e3)){ await d.ref.update({noWorkAt:NOW}); n.idle++;
               if(ownerChat) await send(ownerChat,"⚠️ "+wName(x.uid)+" ड्यूटी पर हैं पर "+Math.floor(gap/3600e3)+" घंटे से कोई follow-up या रिपोर्ट दर्ज नहीं।\nदेखें: MASTER CONNECTOR → होम → 👁️ स्क्रीन + चेहरा देखें");
               const ch=tgDocs[x.uid]&&tgDocs[x.uid].chat; if(ch) await send(ch,"⏰ 2 घंटे से कोई काम दर्ज नहीं हुआ। कृपया ग्राहक का follow-up या काम की रिपोर्ट MASTER CONNECTOR में लिखें।"); } }
+          // 📱 नए फ़ोन/ब्राउज़र से लॉगिन (पहला फ़ोन छोड़कर) → मालिक को एक बार सूचना
+          { const LG=(await db.collection("logins").limit(500).get()).docs; const cnt={}; LG.forEach(d=>{ const u=d.data().uid; cnt[u]=(cnt[u]||0)+1; });
+            for(const d of LG){ const x=d.data(); if(x.sent) continue; await d.ref.update({sent:true});
+              if(cnt[x.uid]>1 && ownerChat){ const ua=String(x.ua||""), dv=(ua.match(/\(([^)]+)\)/)||[])[1]||"";
+                await send(ownerChat,"🔔 "+wName(x.uid)+" ने नए फ़ोन/ब्राउज़र से लॉगिन किया।\nडिवाइस: "+(dv.split(";").slice(-1)[0].trim()||"पता नहीं")+" · ID "+(x.dev||"")+"\nअगर यह वह खुद नहीं है, तो 🔁 नया पासवर्ड दें।"); n.dev=(n.dev||0)+1; } } }
           await metaRef.set({bot:me.result.username,offset,lastCmd:last,at:NOW,linked:Object.values(tgDocs).filter(t=>t.chat).length,...upd},{merge:true});
-            console.log("TG_OK codes:",n.codes,"linked:",n.linked,"updates:",n.upd,"cmds:",n.cmds,"replies:",n.replies,"pw:",n.pw,"rep:",n.rep,"fup:",n.fup,"pay:",n.pay,"idle:",n.idle);
+            console.log("TG_OK codes:",n.codes,"linked:",n.linked,"updates:",n.upd,"cmds:",n.cmds,"replies:",n.replies,"pw:",n.pw,"rep:",n.rep,"fup:",n.fup,"pay:",n.pay,"idle:",n.idle,"dev:",n.dev||0);
           })().catch(e=>{ console.log("ERR",e.code||e.name||""); process.exit(1); });
           JS
           # ⚡ तेज़ जवाब (user 30-11): एक run ~14 मिनट जागता है — Telegram पर नया मैसेज आते ही (1 मिनट के अंदर) बॉट चलता है;

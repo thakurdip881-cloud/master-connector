@@ -85,7 +85,7 @@ a{color:var(--pri2);word-break:break-all}
 
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, linkWithCredential, EmailAuthProvider, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, EmailAuthProvider, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, getFirestore, writeBatch, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* 🧹 पुराना कचरा साफ़: 7 दिन से पुरानी तारीख वाली छोटी चाबियाँ (टिप, बैटरी, दिक्कत, स्लॉट, पेज-समय, खोले ग्राहक) — ज़रूरी डेटा नहीं छूता */
 try{ const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10), rx=/^(iss|bat|cv_|dipai_pt_|dipai_slot_|np|repNag|vaSeen|wfn)/, dt=/(20\d\d-\d\d-\d\d)/; let n=0;
@@ -169,7 +169,7 @@ const JOIN_CODE = new URLSearchParams(location.search).get("join") || "";
 const newCode = () => { const a=new Uint8Array(15); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); };
 // फ़ोटो छोटी करके (कम डेटा) base64 — Firebase Storage नहीं (वो फ़्री नहीं)
 const shrink = (file, max=640, q=0.6) => new Promise((res,rej) => { if(!file) return rej(new Error("no file")); const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{ const k=Math.min(1,max/Math.max(im.width,im.height)); const c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext("2d").drawImage(im,0,0,c.width,c.height); res(c.toDataURL("image/jpeg",q)); }; im.onerror=rej; im.src=r.result; }; r.onerror=rej; r.readAsDataURL(file); });
-const GOOGLE_ON = false;   // Firebase में Google लॉगिन चालू होने पर true करें
+const GOOGLE_ON = true;   // Firebase में Google लॉगिन चालू है (30 Nov 2026)
 const ageYears = d => { const b=new Date(d); if(isNaN(b)) return -1; const n=new Date(); let a=n.getFullYear()-b.getFullYear(); if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate())) a--; return a; };
 const ID_TYPES = {aadhaar:"आधार कार्ड", pan:"PAN कार्ड", voter:"वोटर ID", dl:"ड्राइविंग लाइसेंस"};
 const DIYA = sz => `<div class="diyaBig"><span class="diya" style="--s:${sz}px"><img class="b" src="img/diya-base.png" alt=""><span class="g"></span><img class="f" src="img/flame.png" alt=""></span></div>`;
@@ -473,6 +473,9 @@ onAuthStateChanged(auth, async user => {
   try {
     let snap = await getDoc(ref);
     if(!snap.exists() && isOwner){ await setDoc(ref,{name:"मुख्य एडमिन",email:user.email,role:"admin",canEdit:true,active:true,shift:"morning",createdAt:serverTimestamp()}); snap = await getDoc(ref); }
+    if(!snap.exists() && (user.providerData||[]).length && user.providerData.every(x=>x.providerId==="google.com")){   /* Google से नया खाली खाता बना → हटाओ, मोबाइल वाले खाते से जोड़ने को कहो */
+      try{ await user.delete(); }catch(_){ try{ await signOut(auth); }catch(__){} }
+      toast("यह Gmail अभी किसी खाते से नहीं जुड़ी। मोबाइल नंबर + पासवर्ड से लॉगिन करें, फिर ड्यूटी पेज पर '🔗 Google जोड़ें' दबाएँ।"); return; }
     if(!snap.exists()){ app.innerHTML = `<div class="card">आपका अकाउंट अभी जोड़ा नहीं गया है। एडमिन से संपर्क करें।</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
     profile = snap.data();
   } catch(e){ app.innerHTML = `<div class="card">प्रोफ़ाइल लोड नहीं हुई: ${esc(errMsg(e))}</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
@@ -482,6 +485,9 @@ onAuthStateChanged(auth, async user => {
   $("#logoutBtn").classList.remove("hidden");
   $("#who").textContent = `${profile.name || showId(user.email)} · ${isOwner ? "मुख्य एडमिन" : canEdit ? "एडमिन (अनुमति)" : "वर्कर"}`;
   sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=canEdit; profile=p; canEdit = isOwner || p.canEdit===true; if(was!==canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
+  /* 📱 #146 डिवाइस ID अपने-आप + #112 नए फ़ोन/ब्राउज़र से लॉगिन → मालिक को Telegram पर सूचना (बॉट भेजता है) */
+  try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
+    if(!isOwner && !localStorage.getItem("mcDevSent_"+user.uid)) setDoc(doc(db,"logins",user.uid+"_"+dv),{uid:user.uid,name:profile.name||"",dev:dv,ua:navigator.userAgent.slice(0,150),at:serverTimestamp()}).then(()=>localStorage.setItem("mcDevSent_"+user.uid,"1")).catch(()=>{}); }catch(_){}
   resumeNativeDuty();
   startAIBox();
   watchCommands();
@@ -716,7 +722,9 @@ function pageDuty(){
     <div class="list" id="myReq" style="margin-top:6px"></div></div>
   <div class="card"><h3>📅 इस महीने की हाज़िरी</h3><div id="myCal"></div></div>
   <div class="card"><h3>🎓 ट्रेनिंग और नियम</h3><button class="sec" id="fullTour" style="width:100%;margin-bottom:6px">🧭 पूरे ऐप का टूर (5 मिनट)</button><div id="trn"></div></div>
-  <div class="card"><h3>मेरी पिछली ड्यूटी</h3><div class="list" id="myDuty"></div></div>`;
+  ${GOOGLE_ON && !(me.providerData||[]).some(x=>x.providerId==="google.com") ? `<div class="card" id="gLinkCard"><h3>🔗 Google से लॉगिन</h3><p class="muted" style="margin:0 0 6px">एक बार जोड़ लें, फिर पासवर्ड के बिना Google से लॉगिन कर सकेंगे (Chrome में)।</p><button class="sec" id="gLink" style="width:100%">🔗 Google जोड़ें</button></div>` : ""}
+  <div class="card"><h3>मेरी पिछली ड्यूटी</h3><div class="list" id="myDuty"></div></div><p class="muted" style="text-align:center;font-size:12px">📱 डिवाइस ID: ${esc(window.MC_DEV||"—")}</p>`;
+  { const gb=$("#gLink"); if(gb) gb.onclick=async()=>{ try{ await linkWithPopup(me,new GoogleAuthProvider()); toast("✅ Google जुड़ गया — अब Google से भी लॉगिन होगा"); const c=$("#gLinkCard"); if(c) c.remove(); }catch(e){ const c=String(e.code||""); if(c.includes("popup-closed")) return; toast(c.includes("credential-already-in-use")||c.includes("email-already-in-use")?"यह Gmail किसी दूसरे खाते में है — दूसरी Gmail चुनें":c.includes("web-storage")||c.includes("operation-not-supported")?"ऐप में यह नहीं चलता — Chrome में साइट खोलकर जोड़ें":errMsg(e)); } }; }
   /* बैच 6 (वर्कर): 🎯 टारगेट, 🙋 दिक्कत/छुट्टी, ⭐ तारीफ़/चेतावनी देखना, 🔋 बैटरी सूचना, 🆕 नए वर्कर का 3 दिन का प्लान */
   (async()=>{ try{
     const tgt=+(profile?.pay?.tgt)||0, T0=new Date(); T0.setHours(0,0,0,0);

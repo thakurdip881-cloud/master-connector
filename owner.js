@@ -736,6 +736,9 @@ startVoiceAlerts = function startVoiceAlerts(){
     s.docChanges().forEach(c => { const a = c.doc.data(); if((c.type==="added"||c.type==="modified") && a.status==="done") vaPush(`${a.name||"वर्कर"} ने आदेश पूरा किया`, tabGo("cmd")); });
   }), ()=>{}));
   /* DIP प्लान अर्ज़ी */
+  if(isOwner) sub(onSnapshot(query(collection(db,"logins"),limit(300)), vaFirst((s, first) => { if(first) return;
+    s.docChanges().forEach(c => { const v = c.doc.data(); if(c.type==="added") vaPush(`${v.name||"वर्कर"} ने नए फ़ोन या ब्राउज़र से लॉगिन किया`, tabGo("workers")); });
+  }), ()=>{}));
   if(isOwner) sub(onSnapshot(query(collection(db,"dipPlanReq"),limit(200)), vaFirst((s, first) => { if(first) return;
     s.docChanges().forEach(c => { const v = c.doc.data(); if(c.type==="added") vaPush(`नई DIP प्लान अर्ज़ी: ${v.name||""}`, tabGo("dip")); });
   }), ()=>{}));
