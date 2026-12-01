@@ -105,7 +105,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="10";
+const OWN_V="11";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -512,7 +512,16 @@ onAuthStateChanged(auth, async user => {
   sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=canEdit; profile=p; canEdit = isOwner || p.canEdit===true; if(was!==canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
   /* 📱 #146 डिवाइस ID अपने-आप + #112 नए फ़ोन/ब्राउज़र से लॉगिन → मालिक को Telegram पर सूचना (बॉट भेजता है) */
   try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
-    if(!isOwner && !localStorage.getItem("mcDevSent_"+user.uid)) setDoc(doc(db,"logins",user.uid+"_"+dv),{uid:user.uid,name:profile.name||"",dev:dv,ua:navigator.userAgent.slice(0,150),at:serverTimestamp()}).then(()=>localStorage.setItem("mcDevSent_"+user.uid,"1")).catch(()=>{}); }catch(_){}
+    /* 🔐 #110 नए फ़ोन/ब्राउज़र पर मालिक की मंज़ूरी: पहला फ़ोन अपने-आप ठीक; उसके बाद हर नया फ़ोन तब तक रुका जब तक मालिक Telegram ("हाँ ID") या पैनल से मंज़ूरी न दे */
+    if(!canEdit){ const lr=doc(db,"logins",user.uid+"_"+dv); let mine=null, others=[];
+      try{ const q=await getDocs(query(collection(db,"logins"),where("uid","==",user.uid),limit(50))); q.docs.forEach(d=>{ if(d.id===lr.id) mine=d.data(); else others.push(d.data()); }); }catch(_){ mine={ok:true}; }
+      const OLD=new Date("2026-12-02T01:00:00+05:30").getTime(), okDev=x=>x && (x.ok===true || (toD(x.at)?.getTime()||Date.now())<OLD);
+      if(!mine){ try{ await setDoc(lr,{uid:user.uid,name:profile.name||"",dev:dv,ua:navigator.userAgent.slice(0,150),at:serverTimestamp()}); }catch(_){} mine={at:null}; if(!others.length) mine.ok=true; }
+      else if(!okDev(mine) && !mine.no){ const firstAt=Math.min(...[mine,...others].map(x=>toD(x.at)?.getTime()||Infinity)); if((toD(mine.at)?.getTime()||0)===firstAt) mine.ok=true; }
+      if(!okDev(mine) && !(mine.ok===true)){
+        app.innerHTML=`<div class="card" style="text-align:center"><h3>🔐 नया फ़ोन / ब्राउज़र</h3><p>${mine.no?"❌ मालिक ने इस फ़ोन की मंज़ूरी नहीं दी। अपने पुराने फ़ोन से काम करें या मालिक से बात करें।":"मालिक की मंज़ूरी का इंतज़ार है। मंज़ूरी मिलते ही ऐप अपने-आप खुल जाएगा।"}</p><p class="muted">डिवाइस ID: <b>${esc(dv)}</b></p></div>`;
+        $("#logoutBtn").classList.remove("hidden"); sub(onSnapshot(lr, s2=>{ const v=s2.data(); if(v&&v.ok===true) location.reload(); }, ()=>{})); return; } }
+  }catch(_){}
   resumeNativeDuty();
   if(!canEdit) setTimeout(()=>window.__mcAlarms&&window.__mcAlarms(),4000);
   startAIBox();

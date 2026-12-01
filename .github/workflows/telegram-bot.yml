@@ -6,6 +6,7 @@
 #   (5) पासवर्ड बदले (🔁 नया पासवर्ड) → नया पासवर्ड अपने-आप Telegram पर
 #   (6) मालिक का Telegram: रात 9 बजे दिन की रिपोर्ट, सुबह 9 बजे आज की follow-up (वर्कर को भी),
 #       2 घंटे से कोई काम दर्ज नहीं → alert, महीने की 1 तारीख को सैलरी + कमीशन। मालिक 'रिपोर्ट' लिखे → अभी का हिसाब
+# नया फ़ोन/ब्राउज़र: मालिक Telegram पर "हाँ ID" / "ना ID" लिखकर मंज़ूरी दे (#110)
 # repo public है — log में कोई नाम, नंबर, chat id या पासवर्ड नहीं छपता, सिर्फ़ गिनती।
 name: Telegram bot
 on:
@@ -102,7 +103,12 @@ jobs:
                 continue; }
               const id=byChat[chat];
               if(!id){ await send(chat,"👋 जुड़ने के लिए एडमिन से मिला ✈️ Telegram लिंक खोलें।"); continue; }
-              if(id===OWNER){ await send(chat,/रिपोर्ट|report/i.test(text)?await dayReport():"✈️ लिखें: रिपोर्ट — अभी तक का आज का हिसाब। बाकी सब अपने-आप आएगा।"); n.rep++; continue; }
+              if(id===OWNER){ const am=String(text).trim().match(/^(हाँ|हां|ha|haan|ok|yes|ना|नहीं|no)\s+([A-Za-z0-9]{4,16})$/i);
+                if(am){ const yes=!/^(ना|नहीं|no)$/i.test(am[1]); const q=(await db.collection("logins").where("dev","==",am[2]).limit(5).get()).docs;
+                  if(!q.length){ await send(chat,"❓ यह डिवाइस ID नहीं मिली: "+am[2]); n.rep++; continue; }
+                  for(const d of q){ await d.ref.update(yes?{ok:true,okAt:NOW}:{no:true,okAt:NOW}); const wc=tgDocs[d.data().uid]&&tgDocs[d.data().uid].chat; if(wc) await send(wc,yes?"✅ मालिक ने आपके नए फ़ोन/ब्राउज़र को मंज़ूरी दी — अब ऐप खोलें।":"❌ मालिक ने इस नए फ़ोन/ब्राउज़र की मंज़ूरी नहीं दी।"); }
+                  await send(chat,(yes?"✅ मंज़ूरी दी: ":"❌ मना किया: ")+wName(q[0].data().uid)+" · "+am[2]); n.rep++; continue; }
+                await send(chat,/रिपोर्ट|report/i.test(text)?await dayReport():"✈️ लिखें: रिपोर्ट — अभी तक का आज का हिसाब। बाकी सब अपने-आप आएगा।"); n.rep++; continue; }
             const name=uMap[id]?.name||"वर्कर";
               if(/^\/(help|start)$/i.test(text)||/^मदद$/.test(text)){ await send(chat,HELP); continue; }
               if(/^\/password$/i.test(text)||/पासवर्ड|password/i.test(text)){ const s=await pwOf(id); await send(chat,s.pw?"🔑 आपका पासवर्ड: "+s.pw:"🔑 पासवर्ड रिकॉर्ड में नहीं — एडमिन से 🔁 नया पासवर्ड माँगें।"); n.pw++; continue; }
@@ -171,10 +177,10 @@ jobs:
               if(ownerChat) await send(ownerChat,"⚠️ "+wName(x.uid)+" ड्यूटी पर हैं पर "+Math.floor(gap/3600e3)+" घंटे से कोई follow-up या रिपोर्ट दर्ज नहीं।\nदेखें: MASTER CONNECTOR → होम → 👁️ स्क्रीन + चेहरा देखें");
               const ch=tgDocs[x.uid]&&tgDocs[x.uid].chat; if(ch) await send(ch,"⏰ 2 घंटे से कोई काम दर्ज नहीं हुआ। कृपया ग्राहक का follow-up या काम की रिपोर्ट MASTER CONNECTOR में लिखें।"); } }
           // 📱 नए फ़ोन/ब्राउज़र से लॉगिन (पहला फ़ोन छोड़कर) → मालिक को एक बार सूचना
-          { const LG=(await db.collection("logins").limit(500).get()).docs; const cnt={}; LG.forEach(d=>{ const u=d.data().uid; cnt[u]=(cnt[u]||0)+1; });
+          { const LG=(await db.collection("logins").limit(500).get()).docs; const first={}; LG.forEach(d=>{ const x=d.data(), t=ms(x.at)||Infinity; if(!(x.uid in first) || t<first[x.uid]) first[x.uid]=t; });
             for(const d of LG){ const x=d.data(); if(x.sent) continue; await d.ref.update({sent:true});
-              if(cnt[x.uid]>1 && ownerChat){ const ua=String(x.ua||""), dv=(ua.match(/\(([^)]+)\)/)||[])[1]||"";
-                await send(ownerChat,"🔔 "+wName(x.uid)+" ने नए फ़ोन/ब्राउज़र से लॉगिन किया।\nडिवाइस: "+(dv.split(";").slice(-1)[0].trim()||"पता नहीं")+" · ID "+(x.dev||"")+"\nअगर यह वह खुद नहीं है, तो 🔁 नया पासवर्ड दें।"); n.dev=(n.dev||0)+1; } } }
+              if((ms(x.at)||Infinity)!==first[x.uid] && !x.ok && ownerChat){ const ua=String(x.ua||""), dv=(ua.match(/\(([^)]+)\)/)||[])[1]||"";
+                await send(ownerChat,"🔔 "+wName(x.uid)+" नए फ़ोन/ब्राउज़र से लॉगिन करना चाहते हैं — मंज़ूरी तक ऐप रुका है।\nडिवाइस: "+(dv.split(";").slice(-1)[0].trim()||"पता नहीं")+"\n\nमंज़ूरी के लिए लिखें:\nहाँ "+(x.dev||"")+"\nमना करने के लिए:\nना "+(x.dev||"")); n.dev=(n.dev||0)+1; } } }
           await metaRef.set({bot:me.result.username,offset,lastCmd:last,at:NOW,linked:Object.values(tgDocs).filter(t=>t.chat).length,...upd},{merge:true});
             console.log("TG_OK codes:",n.codes,"linked:",n.linked,"updates:",n.upd,"cmds:",n.cmds,"replies:",n.replies,"pw:",n.pw,"rep:",n.rep,"fup:",n.fup,"pay:",n.pay,"idle:",n.idle,"dev:",n.dev||0);
           })().catch(e=>{ console.log("ERR",e.code||e.name||""); process.exit(1); });
