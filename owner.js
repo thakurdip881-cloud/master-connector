@@ -296,7 +296,7 @@ pageHome = function pageHome(){
     <div class="card" style="border:2px solid #1a56a8"><h3>📞 वर्कर से जुड़ें</h3><div class="list" id="quickW"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><h3>अभी ड्यूटी पर</h3><div class="list" id="onNow"></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">📝 वर्कर रिपोर्ट (ताज़ा)</h3><span><button class="sec sm" id="repXls" style="width:auto">📥 रिपोर्ट Excel</button> <button class="sec sm" id="dutyXls" style="width:auto">📥 ड्यूटी Excel</button> <button class="ok sm" id="payXls" style="width:auto">💰 सैलरी + कमीशन</button></span></div>
-      <p class="muted" id="bkInfo" style="margin:6px 0 0">🗄️ 3 महीने (90 दिन) का डेटा रखा जाता है, उससे पुराना रोज़ रात अपने-आप हटता है।</p><div class="list" id="repList" style="margin-top:8px"><p class="muted">लोड हो रहा है…</p></div></div>
+      <p class="muted" id="bkInfo" style="margin:6px 0 0">🗄️ 3 महीने (90 दिन) का डेटा रखा जाता है, उससे पुराना रोज़ रात अपने-आप हटता है।</p>${isOwner?`<div class="row" style="gap:6px;margin-top:6px"><button class="sec sm" id="bkMake" style="width:auto">🗄️ पासवर्ड वाला बैकअप</button><button class="sec sm" id="bkOpen" style="width:auto">🔓 बैकअप जाँचें</button></div>`:""}<div class="list" id="repList" style="margin-top:8px"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">ड्यूटी रिपोर्ट</h3><input type="date" id="dt" style="width:auto"></div><div class="list" id="rep" style="margin-top:8px"></div></div>
     ${isOwner?`<div class="card"><h3>✈️ मुझे Telegram पर</h3><p class="muted">रोज़ रात 9 बजे पूरे दिन की रिपोर्ट, सुबह 9 बजे आज की follow-up, 2 घंटे खाली बैठने का alert और महीने की 1 तारीख को सैलरी + कमीशन — सीधे आपके Telegram पर।</p><button id="ownTg" style="background:#229ED9;width:100%">✈️ अपना Telegram जोड़ें</button></div>`:""}
     <div class="card"><div class="between"><h3 style="margin:0">🔐 ऐप PIN</h3><button class="sec sm" style="width:auto" onclick="window.__setPin()">${localStorage.getItem("mcPin")?"बदलें / हटाएँ":"PIN लगाएँ"}</button></div><p class="muted" style="margin:4px 0 0">इस फ़ोन पर मालिक पैनल खोलते समय PIN पूछेगा</p></div>
@@ -364,6 +364,24 @@ pageHome = function pageHome(){
       const rows=[["तारीख","समय","नाम","मोबाइल","क्या काम किया","कितने काम/ग्राहक","बिक्री/कमाई ₹","दिक्कत/नोट","Gmail"]].concat(s.docs.map(d=>{ const r=d.data(); const t=toD(r.at); return [t?`${String(t.getDate()).padStart(2,"0")}-${String(t.getMonth()+1).padStart(2,"0")}-${t.getFullYear()}`:"",fmtT(r.at),r.name,r.mobile,r.text,r.cnt||0,r.amt||0,r.note,r.mail]; }));
       const csv="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n"); saveCsv(`worker-reports-${todayStr}.csv`, csv); toast(`📥 ${s.size} रिपोर्ट की Excel फ़ाइल बनी`);
     }catch(e){ toast(errMsg(e)); } b.disabled=false; };
+  /* 🗄️ #57 + #114: पूरा बैकअप एक फ़ाइल में, पासवर्ड से बंद (AES-256) — फ़ाइल को Drive में रख लें; पासवर्ड के बिना कोई नहीं खोल सकता */
+  { const enc=new TextEncoder(), b64=u=>{ let s=""; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s); }, ub=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+    const key=async(pw,salt)=>crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]),{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+    const mk=$("#bkMake"); if(mk) mk.onclick=async()=>{ const pw=prompt("बैकअप का पासवर्ड रखें (कम से कम 6 अक्षर) — यह याद रखें, इसके बिना फ़ाइल नहीं खुलेगी"); if(!pw) return; if(pw.length<6) return toast("पासवर्ड कम से कम 6 अक्षर का रखें");
+      if(prompt("वही पासवर्ड दोबारा लिखें")!==pw) return toast("दोनों पासवर्ड अलग हैं — फिर से करें");
+      mk.disabled=true; mk.textContent="⏳ बन रहा है…";
+      try{ const C=[["users",0],["duty",3000],["followups",3000],["reports",2000],["tCustomers",3000],["refCodes",0],["custCodes",0],["commands",500],["acks",1000]], out={app:"MASTER CONNECTOR",at:new Date().toISOString(),data:{}}; let n=0;
+        for(const [c,l] of C){ try{ const q=await getDocs(l?query(collection(db,c),limit(l)):collection(db,c)); out.data[c]=q.docs.map(d=>({_id:d.id,...d.data()})); n+=q.size; }catch(_){ out.data[c]=[]; } }
+        const json=JSON.stringify(out,(k,v)=>v&&typeof v==="object"&&typeof v.toDate==="function"?{__t:v.toDate().toISOString()}:v);
+        const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+        const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},await key(pw,salt),enc.encode(json)));
+        saveCsv(`MC-backup-${todayStr}.mcbak`, JSON.stringify({v:1,salt:b64(salt),iv:b64(iv),d:b64(ct)}));
+        toast(`✅ बैकअप बना: ${n} रिकॉर्ड — फ़ाइल Downloads में है, इसे Google Drive में रख लें`); }catch(e){ toast(errMsg(e)); }
+      mk.disabled=false; mk.textContent="🗄️ पासवर्ड वाला बैकअप"; };
+    const op=$("#bkOpen"); if(op) op.onclick=()=>{ const f=document.createElement("input"); f.type="file"; f.accept=".mcbak,application/json,text/plain,*/*";
+      f.onchange=async()=>{ try{ const j=JSON.parse(await f.files[0].text()); const pw=prompt("बैकअप का पासवर्ड"); if(!pw) return;
+        const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(j.iv)},await key(pw,ub(j.salt)),ub(j.d)); const o=JSON.parse(new TextDecoder().decode(pt));
+        { const p=$("#popup"); p.innerHTML=`<div class="card"><h3>✅ बैकअप सही है</h3><p class="muted">बना: ${esc(String(o.at||"").slice(0,16).replace("T"," "))}</p>${Object.entries(o.data||{}).map(([k,v])=>`<div class="between"><span>${esc(k)}</span><b>${v.length}</b></div>`).join("")}<button class="sec" id="bkX" style="margin-top:8px">बंद</button></div>`; p.classList.remove("hidden"); $("#bkX").onclick=()=>p.classList.add("hidden"); } }catch(e){ toast("❌ पासवर्ड गलत है या फ़ाइल खराब है"); } }; f.click(); }; }
   $("#dutyXls").onclick = async () => { const b=$("#dutyXls"); b.disabled=true;
     try{ const s=await getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(2000)));
       const q=v=>`"${String(v??"").replace(/"/g,'""').replace(/\r?\n/g," ")}"`, dd=v=>{ const t=toD(v); return t?`${String(t.getDate()).padStart(2,"0")}-${String(t.getMonth()+1).padStart(2,"0")}-${t.getFullYear()}`:""; };
