@@ -334,7 +334,7 @@ pageHome = function pageHome(){
       ${has?`<a href="https://maps.google.com/?q=${r.lastLat},${r.lastLng}" target="_blank" rel="noopener">📍 अभी की जगह देखें</a>`:`<span class="muted">📍 जगह अभी नहीं मिली</span>`}</div>`; }).join("") || `<p class="muted">अभी कोई ड्यूटी पर नहीं</p>`;
     const [y,m,d] = dt.value.split("-").map(Number); const s=new Date(y,m-1,d), e=new Date(y,m-1,d+1);
     const day = all.filter(r=>{const t=toD(r.start); return t && t>=s && t<e;});
-    $("#rep").innerHTML = day.map(r=>`<div class="between"><span>${esc(r.name)} · ${shiftName(r.shift)}<br><span class="muted">${fmtT(r.start)} – ${r.end?fmtT(r.end):"चालू"}</span></span><span class="pill ${r.end?"":"ok"}">${fmtDur(r.start,r.end)}</span></div>`).join("") || `<p class="muted">इस दिन कोई ड्यूटी नहीं</p>`;
+    $("#rep").innerHTML = day.map(r=>`<div class="between"><span>${esc(r.name)} · ${shiftName(r.shift)}<br><span class="muted">${fmtT(r.start)} – ${r.end?fmtT(r.end):"चालू"}</span></span><span><span class="pill ${r.end?"":"ok"}">${fmtDur(r.start,r.end)}</span> <button class="sec sm tlBtn" data-id="${esc(r.id)}" style="width:auto">⏱️ टाइमलाइन</button></span></div>`).join("") || `<p class="muted">इस दिन कोई ड्यूटी नहीं</p>`;
   };
   dt.onchange = render;
   psub(onSnapshot(query(collection(db,"duty"),orderBy("start","desc"),limit(300)), s => { all = s.docs.map(d=>({id:d.id,...d.data()})); render(); }, e=>toast(errMsg(e))));

@@ -105,7 +105,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="8";
+const OWN_V="9";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -175,6 +175,23 @@ const ID_TYPES = {aadhaar:"आधार कार्ड", pan:"PAN कार्�
 const DIYA = sz => `<div class="diyaBig"><span class="diya" style="--s:${sz}px"><img class="b" src="img/diya-base.png" alt=""><span class="g"></span><img class="f" src="img/flame.png" alt=""></span></div>`;
 const DIP_PANEL = "https://thakurdip881-cloud.github.io/master-connector/dip/admin.html";
 const NATIVE = window.MCNative || null;   // Android ऐप के अंदर: फ़ोन लॉक होने पर भी duty location जाँच
+/* ⏱️ #51 ड्यूटी की मिनट-मिनट टाइमलाइन — पहले से सेव हुई चीज़ों से (नया डेटा नहीं लिखता, नेट कम खर्च) */
+window.__dutyTL = async (dutyId) => { const p=$("#popup"); p.innerHTML=`<div class="card">⏱️ टाइमलाइन बन रही है…</div>`; p.classList.remove("hidden");
+  try{ const r=(await getDoc(doc(db,"duty",dutyId))).data()||{}; const st=toD(r.start), en=toD(r.end)||new Date(); if(!st) throw new Error("ड्यूटी नहीं मिली");
+    const inD=t=>t&&t>=st&&t<=en, E=[], add=(t,i,x)=>{ t=toD(t); if(inD(t)) E.push([t,i,x]); };
+    add(r.start,"🟢","ड्यूटी शुरू"); add(r.chkAt,"📸","सेल्फ़ी जाँच"); add(r.idleAt,"⚠️","जवाब नहीं दिया (फ़ोन से दूर?)"); add(r.noWorkAt,"⏰","2 घंटे से काम दर्ज नहीं");
+    add(r.scrOn,"🖥️","स्क्रीन शेयर चालू"); add(r.scrOff,"🖥️","स्क्रीन शेयर बंद"); add(r.watchAt,"🎥","30 सेकंड वीडियो आया");
+    const [fs,rs]=await Promise.all([getDocs(query(collection(db,"followups"),where("uid","==",r.uid),limit(500))),getDocs(query(collection(db,"reports"),where("uid","==",r.uid),limit(200)))]);
+    fs.docs.forEach(d=>{ const f=d.data(); add(f.at,"📞","follow-up: "+(f.cname||"ग्राहक")+(f.note?" — "+String(f.note).slice(0,60):"")); });
+    rs.docs.forEach(d=>{ const x=d.data(); add(x.at,"📝","काम की रिपोर्ट"+(x.cnt?" · काम "+x.cnt:"")); });
+    if(r.end) add(r.end,"🔴","ड्यूटी खत्म");
+    E.sort((a,b)=>a[0]-b[0]); let prev=null, html="";
+    for(const [t,i,x] of E){ if(prev && t-prev>30*60e3) html+=`<div class="muted" style="padding:2px 0 2px 62px;font-size:12px">… ${Math.round((t-prev)/60e3)} मिनट कुछ दर्ज नहीं</div>`;
+      html+=`<div style="display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #f1f3f5"><b style="min-width:54px">${t.toLocaleTimeString("hi-IN",{hour:"2-digit",minute:"2-digit"})}</b><span>${i} ${esc(x)}</span></div>`; prev=t; }
+    p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">⏱️ ${esc(r.name||"")} — ${fmtD(r.start)}</h3><button class="sec sm" id="tlX">बंद</button></div><p class="muted" style="margin:4px 0">${fmtT(r.start)} – ${r.end?fmtT(r.end):"चालू"} · ${fmtDur(r.start,r.end)}</p><div style="max-height:60vh;overflow:auto">${html||'<p class="muted">कुछ दर्ज नहीं</p>'}</div></div>`;
+  }catch(e){ p.innerHTML=`<div class="card"><p>${esc(errMsg(e))}</p><button class="sec" id="tlX">बंद</button></div>`; }
+  $("#tlX").onclick=()=>p.classList.add("hidden"); };
+document.addEventListener("click",e=>{ const b=e.target.closest(".tlBtn"); if(b){ e.preventDefault(); window.__dutyTL(b.dataset.id); } });
 /* ⏰ #38 फ़ोन का अलार्म अपने-आप: हर ग्राहक के आख़िरी follow-up की "अगली बात" वाली तारीख पर सुबह 10 बजे घंटी (APK v7+) */
 window.__mcAlarms = async () => { try{ if(!NATIVE || !NATIVE.remind || !me) return;
   const F=(await getDocs(query(collection(db,"followups"),where("uid","==",me.uid),limit(500)))).docs.map(d=>d.data());
@@ -898,7 +915,7 @@ function pageDuty(){
       el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:12px">${["सो","मं","बु","गु","शु","श","र"].map(d=>`<b class="muted">${d}</b>`).join("")}${"<span></span>".repeat(off)}${[...Array(days)].map((_,i)=>{ const d=i+1, v=h[d], fut=d>n.getDate();
         return `<div style="padding:5px 0;border-radius:6px;background:${v?"#d3f9d8":fut?"transparent":"#f1f3f5"};${d===n.getDate()?"outline:2px solid #0a7d3b;":""}"><b>${d}</b>${v?`<div style="font-size:10px;color:#2b8a3e">${v.toFixed(1)}घं</div>`:""}</div>`; }).join("")}</div>
         <p class="muted" style="margin:6px 0 0">✅ ${Object.keys(h).length} दिन ड्यूटी · कुल ${tot.toFixed(1)} घंटे इस महीने</p>`; } }
-    $("#myDuty").innerHTML = rows.slice(0,30).map(r=>`<div class="between"><span>${fmtD(r.start)} · ${shiftName(r.shift)}<br><span class="muted">${fmtT(r.start)} – ${r.end?fmtT(r.end):"चालू"}</span></span><span class="pill ${r.end?"":"ok"}">${fmtDur(r.start,r.end)}</span></div>`).join("") || `<p class="muted">अभी कोई रिकॉर्ड नहीं</p>`;
+    $("#myDuty").innerHTML = rows.slice(0,30).map(r=>`<div class="between"><span>${fmtD(r.start)} · ${shiftName(r.shift)}<br><span class="muted">${fmtT(r.start)} – ${r.end?fmtT(r.end):"चालू"}</span></span><span><span class="pill ${r.end?"":"ok"}">${fmtDur(r.start,r.end)}</span> <button class="sec sm tlBtn" data-id="${esc(r.id||"")}" style="width:auto">⏱️</button></span></div>`).join("") || `<p class="muted">अभी कोई रिकॉर्ड नहीं</p>`;
   }, e => toast(errMsg(e))));
 }
 
@@ -1188,7 +1205,7 @@ const GUIDE_ADMIN = [
   {t:"ऐप अपडेट (नया APK) कैसे करें", k:"अपडेट update apk नया संस्करण वर्ज़न install", d:"साइट वाले बदलाव ऐप दोबारा खोलते ही आ जाते हैं। फ़ोन वाला नया APK आए तो links पेज से डाउनलोड करके Install दबाएँ — Uninstall की ज़रूरत नहीं।"}
 ];
 const GUIDE_WORKER = [
-  {t:"लॉगिन कैसे करें", k:"लॉगिन login पासवर्ड मोबाइल gmail", d:"ऊपर सिर्फ़ 10 अंक का मोबाइल नंबर, नीचे एडमिन से मिला पासवर्ड (जैसे Dip-abcd1234)। Gmail से लॉगिन नहीं होता। पासवर्ड भूलें तो एडमिन से पूछें।"},
+  {t:"लॉगिन कैसे करें", k:"लॉगिन login पासवर्ड मोबाइल gmail", d:"ऊपर सिर्फ़ 10 अंक का मोबाइल नंबर, नीचे एडमिन से मिला पासवर्ड (जैसे Dip-abcd1234)। Google से लॉगिन के लिए: पहले मोबाइल + पासवर्ड से लॉगिन करें, फिर ड्यूटी पेज पर 🔗 Google जोड़ें दबाएँ — उसके बाद Chrome में «Google से लॉगिन» चलेगा। पासवर्ड भूलें तो एडमिन से पूछें।"},
   {t:"ड्यूटी कैसे शुरू/खत्म करें", k:"ड्यूटी शुरू खत्म हाज़िरी लोकेशन", d:"🕘 ड्यूटी टैब → ड्यूटी शुरू करें (Location Allow दें) → काम खत्म पर ड्यूटी खत्म करें। हाज़िरी फ़ोटो माँगे तो तुरंत दें।"},
   {t:"आदेश/सूचना पूरा कैसे करें", k:"आदेश सूचना पूरा done", d:"📢 सूचना टैब में आदेश खोलें, काम करके ✅ हो गया दबाएँ।"}
 ];
