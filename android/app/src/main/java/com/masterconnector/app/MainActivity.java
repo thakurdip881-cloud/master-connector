@@ -224,7 +224,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void stopDuty() { runOnUiThread(() -> { DutyService.stop(MainActivity.this); ScreenService.stop(MainActivity.this); }); }
         @JavascriptInterface
-        public int version() { return 6; }
+        public int version() { return 7; }
+        /** ⏰ follow-up अलार्म (v7): at = समय (ms), at=0 → हटाओ */
+        @JavascriptInterface
+        public void remind(int id, double at, String title) { try { AlarmReceiver.set(MainActivity.this, id, (long) at, title); } catch (Exception e) { } }
         /** 🖥️ स्क्रीन जाँच: एक बार Android का "Start now" — फिर ड्यूटी में स्क्रीन फ़ोटो (ScreenService) */
         @JavascriptInterface
         public void startScreen(String uid, String rt) {

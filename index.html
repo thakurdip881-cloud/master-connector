@@ -175,6 +175,14 @@ const ID_TYPES = {aadhaar:"आधार कार्ड", pan:"PAN कार्�
 const DIYA = sz => `<div class="diyaBig"><span class="diya" style="--s:${sz}px"><img class="b" src="img/diya-base.png" alt=""><span class="g"></span><img class="f" src="img/flame.png" alt=""></span></div>`;
 const DIP_PANEL = "https://thakurdip881-cloud.github.io/master-connector/dip/admin.html";
 const NATIVE = window.MCNative || null;   // Android ऐप के अंदर: फ़ोन लॉक होने पर भी duty location जाँच
+/* ⏰ #38 फ़ोन का अलार्म अपने-आप: हर ग्राहक के आख़िरी follow-up की "अगली बात" वाली तारीख पर सुबह 10 बजे घंटी (APK v7+) */
+window.__mcAlarms = async () => { try{ if(!NATIVE || !NATIVE.remind || !me) return;
+  const F=(await getDocs(query(collection(db,"followups"),where("uid","==",me.uid),limit(500)))).docs.map(d=>d.data());
+  const last={}; F.forEach(f=>{ const t=toD(f.at)?.getTime()||Date.now(); if(f.cust && (!last[f.cust] || t>last[f.cust].t)) last[f.cust]={...f,t}; });
+  const hid=x=>{ let h=7; for(const ch of String(x)) h=(h*31+ch.charCodeAt(0))|0; return Math.abs(h)%900000+1000; };
+  let n=0; for(const f of Object.values(last)){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f.next||""); const at=m?new Date(+m[1],+m[2]-1,+m[3],10,0,0).getTime():0;
+    NATIVE.remind(hid(f.cust), at>Date.now()?at:0, "📞 आज "+(f.cname||"ग्राहक")+" से बात करनी है"); if(at>Date.now()) n++; }
+  return n; }catch(_){ return 0; } };
 const LIMIT_KM = 30;
 // 💻/📱 वर्कर किस पर काम कर रहा है
 // टैबलेट भी फ़ोन गिना जाता है (Android टैब में userAgentData.mobile=false आता है, इसलिए पहले "Android" देखें)
@@ -489,6 +497,7 @@ onAuthStateChanged(auth, async user => {
   try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
     if(!isOwner && !localStorage.getItem("mcDevSent_"+user.uid)) setDoc(doc(db,"logins",user.uid+"_"+dv),{uid:user.uid,name:profile.name||"",dev:dv,ua:navigator.userAgent.slice(0,150),at:serverTimestamp()}).then(()=>localStorage.setItem("mcDevSent_"+user.uid,"1")).catch(()=>{}); }catch(_){}
   resumeNativeDuty();
+  if(!canEdit) setTimeout(()=>window.__mcAlarms&&window.__mcAlarms(),4000);
   startAIBox();
   watchCommands();
   if(isOwner && NATIVE && !sessionStorage.getItem("mcOwnHere")){   // 👑 मालिक पैनल अब 30% Partner में — यह फ़ोन ऐप वर्करों का
@@ -952,7 +961,7 @@ async function pageMyCust(){
     $("#mcL").querySelectorAll(".fup").forEach(b=>b.onclick=()=>{ seen(b.dataset.id); open=open===b.dataset.id?"":b.dataset.id; draw(); const t=$("#fN"); if(t) t.focus(); });
     $("#mcL").querySelectorAll("a[href]").forEach(a=>a.addEventListener("click",()=>{ const r=a.closest("[data-cid]"); if(r) seen(r.dataset.cid); }));
     const sv=$("#fS"); if(sv) sv.onclick=async()=>{ const c=C.find(x=>x.id===open), note=$("#fN").value.trim(), next=$("#fD").value||""; if(!c) return; if(note.length<2) return toast("क्या बात हुई, लिखें");
-      sv.disabled=true; try{ await addDoc(collection(db,"followups"),{uid:me.uid,wname:profile.name||"",cust:c.id,cname:c.name||"",note:note.slice(0,300),next:/^\d{4}-\d{2}-\d{2}$/.test(next)?next:"",stage:$("#fSt").value||"talk",at:serverTimestamp()}); open=""; if(!/^\d{4}-\d{2}-\d{2}$/.test(next)) setTimeout(()=>toast("💡 टिप: अगली बात की तारीख भी रखें — AI उसी दिन याद दिलाएगा"),2600); toast("✅ follow-up सेव हुआ"); draw(); }catch(e){ toast(errMsg(e)); sv.disabled=false; } }; };
+      sv.disabled=true; try{ await addDoc(collection(db,"followups"),{uid:me.uid,wname:profile.name||"",cust:c.id,cname:c.name||"",note:note.slice(0,300),next:/^\d{4}-\d{2}-\d{2}$/.test(next)?next:"",stage:$("#fSt").value||"talk",at:serverTimestamp()}); open=""; if(!/^\d{4}-\d{2}-\d{2}$/.test(next)) setTimeout(()=>toast("💡 टिप: अगली बात की तारीख भी रखें — AI उसी दिन याद दिलाएगा"),2600); toast("✅ follow-up सेव हुआ"+(NATIVE&&NATIVE.remind&&/^\d{4}-\d{2}-\d{2}$/.test(next)?" — उस दिन सुबह 10 बजे फ़ोन में अलार्म बजेगा ⏰":"")); window.__mcAlarms&&window.__mcAlarms(); draw(); }catch(e){ toast(errMsg(e)); sv.disabled=false; } }; };
   psub(onSnapshot(query(collection(db,"tCustomers"),where("ref","==",me.uid)),s=>{ C=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0)); draw(); },e=>{ $("#mcL").innerHTML=`<p class="muted">${esc(errMsg(e))}</p>`; }));
   psub(onSnapshot(query(collection(db,"followups"),where("uid","==",me.uid),limit(500)),s=>{ F=s.docs.map(d=>d.data()).sort((a,b)=>(toD(b.at)||new Date())-(toD(a.at)||new Date())); draw(); },()=>{}));
 }
