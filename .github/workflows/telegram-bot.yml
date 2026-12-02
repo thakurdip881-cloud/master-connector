@@ -169,7 +169,7 @@ jobs:
             L.push("","कुल: ₹"+tot.toLocaleString("en-IN"),"Excel: MASTER CONNECTOR → होम → 💰 सैलरी + कमीशन");
             await send(ownerChat,L.join("\n")); upd.lastPay=mKey; n.pay++; }
           // 2 घंटे से ड्यूटी पर, पर कोई follow-up/रिपोर्ट नहीं → मालिक + वर्कर को
-          for(const d of (await db.collection("duty").where("end","==",null).get()).docs){ const x=d.data(); if(!x.start||!x.uid) continue; const st=ms(x.start); if(Date.now()-st<2*3600e3) continue;
+          for(const d of []){ /* बॉस 2-12: 2 घंटे वाला अलर्ट बंद */ const x=d.data(); if(!x.start||!x.uid) continue; const st=ms(x.start); if(Date.now()-st<2*3600e3) continue;
             const at=q=>q.docs.map(z=>ms(z.data().at));
             const lw=Math.max(st,...at(await db.collection("followups").where("uid","==",x.uid).limit(200).get()),...at(await db.collection("reports").where("uid","==",x.uid).limit(200).get()));
             const nw=ms(x.noWorkAt), gap=Date.now()-lw;

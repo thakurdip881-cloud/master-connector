@@ -105,7 +105,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="13";
+const OWN_V="14";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -697,7 +697,7 @@ async function pcAsk(){
 
 /* ---------- 🔴 लाइव: चेहरा + आवाज़ (+ PC स्क्रीन) — WebRTC, सिग्नल Firestore live/{uid} से (फ़्री, सीधा फ़ोन-से-फ़ोन) ---------- */
 // मोबाइल नेटवर्क (Jio/Airtel CGNAT) पर सीधा जुड़ाव अक्सर नहीं बनता — तब फ़्री TURN रिले से जुड़ता है (पहले सीधा, न बने तो रिले)
-const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:2};
+const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turn:openrelay.metered.ca:80?transport=tcp","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:4};
 const iceDone=pc=>new Promise(r=>{ if(pc.iceGatheringState==="complete") return r(); const t=setTimeout(r,4000); pc.addEventListener("icegatheringstatechange",()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); r(); } }); });
 // वर्कर: एडमिन माँगे तो कैमरा+माइक (PC पर स्क्रीन भी) चुपचाप भेजें — स्क्रीन पर कोई पट्टी नहीं, काम नहीं रुकता
 let liveUn=null, livePc=null, liveSt=null, liveDone="", liveCamSnd=null, liveScrTx=null, liveCam="user", liveScrAt=0;

@@ -756,7 +756,7 @@ startVoiceAlerts = function startVoiceAlerts(){
   };
   /* ⚠️ ड्यूटी पर हैं पर 2 घंटे से कोई काम दर्ज नहीं + ⏰ आज की follow-up — हर 10 मिनट जाँच */
   const workChk = async () => { try{
-    const open=(await getDocs(query(collection(db,"duty"),where("end","==",null)))).docs.map(d=>({id:d.id,...d.data()}));
+    const open=[];   /* बॉस 2-12: "2 घंटे से कोई काम नहीं" वाला अलर्ट बंद */
     if(open.length){ const F=(await getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(300)))).docs.map(d=>d.data());
       const R=(await getDocs(query(collection(db,"reports"),orderBy("at","desc"),limit(100)))).docs.map(d=>d.data());
       for(const d of open){ const ms=v=>toD(v)?.getTime()||0, last=Math.max(ms(d.start), ...F.filter(f=>f.uid===d.uid).map(f=>ms(f.at)), ...R.filter(r=>r.uid===d.uid).map(r=>ms(r.at)));
@@ -794,7 +794,7 @@ startVoiceAlerts = function startVoiceAlerts(){
         else if(c.type==="modified" && p){
           if(d.end && !p.end) vaPush(`${d.name||"वर्कर"} ने ड्यूटी खत्म की`, tabGo("home"));
           if(d.idleAlert && !p.idleAlert) vaPush(`ध्यान दें: ${d.name||"वर्कर"} 1 घंटे से फ़ोन पर नहीं हैं`, tabGo("home"));
-          if(d.awayKm > LIMIT_KM && !(p.awayKm > LIMIT_KM)) vaPush(`ध्यान दें: ${d.name||"वर्कर"} ड्यूटी की जगह से दूर है`, tabGo("home"));
+          /* बॉस 2-12: "30 km जगह से दूर" वाला अलर्ट बंद */
         } }
       dPrev[id] = { end: !!d.end, idleAlert: !!d.idleAlert, awayKm: +d.awayKm||0 }; });
   }), ()=>{}));
