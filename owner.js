@@ -165,8 +165,12 @@ showWorkerLog = async function showWorkerLog(u, duties, onlyOn){
   const ww=$("#wlw"); if(ww) ww.onclick=async()=>{ const od=duties.find(d=>!d.end); ww.disabled=true;
     try{ showLive(u.id,u.name||"वर्कर",()=>showWorkerLog(u,duties,onlyOn)); }catch(err){ toast(errMsg(err)); ww.disabled=false; } };
 };
+/* 🗑️ डिलीट बटन — मालिक का स्विच (बटन या बोलकर: "डिलीट बटन चालू / बंद"); चालू होने पर हर वर्कर/ग्राहक पर 🗑️ हटाएँ */
+window.mcDelOn = () => { try{ return isOwner && localStorage.getItem("mcDelOn")==="1"; }catch(_){ return false; } };
+window.mcDelSet = v => { try{ localStorage.setItem("mcDelOn", v?"1":"0"); }catch(_){} document.querySelectorAll(".delSw").forEach(b=>{ b.textContent=v?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"; b.style.background=v?"#c0262d":""; }); try{ window.__mcDelT && __mcDelT(); }catch(_){} try{ window.__mcDelW && __mcDelW(); }catch(_){} };
+const delSwBtn = () => isOwner ? `<button class="sec sm delSw" style="width:auto${mcDelOn()?";background:#c0262d":""}" onclick="mcDelSet(!mcDelOn())">${mcDelOn()?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"}</button>` : "";
 pageTour = function pageTour(){ custVidClean();
-  app.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🧳 ग्राहक लिस्ट <span class="pill" id="gN">0</span></h3><button class="sec sm" id="gCsv" style="width:auto">📥 Excel</button></div>
+  app.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🧳 ग्राहक लिस्ट <span class="pill" id="gN">0</span></h3><span class="row" style="gap:6px;flex:none">${delSwBtn()}<button class="sec sm" id="gCsv" style="width:auto">📥 Excel</button></span></div>
     <div class="row" style="margin-top:8px;gap:6px"><input id="gQ" placeholder="नाम / मोबाइल / Gmail से खोजें" style="flex:2"><select id="gW" style="flex:1"><option value="">👷 सभी वर्कर</option><option value="-">बिना वर्कर</option></select><select id="gS" style="flex:1"><option value="">सभी स्थिति</option>${STAGES.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div>
     <p class="muted" style="margin:6px 0 0">👷 हर वर्कर का अपना ग्राहक link है (वर्कर ऐप → 🧳 ग्राहक)। उस link से जुड़ा ग्राहक अपने-आप उसी वर्कर के नाम पर आता है। यहाँ से वर्कर बदल भी सकते हैं।</p>
     <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">🔁 एक वर्कर के सारे ग्राहक दूसरे को दें</summary><div class="row" style="gap:6px;margin-top:6px"><select id="trF" style="flex:1"><option value="">किससे</option></select><select id="trT" style="flex:1"><option value="">किसको</option></select></div><button id="trGo" class="sec" style="width:100%;margin-top:6px">🔁 ट्रांसफ़र करें (पूछकर)</button></details>
@@ -185,11 +189,14 @@ pageTour = function pageTour(){ custVidClean();
         ${c.refRaw||c.refBy?`<p class="muted" style="margin:4px 0">🆔 ग्राहक ने भरा: <b>${esc(c.refRaw||"—")}</b> (${c.refKind==="worker"?"👷 वर्कर":c.refKind==="friend"?"👥 दोस्त":"?"})${c.ref&&c.refCode?" · ✅ वर्कर से मिला":c.refBy?` · ✅ दोस्त: <b>${esc((all.find(x=>x.id===c.refBy)||{}).name||"ग्राहक")}</b>`:" · ❓ मिला नहीं — ऊपर वर्कर चुनें"} <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️</button></p>`:`<p class="muted" style="margin:4px 0">🆔 दोस्त/वर्कर ID अभी नहीं भरा <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️ भरें</button></p>`}
         ${fs.length?`<p class="muted" style="margin:2px 0;font-size:12px">📞 ${Object.entries(fs.reduce((m,f)=>(m[f.wname||"?"]=(m[f.wname||"?"]||0)+1,m),{})).map(([w,n])=>esc(w)+" "+n+" बार").join(" · ")}</p>`:""}${CV[c.id]?`<p class="muted" style="margin:2px 0;font-size:12px">👀 आज खोला: ${CV[c.id].map(esc).join(", ")}</p>`:""}
         ${lf?`<p class="muted" style="margin:4px 0">📝 ${fmtD(lf.at)} · ${esc(lf.wname||"")}: ${esc(lf.note)}${lf.next?` · ⏰ अगली बात: ${esc(lf.next)}`:""}${fs.length>1?` <button class="sec sm fall" data-id="${esc(c.id)}" style="padding:2px 8px">सारे ${fs.length}</button>`:""}</p>`:`<p class="muted" style="margin:4px 0">📝 अभी कोई follow-up नहीं</p>`}
-        <div class="row" style="margin-top:4px;gap:6px;flex-wrap:wrap"><button class="sec sm cvid" data-id="${esc(c.id)}" style="width:auto">🎥 फ़ॉर्म वीडियो</button><span></span>${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></div>`; }).join("") || `<p class="muted">${all.length?"कोई नहीं मिला":"अभी कोई ग्राहक नहीं"}</p>`;
+        <div class="row" style="margin-top:4px;gap:6px;flex-wrap:wrap">${mcDelOn()?`<button class="bad sm cdel" data-id="${esc(c.id)}" style="width:auto">🗑️ हटाएँ</button>`:""}<button class="sec sm cvid" data-id="${esc(c.id)}" style="width:auto">🎥 फ़ॉर्म वीडियो</button><span></span>${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></div>`; }).join("") || `<p class="muted">${all.length?"कोई नहीं मिला":"अभी कोई ग्राहक नहीं"}</p>`;
     $("#gL").querySelectorAll(".redit").forEach(b=>b.onclick=async()=>{ const c=all.find(x=>x.id===b.dataset.id); if(!c) return; const v=prompt("सही ID लिखें (वर्कर का 8 अंक ID हो तो अपने-आप वर्कर से जुड़ेगा):",c.refRaw||""); if(v==null) return;
       const raw=String(v).replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,30); const up={refRaw:raw||deleteField()};
       try{ if(raw){ const g=await getDoc(doc(db,"refCodes",raw)); if(g.exists()){ up.ref=g.data().uid; up.refCode=raw; up.refKind="worker"; } else { const h=await getDoc(doc(db,"custCodes",raw)); if(h.exists()){ up.refBy=h.data().uid; up.refKind="friend"; } } }
         await updateDoc(doc(db,"tCustomers",c.id),up); toast(up.ref?"✅ वर्कर से जुड़ गया":up.refBy?"✅ दोस्त से जुड़ गया":"✅ ID सेव हुआ"); }catch(e){ toast(errMsg(e)); } });
+    $("#gL").querySelectorAll(".cdel").forEach(b=>b.onclick=async()=>{ const c=all.find(x=>x.id===b.dataset.id); if(!c) return;
+      if(!confirm("🗑️ ग्राहक \""+(c.name||"")+"\" को पूरी तरह हटाएँ?\nयह वापस नहीं आएगा।")) return;
+      try{ await deleteDoc(doc(db,"tCustomers",c.id)); toast("🗑️ ग्राहक हटाया: "+(c.name||"")); }catch(e){ toast(errMsg(e)); } });
     $("#gL").querySelectorAll(".cvid").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.textContent="लोड हो रहा है…";
       try{ const ps=(await getDocs(query(collection(db,"custVid"),where("uid","==",b.dataset.id)))).docs.map(d=>d.data()); if(!ps.length) throw 1;
         const last=ps.map(p=>p.rec).sort().pop(), url=ps.filter(p=>p.rec===last).sort((a,b)=>a.i-b.i).map(p=>p.part).join("");
@@ -202,6 +209,7 @@ pageTour = function pageTour(){ custVidClean();
     $("#gL").querySelectorAll(".fall").forEach(b=>b.onclick=()=>{ const c=all.find(x=>x.id===b.dataset.id), fs=F.filter(f=>f.cust===b.dataset.id), p=$("#popup"); p.classList.remove("hidden");
       p.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="between"><h3 style="margin:0">📝 ${esc(c?.name||"")} — follow-up</h3><button class="sec sm" id="fx">बंद</button></div><div class="list">${fs.map(f=>`<div><b>${fmtD(f.at)} ${fmtT(f.at)}</b> · 👷 ${esc(f.wname||"")}<br>${esc(f.note)}${f.next?`<br><span class="muted">⏰ अगली बात: ${esc(f.next)}</span>`:""}</div>`).join("")}</div></div>`;
       $("#fx").onclick=()=>p.classList.add("hidden"); }); };
+  window.__mcDelT=()=>{ if($("#gL")) draw(); };
   $("#gQ").oninput=draw; $("#gW").onchange=draw; $("#gS").onchange=draw;
   $("#gCsv").onclick=()=>{ const c=v=>`"${String(v||"").replace(/"/g,'""')}"`; const csv="﻿नाम,मोबाइल,WhatsApp,Gmail,Telegram,जुड़े,वर्कर,स्थिति,आखिरी follow-up\n"+all.map(x=>{ const fs=F.filter(f=>f.cust===x.id), lf=fs[0]; return [x.name,x.mobile,x.wa,x.mail,x.tg,x.at?fmtD(x.at):"",wName(x.ref),stName(stOf(fs)),lf?fmtD(lf.at)+" "+lf.note:""].map(c).join(","); }).join("\n");
     const b64=btoa(unescape(encodeURIComponent(csv))), name=`ग्राहक-लिस्ट-${new Date().toISOString().slice(0,10)}.csv`;
@@ -473,7 +481,7 @@ pageWorkers = function pageWorkers(){
     <label>शिफ्ट</label><select id="is"><option value="morning">सुबह</option><option value="evening">शाम</option></select>
     <div class="row" style="margin-top:12px"><button class="ok" id="inv" style="flex:1">📲 WhatsApp पर भेजें</button><button class="sec" id="invSms" style="flex:1">💬 SMS से भेजें</button></div>
     <div class="list" id="invList" style="margin-top:10px"></div></div>`:""}
-    <div class="card"><h3>सभी लोग</h3><div class="list" id="wl"></div></div>
+    <div class="card"><div class="between"><h3 style="margin:0">सभी लोग</h3>${delSwBtn()}</div><div class="list" id="wl" style="margin-top:8px"></div></div>
     ${isOwner?`<div class="card" style="border:2px dashed #e69500"><h3>🧪 ट्रायल फ़ॉर्म रीसेट</h3>
       <p class="muted">सिर्फ़ ट्रायल (पहले 10) फ़ॉर्म वाले वर्कर, उनकी KYC/फ़ोटो/वीडियो, ड्यूटी और ट्रायल बुलावे हटेंगे। असली वर्कर नहीं हटेंगे। इसके बाद गिनती फिर 1/10 से शुरू होगी।</p>
       <div><button id="trialReset" style="width:100%;background:#e69500">🧪 ट्रायल डेटा रीसेट करें</button></div><p class="muted" id="trialNote"></p></div>`:""}
@@ -552,7 +560,8 @@ pageWorkers = function pageWorkers(){
     try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(e){}
     b.disabled=false; b.textContent="वर्कर जोड़ें";
   };
-  psub(onSnapshot(collection(db,"users"), s => {
+  let lastWS=null; window.__mcDelW=()=>{ if(lastWS && $("#wl")) renderWL(lastWS); };
+  const renderWL = s => {
     const rows = s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.id===OWNER_UID?-1:b.id===OWNER_UID?1:(a.name||"").localeCompare(b.name||"")));
     $("#wl").innerHTML = rows.map(u=>{
       const owner=u.id===OWNER_UID;
@@ -570,6 +579,7 @@ pageWorkers = function pageWorkers(){
         <button class="sec sm" data-a="pwr" data-id="${u.id}">🔁 नया पासवर्ड</button>
         <button class="sm" data-a="tg" data-id="${u.id}" style="background:${u.tgLinked?"#0a7d3b":"#229ED9"}">✈️ ${u.tgLinked?"Telegram ✔":"Telegram जोड़ें"}</button>
         ${u.invite?`<button class="sec sm" data-a="kyc" data-id="${u.id}">🪪 KYC</button>`:""}
+        ${mcDelOn()?`<button class="bad sm" data-a="del" data-id="${u.id}">🗑️ हटाएँ</button>`:""}
         <button class="${u.active===false?"ok":"bad"} sm" data-a="act" data-id="${u.id}">${u.status==="pending"?"✅ मंज़ूरी दें":u.active===false?"चालू करें":"बंद करें"}</button></div>`:""}</div>`;
     }).join("");
     if(isOwner) $("#wl").querySelectorAll(".kpw").forEach(async el=>{ if(el.querySelector(".pwcp")) return; const id=el.dataset.uid;
@@ -580,6 +590,8 @@ pageWorkers = function pageWorkers(){
       try{
         if(b.dataset.a==="shift") await updUser(u.id,{shift:u.shift==="evening"?"morning":"evening"});
         if(b.dataset.a==="perm"){ if(!confirm(u.canEdit?"इस व्यक्ति से एडमिन अनुमति हटाएँ?":"इस व्यक्ति को बदलाव करने की अनुमति दें?")) return; await updUser(u.id,{canEdit:!u.canEdit}); }
+        if(b.dataset.a==="del"){ if(!mcDelOn()) return; if(!confirm("🗑️ "+(u.name||"इस व्यक्ति")+" को पूरी तरह हटाएँ?\nवह लॉगिन नहीं कर पाएगा। यह वापस नहीं आएगा।")) return;
+          await deleteDoc(r); toast("🗑️ हटाया: "+(u.name||"")); return; }
         if(b.dataset.a==="kyc"){ return showKyc(u); }
         if(b.dataset.a==="tg"){ return tgLink(u); }
         if(b.dataset.a==="ref"){ return showRefLink(u); }
@@ -592,7 +604,8 @@ pageWorkers = function pageWorkers(){
         toast("बदलाव सेव हुआ");
       }catch(e){ toast(errMsg(e)); }
     });
-  }, e=>toast(errMsg(e))));
+  };
+  psub(onSnapshot(collection(db,"users"), s => { lastWS=s; renderWL(s); }, e=>toast(errMsg(e))));
 };
 pageCmd = function pageCmd(){
   app.innerHTML = `${canEdit?`<div class="card"><h3>नई कमांड भेजें</h3>
@@ -840,6 +853,8 @@ showQueue = async function showQueue(){
 aiAction = async function aiAction(q){
   if(!canEdit) return null;
   const t=" "+String(q).toLowerCase()+" ", has=re=>re.test(t), Q=qLoad();
+  if(isOwner && has(/डिलीट|delete|हटाने\s*का|मिटाने\s*का/) && has(/बटन|ऑप्शन|option|button/) && has(/चालू|ऑन|on\b|दो|दिखा|बंद|ऑफ|off|हटा/)){
+    const on=!has(/बंद|ऑफ|off\b|छुपा|हटाओ/); mcDelSet(on); return on?"🗑️ डिलीट बटन चालू — अब हर वर्कर और ग्राहक पर 🗑️ हटाएँ दिखेगा।":"🗑️ डिलीट बटन बंद।"; }
   // ▶️ चलाओ
   if((has(/कतार|क्यू|queue|लाइन/) && has(/चलाओ|शुरू|चालू|करो|पूरा/) && !has(/जोड़|डाल/)) || has(/अगला काम|next task/)){
     const r=await qRunNext(); if(!r) return "📋 कतार में कोई बाकी काम नहीं। जोड़ने के लिए बोलें: \"कतार में जोड़ो: …\"";
