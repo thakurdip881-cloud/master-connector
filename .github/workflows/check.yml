@@ -2,7 +2,7 @@ name: Health check
 on:
   workflow_dispatch:
   schedule:
-    - cron: '41 3,8,13 * * *'   # रोज़ 9:11, 14:11, 19:11 IST
+    - cron: '11,41 * * * *'   # हर 30 मिनट (मालिक 2-12: "हर 30 मिनट साइट की जांच") — public repo, फ़्री
   push:
     paths: ['.github/workflows/check.yml']
 jobs:
