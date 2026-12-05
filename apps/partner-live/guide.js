@@ -78,6 +78,7 @@
     ["लिखो <बात>", "छुए हुए खाने में लिख देता है"],
     ["अगला खाना / सबमिट / नेक्स्ट / पीछे / होम / नीचे / ऊपर / पेस्ट", "स्क्रीन पर वही काम"],
     ["फ़ोन का हाल", "बैटरी, गर्मी, जगह, RAM, सुरक्षा + सलाह"],
+    ["फ़ोन ठीक करो / फ़ोन तेज़ करो / हाँ साफ़ करो", "हैंग/धीमा/गैलरी भरी: फ़ालतू ढूँढकर (पूछकर) साफ़, पीछे पड़े ऐप बंद"],
     ["टॉर्च चालू / बंद", "टॉर्च"],
     ["आवाज़ बढ़ाओ / कम करो / पूरी करो / बंद करो", "फ़ोन की आवाज़"],
     ["वाई-फ़ाई चालू / बंद (ब्लूटूथ, लोकेशन, हवाई जहाज़ मोड भी)", "पेज खोलकर हाथ खुद स्विच दबाता है"],
@@ -246,7 +247,29 @@
     try { add("u", label); } catch(e) {}
     if (!A || !A.phoneReport){ add("e", "📱 इसके लिए नया संस्करण चाहिए — ⬇️ अपडेट दबाएँ"); return; }
     const r = A.phoneReport(); try { addAnswer(r); } catch(e) { add("a", r); }
+    if (A.theekScan){ const d = add("a", "👇 फ़ोन धीमा/हैंग हो या गैलरी भरी हो:"); const act = document.createElement("div"); act.className = "act";
+      const mk = (l, f) => { const b = document.createElement("button"); b.textContent = l; b.onclick = f; act.appendChild(b); };
+      mk("🛠️ फ़ोन ठीक करो", () => { act.remove(); fixPhone(); }); mk("⚡ फ़ोन तेज़ करो", () => { const m = A.theekFast(); add("a", m || "⚡ हो गया"); try { hfSay(m); } catch(e) {} });
+      d.appendChild(act); try { scrollEnd(); } catch(e) {} }
   }
+  // 🛠️ फ़ोन ठीक करो — जाँच, फिर हर हिस्सा अलग बटन से (आए हुए वीडियो-फ़ोटो अपने-आप कभी नहीं)
+  function fixPhone(){
+    if (!A || !A.theekScan) return add("e", "🛠️ इसके लिए नया संस्करण चाहिए — ⬇️ अपडेट दबाएँ");
+    if (!A.theekAccess()){ const d = add("a", "🛠️ फ़ोन की फ़ाइलें देखने की इजाज़त चाहिए (एक बार)। पेज खुलेगा — 30% Partner का स्विच चालू करें (हाथ चालू हो तो मैं खुद कर दूँगा), फिर वापस आकर फिर दबाएँ।");
+      const act = document.createElement("div"); act.className = "act"; const b = document.createElement("button"); b.textContent = "🔓 इजाज़त दो"; b.onclick = () => A.theekAllow(); act.appendChild(b); d.appendChild(act); return; }
+    const w = add("a", "🛠️ फ़ोन जाँच रहा हूँ…"); w.classList.add("dots");
+    setTimeout(() => { let o = {}; try { o = JSON.parse(A.theekScan() || "{}"); } catch(e) {} w.remove();
+      const ks = Object.keys(o); if (!ks.length){ add("a", "✅ फ़ालतू कुछ खास नहीं मिला। फ़ोन धीमा है तो ⚡ फ़ोन तेज़ करो दबाएँ।"); return; }
+      const safe = ["ss", "apk", "thumb", "wasent", "wast"], tot = ks.reduce((t, k) => t + (+o[k].gb || 0), 0);
+      const d = add("a", "🛠️ फ़ालतू मिला (कुल " + tot.toFixed(2) + " GB):\n" + ks.map(k => "• " + o[k].n + ": " + o[k].c + " फ़ाइल, " + o[k].gb + " GB" + (safe.includes(k) ? "" : " ⚠️ आपके आए हुए")).join("\n"));
+      const act = document.createElement("div"); act.className = "act";
+      const mk = (l, keys) => { const b = document.createElement("button"); b.textContent = l; b.onclick = () => { act.remove(); const m = A.theekClean(keys); add("a", m); try { hfSay(m); } catch(e) {} }; act.appendChild(b); };
+      mk("🧹 सुरक्षित सफ़ाई (आए हुए छोड़कर)", "safe");
+      ks.filter(k => !safe.includes(k)).forEach(k => mk("🗑️ " + o[k].n.replace(/\s*\(.*\)\s*/, "") + " भी हटाओ", k));
+      const no = document.createElement("button"); no.textContent = "❌ अभी नहीं"; no.onclick = () => act.remove(); act.appendChild(no);
+      d.appendChild(act); try { scrollEnd(); } catch(e) {} try { hfSay("फ़ालतू " + tot.toFixed(1) + " जी बी मिला। सुरक्षित सफ़ाई दबाइए।"); } catch(e) {} }, 300);
+  }
+  window.fixPhone = fixPhone;
   window.phoneRep = phoneRep;
   const PROFILE = "BOSS'S PHONE (fixed): TECNO POVA 6 Pro 5G (model LI9), HiOS 15.1.2 (Android based), Dimensity 6080, RAM 8 GB + 8 GB extended, 256 GB storage, 6000 mAh battery, 108MP rear + 32MP front camera, screen 1080x2436. Bought mainly for his YouTube work; no banking apps on it. "
     + "30% Partner can control this phone by voice: टॉर्च चालू/बंद, आवाज़ बढ़ाओ/कम करो, वाई-फ़ाई/ब्लूटूथ/लोकेशन/हवाई जहाज़ मोड चालू/बंद, स्क्रीनशॉट लो, फ़ोन लॉक करो, सूचना दिखाओ, <any> सेटिंग खोलो, इजाज़त दे दो, फ़ोन का हाल. Android does not let any app power off/restart the phone or change Wi-Fi directly — for those the app opens the page and its हाथ presses the switch. When the Boss asks for a phone task, tell him the exact short voice command to say.";
@@ -275,6 +298,7 @@
     if (/^(गाइड|ऐप\s*की\s*(पूरी\s*)?जानकारी|पूरी\s*जानकारी|ऐप\s*समझाओ|बटन\s*की\s*जानकारी)\s*(दिखाओ|दो|बताओ|खोलो)?\s*[।.]?$/.test(s) || /^गाइड\s*(दिखाओ|खोलो)/.test(s)){ add("u", t); showGuide(); say1("📖 पूरी ऐप की जानकारी खोल दी। हर लाइन पर उँगली वाला बटन दबाएँ तो असली बटन दिखेगा, सुनाओ दबाएँ तो सुनाऊँगा।"); return true; }
     if (/^(राम\s*राम)\s*(चालू|शुरू|ऑन)\s*(करो)?\s*[।.]?$/.test(s) && newApk){ add("u", t); if (!A.ramIs()) ramToggle(); else add("a", "🙏 राम राम पहले से चालू है"); return true; }
     if (/^(सुनना|राम\s*राम)\s*बंद\s*(करो)?\s*[।.]?$/.test(s) && newApk){ add("u", t); if (A.ramIs()) ramToggle(); else add("a", "🔇 सुनना पहले से बंद है"); return true; }
+    if (/^(फ़ोन|फोन|मोबाइल)\s*(को)?\s*(ठीक|साफ़|साफ|सही)\s*(करो|कर\s*दो)\s*[।.!]?$|^(फ़ोन|फोन|मोबाइल)\s*(हैंग|धीमा|स्लो)|^(गैलरी|जगह|मेमोरी)\s*(भर\s*गई|भरी|फुल)/.test(s)){ add("u", t); fixPhone(); return true; }
     if (A && A.safarKind && s.length < 120 && A.safarKind(s)){ add("u", t); A.routeVoice(s); return true; }
     if (/(फ़ोन|फोन|मोबाइल)/.test(s) && /(हाल|जानकारी|रिपोर्ट|कैसा|स्थिति|चेक|जाँच|जांच|सेहत|लोड)/.test(s) && s.length < 50 && !/(कॉल|नंबर)/.test(s)){ phoneRep(t); return true; }
     if (A && A.openSetting && /(सेटिंग|setting)/i.test(s) && /(खोलो|खोल\s*दो|दिखाओ|open)/i.test(s) && s.length < 60){
