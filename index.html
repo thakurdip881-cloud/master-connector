@@ -85,7 +85,7 @@ a{color:var(--pri2);word-break:break-all}
 
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, EmailAuthProvider, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithCustomToken, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, EmailAuthProvider, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, getFirestore, writeBatch, persistentLocalCache, persistentMultipleTabManager, collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, deleteDoc, deleteField, onSnapshot, query, where, orderBy, limit, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 /* 🧹 पुराना कचरा साफ़: 7 दिन से पुरानी तारीख वाली छोटी चाबियाँ (टिप, बैटरी, दिक्कत, स्लॉट, पेज-समय, खोले ग्राहक) — ज़रूरी डेटा नहीं छूता */
 try{ const lim=new Date(Date.now()-7*864e5).toISOString().slice(0,10), rx=/^(iss|bat|cv_|dipai_pt_|dipai_slot_|np|repNag|vaSeen|wfn)/, dt=/(20\d\d-\d\d-\d\d)/; let n=0;
@@ -320,6 +320,8 @@ function showLogin(){
     <label>मोबाइल नंबर या ईमेल</label><input id="em" autocomplete="username">
     <label>पासवर्ड</label><div class="row" style="gap:6px"><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1"><button type="button" id="pwEye" class="sec" style="width:auto;flex:none">👁️</button></div>
     <div style="margin-top:14px"><button id="go" style="width:100%">लॉगिन करें</button></div>
+    <div style="margin-top:10px"><button id="tgl" style="width:100%;background:#229ed9">✈️ सिर्फ़ नंबर से लॉगिन (पासवर्ड नहीं चाहिए)</button></div>
+    <div id="tglMsg" class="muted" style="margin-top:8px;display:none;white-space:pre-wrap"></div>
     <div style="margin-top:10px"><button id="gl" style="width:100%;background:#fff;color:#1a56a8;border:2px solid #1a56a8">🔗 Google से लॉगिन</button></div>
     <p class="muted" style="margin-top:12px">नए वर्कर: एडमिन से हायरिंग लिंक लेकर अकाउंट बनाएँ, फिर उसी मोबाइल नंबर और पासवर्ड से यहाँ लॉगिन करें। एडमिन (Gmail) पासवर्ड भूले? <a href="#" id="fp">रीसेट लिंक भेजें</a></p>
     <div class="row" style="margin-top:8px;gap:6px"><button class="sec sm" id="hpw" style="flex:1">🔑 पासवर्ड भूल गए (वर्कर)</button><button class="sec sm" id="hmob" style="flex:1">📱 मोबाइल नंबर बदल गया</button></div></div>`;
@@ -336,6 +338,21 @@ function showLogin(){
   if(!GOOGLE_ON) $("#gl").parentElement.style.display="none";
   $("#gl").onclick = async () => { try{ await signInWithPopup(auth, new GoogleAuthProvider()); }catch(e){ if(!String(e.code||"").includes("popup-closed")) toast(String(e.code||"").includes("web-storage")||String(e.code||"").includes("operation-not-supported") ? "ऐप में Google लॉगिन नहीं चलता — Chrome में साइट खोलकर करें, या एडमिन से पासवर्ड लें" : errMsg(e)); } };
   $("#pw").onkeydown = e => { if(e.key==="Enter") $("#go").click(); };
+  /* ✈️ बॉस 5-12: सिर्फ़ मोबाइल नंबर / Telegram ID → वर्कर के Telegram में एक बटन → दबाते ही यहीं लॉगिन (पासवर्ड याद रखना नहीं) */
+  $("#tgl").onclick = async () => { const raw=$("#em").value.trim(), m=$("#tglMsg"), b=$("#tgl"); if(!raw) return toast("ऊपर अपना मोबाइल नंबर या Telegram ID डालें");
+    const who = mobDigits(raw) || raw.replace(/^@/,"").slice(0,40);
+    const rid = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,"0")).join("");
+    let dv=localStorage.getItem("mcDev"); if(!dv){ dv=Array.from(crypto.getRandomValues(new Uint8Array(6))).map(x=>x.toString(16).padStart(2,"0")).join(""); localStorage.setItem("mcDev",dv); }
+    const ref = doc(db,"loginReq",rid); b.disabled=true;
+    try{ await setDoc(ref,{who, dev:dv.slice(0,20), at:serverTimestamp(), st:"new"}); }catch(e){ b.disabled=false; return toast("नहीं भेज पाए — नेट देखें"); }
+    m.style.display="block"; m.textContent="✈️ आपके Telegram में बटन भेज रहे हैं… (1 मिनट तक लग सकता है)";
+    const stop = onSnapshot(ref, async s => { const v=s.data(); if(!v) return;
+      if(v.st==="sent") m.textContent="📩 अब Telegram खोलें → MASTER CONNECTOR बॉट में ✅ \"हाँ लॉगिन "+(v.k||"")+"\" दबाएँ।\nयहाँ अपने-आप लॉगिन हो जाएगा।";
+      if(v.st==="err"){ stop(); b.disabled=false; m.textContent="⚠️ "+(v.err||"नहीं हो पाया"); deleteDoc(ref).catch(()=>{}); }
+      if(v.st==="ok" && v.ct){ stop(); m.textContent="✅ लॉगिन हो रहा है…"; try{ await signInWithCustomToken(auth, v.ct); }catch(e){ b.disabled=false; m.textContent="⚠️ लॉगिन नहीं हुआ — फिर से दबाएँ"; } deleteDoc(ref).catch(()=>{}); }
+    }, () => { b.disabled=false; m.textContent="⚠️ नेट देखें और फिर दबाएँ"; });
+    setTimeout(() => { try{ stop(); }catch(_){} if(b.disabled){ b.disabled=false; m.textContent="⌛ 10 मिनट हो गए — फिर से दबाएँ"; deleteDoc(ref).catch(()=>{}); } }, 10*60e3);
+  };
   $("#fp").onclick = async e => { e.preventDefault(); const em=$("#em").value.trim(); if(!em) return toast("पहले ईमेल लिखें"); if(mobDigits(em)) return helpForm("pw"); try{ await sendPasswordResetEmail(auth,em); toast("रीसेट लिंक ईमेल पर भेजा गया"); }catch(err){ toast(errMsg(err)); } };
 }
 

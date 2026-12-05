@@ -39,7 +39,7 @@ jobs:
           cat > "$RUNNER_TEMP/bot.js" <<'JS'
           const a=require("firebase-admin"), cr=require("crypto");
           a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
-          const db=a.firestore(), TS=a.firestore.Timestamp, NOW=a.firestore.FieldValue.serverTimestamp();
+          const db=a.firestore(), AU=a.auth(), TS=a.firestore.Timestamp, NOW=a.firestore.FieldValue.serverTimestamp();
           const API="https://api.telegram.org/bot"+process.env.TG+"/";
           const tg=async(m,b)=>{ try{ const r=await fetch(API+m,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})}); return await r.json(); }catch(e){ return {ok:false}; } };
           const send=(chat,text)=>tg("sendMessage",{chat_id:chat,text:String(text).slice(0,4000),disable_web_page_preview:true});
@@ -110,6 +110,14 @@ jobs:
                   await send(chat,(yes?"✅ मंज़ूरी दी: ":"❌ मना किया: ")+wName(q[0].data().uid)+" · "+am[2]); n.rep++; continue; }
                 await send(chat,/रिपोर्ट|report/i.test(text)?await dayReport():"✈️ लिखें: रिपोर्ट — अभी तक का आज का हिसाब। बाकी सब अपने-आप आएगा।"); n.rep++; continue; }
             const name=uMap[id]?.name||"वर्कर";
+              // ✈️ बॉस 5-12: नंबर से लॉगिन — वर्कर ने "✅ हाँ लॉगिन CODE" दबाया → उसी फ़ोन में अपने-आप लॉगिन
+              { const lm=text.match(/हाँ\s*लॉगिन\s+([A-Z0-9]{6})/i);
+                if(lm){ const q=(await db.collection("loginReq").where("k","==",lm[1].toUpperCase()).limit(3).get()).docs.filter(d=>d.data().uid===id);
+                  if(!q.length){ await tg("sendMessage",{chat_id:chat,text:"❓ यह लॉगिन माँग पुरानी हो गई — ऐप में फिर से नंबर डालकर ✈️ दबाएँ।",reply_markup:{remove_keyboard:true}}); continue; }
+                  let au=null; try{ au=await AU.getUser(id); }catch(e){} if(!au){ const mb=String(uMap[id].mobile||"").replace(/\D/g,"").slice(-10); try{ au=await AU.getUserByEmail(mb+"@worker.masterconnector.app"); }catch(e){} }
+                  if(!au){ await q[0].ref.update({st:"err",err:"लॉगिन खाता नहीं मिला — मालिक से बात करें"}); await send(chat,"⚠️ आपका लॉगिन खाता नहीं मिला — मालिक से बात करें।"); continue; }
+                  const ct=await AU.createCustomToken(au.uid); await q[0].ref.update({st:"ok",ct,okAt:NOW});
+                  await tg("sendMessage",{chat_id:chat,text:"✅ हो गया — ऐप अपने-आप लॉगिन हो रहा है।",reply_markup:{remove_keyboard:true}}); n.lg=(n.lg||0)+1; continue; } }
               if(/^\/(help|start)$/i.test(text)||/^मदद$/.test(text)){ await send(chat,HELP); continue; }
               if(/^\/password$/i.test(text)||/पासवर्ड|password/i.test(text)){ const s=await pwOf(id); await send(chat,s.pw?"🔑 आपका पासवर्ड: "+s.pw:"🔑 पासवर्ड रिकॉर्ड में नहीं — एडमिन से 🔁 नया पासवर्ड माँगें।"); n.pw++; continue; }
               const cs=await cmdsFor(id);
@@ -132,6 +140,21 @@ jobs:
               if(s.pw && ms(s.at) && ms(s.at)>(t.pwSentAt||0)){ await send(t.chat,"🔁 आपका नया लॉगिन पासवर्ड: "+s.pw); await db.doc("secrets/tg_"+id).set({pwSentAt:ms(s.at)},{merge:true}); n.pw++; } }
             // (6) मालिक/वर्कर को रिपोर्ट और याद
           const ownerChat=tgDocs[OWNER]&&tgDocs[OWNER].chat, upd={};
+          // ✈️ बॉस 5-12: नंबर / Telegram ID से लॉगिन की माँग → उसी के Telegram में एक बटन
+          { const LR=(await db.collection("loginReq").limit(50).get()).docs, l10=m=>String(m||"").replace(/\D/g,"").slice(-10);
+            for(const d of LR){ const x=d.data(); if(Date.now()-(ms(x.at)||0)>10*60e3){ await d.ref.delete(); continue; } if(x.st!=="new") continue;
+              const w=String(x.who||"").trim().replace(/^@/,""), dg=w.replace(/\D/g,""); let uid=null;
+              if(/^[6-9]\d{9}$/.test(l10(dg)) && dg.length<=12) uid=Object.keys(uMap).find(i=>l10(uMap[i].mobile)===l10(dg))||null;
+              if(!uid && /^\d{5,15}$/.test(w)) uid=byChat[w]||null;
+              if(!uid){ await d.ref.update({st:"err",err:"यह नंबर / Telegram ID किसी वर्कर का नहीं मिला"}); continue; }
+              if(uMap[uid].active===false && uMap[uid].status!=="pending"){ await d.ref.update({st:"err",err:"खाता बंद है — मालिक से बात करें"}); continue; }
+              const ch=tgDocs[uid]&&tgDocs[uid].chat;
+              if(!ch){ await d.ref.update({st:"err",err:"आपका Telegram अभी नहीं जुड़ा — मालिक से ✈️ लिंक माँगें (एक बार Start दबाना है)"});
+                if(ownerChat) await send(ownerChat,"🔑 "+wName(uid)+" नंबर से लॉगिन करना चाहते हैं, पर उनका Telegram नहीं जुड़ा।\nउन्हें यह लिंक भेजें (एक बार Start दबाना है):\nhttps://t.me/"+me.result.username+"?start="+tgDocs[uid].code); continue; }
+              const k=code().slice(0,6); await d.ref.update({st:"sent",k,uid});
+              await tg("sendMessage",{chat_id:ch,text:"🔑 MASTER CONNECTOR में लॉगिन की माँग आई है।\nफ़ोन पर दिख रहा कोड: "+k+"\n\nआप ही हैं तो नीचे वाला ✅ बटन दबाएँ।\nआप नहीं हैं तो कुछ न दबाएँ और मालिक को बताएँ।",reply_markup:{keyboard:[[{text:"✅ हाँ लॉगिन "+k}]],one_time_keyboard:true,resize_keyboard:true}}); n.lg=(n.lg||0)+1; } }
+          // 🤖 30% Partner की कमियाँ → मालिक
+          { const PA=(await db.collection("pAlert").limit(20).get()).docs; for(const d of PA){ if(ownerChat) await send(ownerChat,String(d.data().text||"")); await d.ref.delete(); } }
           if(ownerChat && hr>=21 && meta.lastDaily!==dKey){ await send(ownerChat,await dayReport()); upd.lastDaily=dKey; n.rep++; }
           if(hr>=9 && meta.lastFup!==dKey){
             const F=(await db.collection("followups").orderBy("at","desc").limit(2000).get()).docs.map(d=>d.data());
@@ -179,10 +202,11 @@ jobs:
           // 📱 नए फ़ोन/ब्राउज़र से लॉगिन (पहला फ़ोन छोड़कर) → मालिक को एक बार सूचना
           { const LG=(await db.collection("logins").limit(500).get()).docs; const first={}; LG.forEach(d=>{ const x=d.data(), t=ms(x.at)||Infinity; if(!(x.uid in first) || t<first[x.uid]) first[x.uid]=t; });
             for(const d of LG){ const x=d.data(); if(x.sent) continue; await d.ref.update({sent:true});
+              if((ms(x.at)||Infinity)!==first[x.uid] && !x.ok){ const wc=tgDocs[x.uid]&&tgDocs[x.uid].chat; if(wc) await send(wc,"🔔 आपके खाते से नए फ़ोन/ब्राउज़र से लॉगिन हुआ — मालिक की मंज़ूरी तक वह रुका है।\nयह आप नहीं हैं तो तुरंत मालिक को बताएँ।"); }
               if((ms(x.at)||Infinity)!==first[x.uid] && !x.ok && ownerChat){ const ua=String(x.ua||""), dv=(ua.match(/\(([^)]+)\)/)||[])[1]||"";
                 await send(ownerChat,"🔔 "+wName(x.uid)+" नए फ़ोन/ब्राउज़र से लॉगिन करना चाहते हैं — मंज़ूरी तक ऐप रुका है।\nडिवाइस: "+(dv.split(";").slice(-1)[0].trim()||"पता नहीं")+"\n\nमंज़ूरी के लिए लिखें:\nहाँ "+(x.dev||"")+"\nमना करने के लिए:\nना "+(x.dev||"")); n.dev=(n.dev||0)+1; } } }
           await metaRef.set({bot:me.result.username,offset,lastCmd:last,at:NOW,linked:Object.values(tgDocs).filter(t=>t.chat).length,...upd},{merge:true});
-            console.log("TG_OK codes:",n.codes,"linked:",n.linked,"updates:",n.upd,"cmds:",n.cmds,"replies:",n.replies,"pw:",n.pw,"rep:",n.rep,"fup:",n.fup,"pay:",n.pay,"idle:",n.idle,"dev:",n.dev||0);
+            console.log("TG_OK codes:",n.codes,"linked:",n.linked,"updates:",n.upd,"cmds:",n.cmds,"replies:",n.replies,"pw:",n.pw,"rep:",n.rep,"fup:",n.fup,"pay:",n.pay,"idle:",n.idle,"dev:",n.dev||0,"login:",n.lg||0);
           })().catch(e=>{ console.log("ERR",e.code||e.name||""); process.exit(1); });
           JS
           # ⚡ तेज़ जवाब (user 30-11): एक run ~14 मिनट जागता है — Telegram पर नया मैसेज आते ही (1 मिनट के अंदर) बॉट चलता है;
@@ -190,7 +214,9 @@ jobs:
           # 📢 पैनल से नया आदेश (एक वर्कर या "सब") — हर चक्कर में Firebase में सिर्फ़ 2 चीज़ें देखता है, नया हो तो तुरंत Telegram पर सबको एक साथ
           cat > "$RUNNER_TEMP/chk.js" <<'JS'
           const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
-          (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{}; if(!m.lastCmd){ console.log("0"); return; }
+          (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{};             const lr=await db.collection("loginReq").where("st","==","new").limit(1).get(); if(!lr.empty){ console.log("1"); return; }
+            const pa=await db.collection("pAlert").limit(1).get(); if(!pa.empty){ console.log("1"); return; }
+            if(!m.lastCmd){ console.log("0"); return; }
             const q=await db.collection("commands").where("createdAt",">",m.lastCmd).limit(1).get(); console.log(q.empty?"0":"1"); })().catch(()=>console.log("0"));
           JS
           r=0; node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); end=$(( last + 840 ))

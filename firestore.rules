@@ -345,6 +345,22 @@ service cloud.firestore {
       allow delete: if editor();
     }
 
+    // ✈️ बॉस 5-12: सिर्फ़ मोबाइल नंबर / Telegram ID से लॉगिन. अनुरोध की ID 24+ अक्षर (अंदाज़ा नहीं लगता) —
+    // उसी ID से पढ़ना (सूची नहीं). लॉगिन की चाबी सिर्फ़ तब आती है जब वर्कर अपने Telegram में ✅ दबाए (GitHub वाला बॉट)
+    match /loginReq/{id} {
+      allow get, delete: if id.size() >= 24 && id.size() <= 40;
+      allow create: if id.size() >= 24 && id.size() <= 40 && request.resource.data.keys().hasOnly(['who', 'dev', 'at', 'st'])
+        && request.resource.data.who is string && request.resource.data.who.size() <= 40
+        && request.resource.data.dev is string && request.resource.data.dev.size() <= 20
+        && request.resource.data.st == 'new' && request.resource.data.at == request.time;
+      allow list, update: if false;
+    }
+    // 🤖 30% Partner की कमियाँ → मालिक के Telegram (बॉट भेजकर हटा देता है)
+    match /pAlert/{id} {
+      allow create: if isOwner() && request.resource.data.keys().hasOnly(['text', 'at']) && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
+      allow read, delete: if isOwner();
+    }
+
     // बाकी सब बंद
     match /{document=**} { allow read, write: if false; }
   }
