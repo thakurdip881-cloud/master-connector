@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>30% Partner — लाइव सॉफ़्टवेयर पेज</title>
+<style>
+  :root{--bg:#0b1220;--card:#13203a;--line:#26385c;--txt:#e5edf8;--mut:#93a4bf;--acc:#3b82f6;--ok:#22c55e}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--txt);font:17px/1.5 system-ui,sans-serif}
+  header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);position:sticky;top:0;z-index:2}
+  header b{flex:1;font-size:19px} #st{font-size:14px;color:var(--mut)}
+  .card{max-width:520px;margin:30px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  input,button{font:inherit;border-radius:12px;border:1px solid var(--line);padding:12px;width:100%}
+  input{background:#0e1a30;color:var(--txt);margin:6px 0 12px} button{background:var(--acc);color:#fff;border:0;cursor:pointer}
+  button.sec{background:#1d2c4a;color:var(--txt)} .row{display:flex;gap:8px}
+  #feed{max-width:900px;margin:0 auto;padding:10px 12px 150px}
+  .m{padding:10px 12px;border-radius:14px;margin:8px 0;white-space:pre-wrap;word-break:break-word;border:1px solid var(--line);background:var(--card)}
+  .m.u{background:#1e3a8a;border-color:#1e40af;margin-left:15%} .m.w{background:transparent;border-style:dashed;color:var(--mut);font-size:15px}
+  .t{font-size:12px;color:var(--mut);display:block;margin-bottom:2px}
+  #bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);padding:10px;border-top:1px solid var(--line)}
+  #quick{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px} #quick button{width:auto;white-space:nowrap;padding:8px 12px;font-size:15px}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<header><b>💻 30% Partner — लाइव</b><span id="st">लॉगिन करें</span><button id="spk" class="sec" style="width:auto;padding:8px 12px">🔊 बोलना: चालू</button><button id="out" class="sec hide" style="width:auto;padding:8px 12px">बाहर</button></header>
+
+<div id="login" class="card">
+  <h2 style="margin-top:0">🔐 मालिक लॉगिन</h2>
+  <label>मोबाइल नंबर या ईमेल</label><input id="em" autocomplete="username" autocapitalize="none">
+  <label>पासवर्ड</label><input id="pw" type="password" autocomplete="current-password">
+  <button id="go">लॉगिन करें</button>
+  <p id="lerr" style="color:#fca5a5"></p>
+  <p style="color:var(--mut);font-size:14px">यहाँ फ़ोन वाले 30% Partner का काम लाइव दिखता है और बोलकर सुनाया जाता है। फ़ोन में 30% Partner खुला हो या 🫧 तैरता बटन चालू हो।</p>
+</div>
+
+<div id="live" class="hide">
+  <div id="feed"></div>
+  <div id="bar">
+    <div id="quick"></div>
+    <div class="row"><button id="mic" class="sec" style="width:auto">🎤</button><input id="q" placeholder="यहीं से 30% Partner को हुक्म दीजिए…" style="margin:0"><button id="send" style="width:auto">➤</button></div>
+  </div>
+</div>
+
+<script type="module">
+/* 💻 बॉस 5-12: टैब में मोबाइल नंबर + पासवर्ड → फ़ोन वाले 30% Partner का काम लाइव, बोलकर, और यहीं से हुक्म. सब फ़्री (Firebase फ़्री सीमा) */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app = initializeApp({ apiKey: "AIzaSyApw_GttyXeEmHFvKlJjoQFI11KuL4ahxI", authDomain: "master-connector-f2a0d.firebaseapp.com", projectId: "master-connector-f2a0d",
+  storageBucket: "master-connector-f2a0d.firebasestorage.app", messagingSenderId: "542800382335", appId: "1:542800382335:web:8bf9d3ac9ad3b7906bb24a" });
+const auth = getAuth(app), db = getFirestore(app), OWNER = "Y7u25ODNNLOFBiiePyM7oR7Ts6n2";
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+const $ = s => document.querySelector(s);
+const loginId = x => { let d = String(x || "").replace(/[\s\-+]/g, ""); if (/^91\d{10}$/.test(d)) d = d.slice(2); return /^[6-9]\d{9}$/.test(d) ? d + "@worker.masterconnector.app" : String(x || "").trim(); };
+let speakOn = localStorage.getItem("lvSpk") !== "0", seen = 0, unsub = null, hb = null, alive = 0;
+const spkLab = () => $("#spk").textContent = "🔊 बोलना: " + (speakOn ? "चालू" : "बंद"); spkLab();
+$("#spk").onclick = () => { speakOn = !speakOn; localStorage.setItem("lvSpk", speakOn ? "1" : "0"); spkLab(); if (!speakOn) speechSynthesis.cancel(); };
+function say(t){ if (!speakOn || !window.speechSynthesis) return; t = String(t).replace(/https?:\/\/\S+/g, " लिंक ").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}*#_`|<>]/gu, " ");
+  t.split(/(?<=[।.!?\n])/).map(x => x.trim()).filter(Boolean).forEach(x => { const u = new SpeechSynthesisUtterance(x.slice(0, 300)); u.lang = "hi-IN"; u.rate = 0.95; speechSynthesis.speak(u); }); }
+
+$("#go").onclick = async () => { $("#lerr").textContent = ""; const b = $("#go"); b.disabled = true; b.textContent = "लॉगिन हो रहा है…";
+  try { await signInWithEmailAndPassword(auth, loginId($("#em").value), $("#pw").value.trim()); }
+  catch(e){ $("#lerr").textContent = "❌ मोबाइल/ईमेल या पासवर्ड गलत है"; }
+  b.disabled = false; b.textContent = "लॉगिन करें"; };
+$("#pw").onkeydown = e => { if (e.key === "Enter") $("#go").click(); };
+$("#out").onclick = () => signOut(auth);
+
+const tabRef = () => doc(db, "pLive", "tab"), feedRef = () => doc(db, "pLive", "feed");
+async function beat(){ if (document.hidden) return; try { await setDoc(tabRef(), {at: serverTimestamp()}, {merge: true}); } catch(e) {} }
+async function command(t){ t = String(t || "").trim(); if (!t) return; $("#q").value = "";
+  add({k: "w", x: "📤 फ़ोन को हुक्म भेजा: " + t, at: Date.now()});
+  try { await setDoc(tabRef(), {at: serverTimestamp(), cmd: t.slice(0, 1500), cid: String(Date.now())}, {merge: true}); }
+  catch(e){ add({k: "w", x: "⚠️ हुक्म नहीं गया — नेट देखें", at: Date.now()}); } }
+function add(l){ const d = document.createElement("div"); d.className = "m " + (l.k || "a");
+  d.innerHTML = '<span class="t"></span>'; d.querySelector(".t").textContent = new Date(l.at || Date.now()).toLocaleTimeString("hi-IN", {hour: "2-digit", minute: "2-digit"});
+  d.appendChild(document.createTextNode(l.x)); $("#feed").appendChild(d); scrollTo(0, document.body.scrollHeight); }
+["पूरी रिपोर्ट सुनाओ", "कमियाँ बताओ", "कनेक्टर जाँचो", "खुद को ठीक करो", "हुक्म की स्थिति", "मेरा आज का पूरा काम दिखाओ"].forEach(t => {
+  const b = document.createElement("button"); b.className = "sec"; b.textContent = t; b.onclick = () => command(t); $("#quick").appendChild(b); });
+$("#send").onclick = () => command($("#q").value); $("#q").onkeydown = e => { if (e.key === "Enter") command($("#q").value); };
+$("#mic").onclick = () => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) return alert("इस ब्राउज़र में बोलकर लिखना नहीं है — Chrome खोलें");
+  const r = new R(); r.lang = "hi-IN"; r.interimResults = false; r.maxAlternatives = 1; $("#mic").textContent = "👂";
+  r.onresult = e => { const t = e.results[0][0].transcript; $("#q").value = t; command(t); }; r.onend = () => $("#mic").textContent = "🎤"; r.start(); };
+setInterval(() => { const on = Date.now() - alive < 90e3; if (auth.currentUser) $("#st").textContent = on ? "📱 फ़ोन वाला 30% Partner: चालू ✅" : "📱 फ़ोन वाला 30% Partner जुड़ नहीं रहा — फ़ोन में ऐप खोलें"; }, 3000);
+
+onAuthStateChanged(auth, u => {
+  if (unsub) { unsub(); unsub = null; } clearInterval(hb);
+  if (!u){ $("#login").classList.remove("hide"); $("#live").classList.add("hide"); $("#out").classList.add("hide"); $("#st").textContent = "लॉगिन करें"; return; }
+  if (u.uid !== OWNER){ $("#lerr").textContent = "⛔ यह पेज सिर्फ़ मालिक के लिए है"; signOut(auth); return; }
+  $("#login").classList.add("hide"); $("#live").classList.remove("hide"); $("#out").classList.remove("hide");
+  beat(); hb = setInterval(beat, 30e3); document.addEventListener("visibilitychange", beat);
+  let first = true;
+  unsub = onSnapshot(feedRef(), s => { const v = s.data() || {}; alive = v.alive && v.alive.toMillis ? v.alive.toMillis() : (+v.aliveMs || 0);
+    const L = Array.isArray(v.lines) ? v.lines : [];
+    if (first){ $("#feed").innerHTML = ""; L.forEach(add); seen = +v.n || 0; first = false; return; }
+    const n = +v.n || 0, fresh = L.slice(Math.max(0, L.length - (n - seen)));
+    if (n > seen){ fresh.forEach(l => { add(l); if (l.k === "a") say(l.x); }); seen = n; }
+  }, () => add({k: "w", x: "⚠️ जानकारी नहीं आ रही — दोबारा लॉगिन करें", at: Date.now()}));
+});
+</script>
+</body>
+</html>

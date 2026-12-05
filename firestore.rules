@@ -355,6 +355,8 @@ service cloud.firestore {
         && request.resource.data.st == 'new' && request.resource.data.at == request.time;
       allow list, update: if false;
     }
+    // 💻 बॉस 5-12: टैब वाला लाइव पेज ↔ फ़ोन वाला 30% Partner (सिर्फ़ मालिक)
+    match /pLive/{d} { allow read, write: if isOwner(); }
     // 🤖 30% Partner की कमियाँ → मालिक के Telegram (बॉट भेजकर हटा देता है)
     match /pAlert/{id} {
       allow create: if isOwner() && request.resource.data.keys().hasOnly(['text', 'at']) && request.resource.data.text is string && request.resource.data.text.size() <= 4000;
