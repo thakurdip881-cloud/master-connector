@@ -1,6 +1,6 @@
 {
- "v": 1796537228,
- "base": 157,
+ "v": 1796539413,
+ "base": 158,
  "files": {
   "ai-agent.js": "9b25f5b72390ba0cf664c25e9a5e4c07c4bace2c68229b3ba6263b3dd6d451e0",
   "auto.js": "65c89d08da5c57fcd5c7576dd5a8ddce614fb9541f1d94d66645f5fcf46e35b9",
@@ -12,7 +12,7 @@
   "devices.js": "1c191bf7522e4534e168bb95e2a4d77119febfacc4c92b1828d0db41930bd32d",
   "drive.js": "be9ecd613384a74cd95c336125cf5b69527bf3d8d5f4701b4ae9b2766e5c09b5",
   "gk.js": "168073feca7039c4d31d65e38692777cf42d50b4c1e774c55942e5ad1f2a968d",
-  "guide.js": "8bcf2b50cc603b21d47ff0cca6b20c7afa9ba41f1ec9aff86219f1817a47ea01",
+  "guide.js": "722361356595106c73bb594c6e075cd01c319a6c57e7edfed03842720165cd4f",
   "income.js": "a55b9ef2f66ec85d37e8228877deacce0d4be33952598f5817c50a6e7d7f7301",
   "index.html": "05d9921082080a78fa5bd09d3ccc76ef22185da029a062d9fa0ac1936928a0f5",
   "khabar.js": "46e6cfbfffa756d6809d8d4bd5162eb6045652c916bdab14edd1b1a86f34dba8",

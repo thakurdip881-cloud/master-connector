@@ -277,9 +277,13 @@
   // 💻 बॉस 6-12: टैब भी — itel Pad 1 (itel P10001L), 4 GB RAM, 128 GB, Jio 4G SIM, मुख्य काम का डिवाइस. ऐप जिस डिवाइस पर चल रहा है, उसी की जानकारी AI को
   const TAB_PROFILE = "BOSS'S TABLET (fixed): itel Pad 1 (model itel P10001L), 4 GB RAM, 128 GB storage, Jio 4G SIM — his MAIN WORK device (big screen, 💻 टैब मोड: काम की मेज़). He wants app data kept in his account, not stored on the tablet. "
     + "On 4 GB RAM keep heavy work (video, big AI) light — suggest the phone or cloud for heavy jobs. Same voice commands work here: टॉर्च, आवाज़, वाई-फ़ाई/ब्लूटूथ/लोकेशन, स्क्रीनशॉट, लॉक, सूचना दिखाओ, <any> सेटिंग खोलो, इजाज़त दे दो, फ़ोन का हाल, सफ़ाई, सब ठीक?, आज का सार. ";
-  const DEVICES = "BOSS'S DEVICES: (1) TECNO POVA 6 Pro 5G phone — YouTube work; (2) itel Pad 1 tablet — main work; (3) up to 15 family phones on Jio/Airtel, linked in '📱 15 फ़ोन' (owner-only, no owner Gmail on them). ";
-  const isTabDev = () => { try { const h = JSON.parse((A && A.phoneHealth && A.phoneHealth()) || "{}"); return /P10001L|itel/i.test(h.model || ""); } catch(e) { return false; } };
-  const profNow = () => DEVICES + (isTabDev() ? TAB_PROFILE + "THIS APP IS RUNNING ON THE TABLET NOW. " : PROFILE);
+  const MOTO_PROFILE = "BOSS'S PHONE (fixed): Moto g64 5G, 12 GB + 4 GB RAM boost, 256 GB storage, Jio True 5G, display 2400x1080, cameras 16MP front / 50MP+8MP rear. One of his two personal TEST phones (other: TECNO POVA 6 Pro). ";
+  const DEVICES = "BOSS'S DEVICES: his 2 personal/test phones = TECNO POVA 6 Pro 5G + Moto g64 5G; itel Pad 1 tablet — main work; (3) up to 15 family phones on Jio/Airtel, linked in '📱 15 फ़ोन' (owner-only, no owner Gmail on them). ";
+  const devModel = () => { try { return (JSON.parse((A && A.phoneHealth && A.phoneHealth()) || "{}").model || ""); } catch(e) { return ""; } };
+  const profNow = () => { const m = devModel();
+    if (/P10001L|itel/i.test(m)) return DEVICES + TAB_PROFILE + "THIS APP IS RUNNING ON THE TABLET NOW. ";
+    if (/moto|g64/i.test(m)) return DEVICES + MOTO_PROFILE + "THIS APP IS RUNNING ON THE MOTO g64 PHONE NOW. ";
+    return DEVICES + PROFILE + "THIS APP IS RUNNING ON THE TECNO phone NOW. "; };
   window.PHONE_PROFILE = PROFILE;
   function phoneCtx(){
     const PROFILE = profNow();
