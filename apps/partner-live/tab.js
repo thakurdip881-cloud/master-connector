@@ -32,7 +32,7 @@
       + sec("tpOrd", "📋 तुरंत आदेश", "<div id='tpOrdL'></div><button id='tpOrdA'>➕ नया आदेश</button>")
       + sec("tpDev", "📱 15 फ़ोन", "<div id='tpDevL' class='r mut'>ला रहा हूँ…</div><button id='tpDevO'>📱 पूरा डिब्बा</button><button id='tpDevR'>🔄</button>")
       + sec("tpLive", "💻 फ़ोन का लाइव काम (लैपटॉप/टैब)", "<div class='r mut'>फ़ोन पर 30% Partner जो कर रहा है, वह लैपटॉप या टैब के Chrome में लाइव — और वहीं से हुक्म भेजें। मालिक वाले Gmail से खुलता है।</div><button class='pri' id='tpLiveO'>🌐 लाइव पेज खोलो</button><button id='tpLiveC'>📋 लिंक कॉपी</button>")
-      + sec("tpQ", "⚡ झट-बटन", "<button data-c='मिलकर देखें'>🤝 मिलकर देखें</button><button data-c='फ़ाइनल योजनाएँ'>📋 फ़ाइनल योजनाएँ</button><button data-c='फ़ोन तैयार?'>🌡️ फ़ोन तैयार?</button><button data-c='मेरे बाकी काम'>📌 बाकी काम</button><button data-c='रिकवरी कॉपी भेजो'>🆘 रिकवरी</button><button data-c='अपडेट करो'>⬇️ अपडेट</button>"
+      + sec("tpQ", "⚡ झट-बटन", "<button data-c='मिलकर देखें'>🤝 मिलकर देखें</button><button data-c='फ़ाइनल योजनाएँ'>📋 फ़ाइनल योजनाएँ</button><button data-c='फ़ोन तैयार?'>🌡️ फ़ोन तैयार?</button><button data-c='सफ़ाई'>🧹 सफ़ाई</button><button data-c='मेरे बाकी काम'>📌 बाकी काम</button><button data-c='रिकवरी कॉपी भेजो'>🆘 रिकवरी</button><button data-c='अपडेट करो'>⬇️ अपडेट</button>"
         + "<div class='mut' style='margin-top:6px'>⌨️ Alt+1 सब ठीक? · Alt+2 सार · Alt+3 15 फ़ोन · Alt+4 मिलकर देखें · Esc बंद<br>🪟 दो ऐप साथ: हाल के ऐप (□) → 30% Partner के ऊपर दबाएँ → \"Split screen\"</div>");
     const on = (id, f) => { const e = P.querySelector("#" + id); if (e) e.onclick = f; };
     on("tpX", () => setMode(false));
