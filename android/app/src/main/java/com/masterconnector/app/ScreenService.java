@@ -103,13 +103,10 @@ public class ScreenService extends Service {
             try {
                 if (now - lastReqCheck > (reqUntil > now ? 15000 : 5000)) { lastReqCheck = now; checkReq(); }
                 boolean live = reqUntil > now;
-                // 🛑 बॉस 6-12: पीछे से कुछ नहीं — मालिक देख नहीं रहे तो 2 मिनट बाद सेवा खुद बंद
-                if (!live && now - startedAt > 120_000L) { stopSelf(); return; }
-                // मालिक देख रहे हों: हर 2 सेकंड साफ़ फ़ोटो
-                long gap = 2000L;
-                if (live && (ScreenService.now || lastShot == 0 || now - lastShot >= gap)) { ScreenService.now = false; if (shot()) lastShot = now; }
+                // 👷 बॉस 6-12: ड्यूटी भर जीवित (एक बार Allow). मालिक "देखें" दबाएँ तभी हर 2 सेकंड साफ़ फ़ोटो — बाकी समय चुप (कोई फ़ोटो नहीं → बैटरी कम). ड्यूटी खत्म = DutyService/stopScreen से बंद.
+                if (live && (ScreenService.now || lastShot == 0 || now - lastShot >= 2000L)) { ScreenService.now = false; if (shot()) lastShot = now; }
             } catch (Exception e) { }
-            if (h != null && running) h.postDelayed(this, ScreenService.now ? 300 : 1000);
+            if (h != null && running) h.postDelayed(this, ScreenService.now ? 300 : (reqUntil > now ? 1000 : 5000));
         }
     };
 

@@ -540,7 +540,6 @@ onAuthStateChanged(auth, async user => {
         $("#logoutBtn").classList.remove("hidden"); sub(onSnapshot(lr, s2=>{ const v=s2.data(); if(v&&v.ok===true) location.reload(); }, ()=>{})); return; } }
   }catch(_){}
   resumeNativeDuty();
-  try{ watchScreenAsk(); }catch(_){}
   if(!canEdit) setTimeout(()=>window.__mcAlarms&&window.__mcAlarms(),4000);
   startAIBox();
   watchCommands();
@@ -690,27 +689,7 @@ function startScrWatch(dutyId){ if(scrFor===dutyId) return; stopScrWatch(); scrF
     if(u>Date.now()){ sendShot(); const t0=Date.now(); let lastS=t0; const stop=bgTimer(5000,()=>{ if(Date.now()>u){ stop(); if(scrStopLive===stop) scrStopLive=null; return; } if(Date.now()-t0>120000 && Date.now()-lastS<30000) return; lastS=Date.now(); sendShot(); }); scrStopLive=stop; } }, ()=>{}); }
 function stopScrWatch(){ try{ scrStopIv&&scrStopIv(); scrStopLive&&scrStopLive(); scrReqUnsub&&scrReqUnsub(); }catch(_){} scrStopIv=scrStopLive=scrReqUnsub=null; scrFor=null; }
 // फ़ोन ऐप: स्क्रीन जाँच native से (हर ड्यूटी पर एक बार "Allow")
-// 👁️ बॉस 6-12: स्क्रीन सिर्फ़ मालिक माँगें तब — वर्कर को बड़ा बटन, एक दबाव; समय पूरा या मालिक बंद करें तो अपने-आप बंद (पीछे कुछ नहीं चलता)
-let scrAskUn=null, scrOffT=null, scrAskedAt=0;
-function watchScreenAsk(){
-  if(!NATIVE || canEdit || scrAskUn || typeof NATIVE.startScreen!=="function") return;
-  scrAskUn=onSnapshot(doc(db,"screenReq",me.uid), s=>{
-    const d=s.data()||{}, until=toD(d.until)?.getTime()||0, at=toD(d.at)?.getTime()||0;
-    clearTimeout(scrOffT);
-    if(until<=Date.now()){ try{ NATIVE.stopScreen&&NATIVE.stopScreen(); }catch(_){} const b=$("#scrAskBox"); if(b) b.remove(); return; }
-    scrOffT=setTimeout(()=>{ try{ NATIVE.stopScreen&&NATIVE.stopScreen(); }catch(_){} }, Math.min(until-Date.now(), 30*60000));
-    if(NATIVE.screenOn && NATIVE.screenOn()) return;
-    if(at && at===scrAskedAt) return; scrAskedAt=at;
-    let b=$("#scrAskBox"); if(b) b.remove();
-    b=document.createElement("div"); b.id="scrAskBox";
-    b.style.cssText="position:fixed;left:12px;right:12px;bottom:18px;z-index:99;background:#0b5;color:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 24px #0006;font-size:17px";
-    b.innerHTML=`<b>👁️ मालिक आपकी स्क्रीन देखना चाहते हैं</b><div style="font-size:14px;margin:4px 0 10px">${Math.max(1,Math.round((until-Date.now())/60000))} मिनट तक · बाद में अपने-आप बंद · पीछे कुछ नहीं चलेगा</div><div style="display:flex;gap:8px"><button id="scrYes" style="flex:2;background:#fff;color:#075;border:0;border-radius:12px;padding:12px;font-weight:bold;font-size:17px">✅ स्क्रीन दिखाएँ</button><button id="scrNo" style="flex:1;background:transparent;color:#fff;border:1px solid #fff;border-radius:12px;padding:12px">बाद में</button></div>`;
-    document.body.appendChild(b);
-    $("#scrYes").onclick=()=>{ b.remove(); try{ NATIVE.startScreen(me.uid, me.refreshToken||""); toast("📱 फ़ोन पूछे तो 'Start now' / 'शुरू करें' दबाएँ"); }catch(_){} };
-    $("#scrNo").onclick=()=>b.remove();
-  }, ()=>{});
-}
-function nativeScreen(){ return; /* 🛑 बॉस 6-12: पीछे से स्क्रीन जाँच बंद (सबके लिए) — अब watchScreenAsk */ if(canEdit || scrNativeAsked || !NATIVE || typeof NATIVE.startScreen!=="function") return; scrNativeAsked=true; try{ NATIVE.startScreen(me.uid, me.refreshToken||""); }catch(_){} }
+function nativeScreen(){ if(canEdit || scrNativeAsked || !NATIVE || typeof NATIVE.startScreen!=="function") return; scrNativeAsked=true; try{ NATIVE.startScreen(me.uid, me.refreshToken||""); }catch(_){} }
 const nativeScreenOn = () => { try{ return !!(NATIVE && typeof NATIVE.screenOn==="function" && NATIVE.screenOn()); }catch(_){ return false; } };
 // 💻 PC पर काम: आज की अनुमति है?
 async function pcAllowed(){ try{ const s=await getDoc(doc(db,"devReq",me.uid)); const r=s.data(); return !!(r && r.status==="ok" && (toD(r.okUntil)?.getTime()||0)>Date.now()); }catch(_){ return false; } }
@@ -782,11 +761,11 @@ function showMsgBox(uid,name){ const p=$("#popup"); p.classList.remove("hidden")
 // Android ऐप में: native service हर 2 मिनट location देखती है (फ़ोन लॉक होने पर भी)
 function nativeStart(id, lat, lng){
   if(!NATIVE) return false;
-  // 🛑 बॉस 6-12: किसी के भी फ़ोन पर पीछे से ड्यूटी-जगह जाँच (हर 2 मिनट) और स्क्रीन जाँच नहीं — फ़ोन धीमा/गर्म होता है, बैटरी जाती है.
-  // ड्यूटी शुरू/खत्म, शुरू की जगह, रिपोर्ट पहले जैसे रहते हैं. पहले से चल रही सेवा भी यहीं बंद हो जाती है.
-  nativeStop(); try{ NATIVE.stopScreen && NATIVE.stopScreen(); }catch(e){} return true;
+  // 👷 बॉस 6-12: ड्यूटी चालू = वर्कर एक बार "Allow" — फिर ड्यूटी भर मालिक जब चाहे चुपचाप स्क्रीन देख सके.
+  // सेवा चुप रहती है (कोई फ़ोटो नहीं); सिर्फ़ मालिक "देखें" दबाएँ तब फ़ोटो जाती है → बैटरी कम. ड्यूटी खत्म = सब बंद.
+  try{ NATIVE.startDuty(id, lat==null?"":String(lat), lng==null?"":String(lng), me.refreshToken||""); nativeScreen(); return true; }catch(e){ return false; }
 }
-function nativeStop(){ try{ NATIVE && NATIVE.stopDuty(); }catch(e){} }
+function nativeStop(){ try{ NATIVE && NATIVE.stopDuty(); }catch(e){} try{ NATIVE && NATIVE.stopScreen && NATIVE.stopScreen(); }catch(e){} }
 let resumed = false;
 async function resumeNativeDuty(){
   if(!NATIVE || resumed) return; resumed = true;

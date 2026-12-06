@@ -73,10 +73,10 @@ setupDipAI = function setupDipAI(){
 showScreen = function showScreen(uid, name, dutyId, back){
   try{ addDoc(collection(db,"audit"),{at:serverTimestamp(),by:me.uid,byName:profile?.name||"Admin",uid,name:name||"",act:"🖥️ स्क्रीन जाँची"}).catch(()=>{}); }catch(_){}
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unF=null;
-  const ask=async()=>{ try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+15*60000)),by:me.uid,at:serverTimestamp()}); }catch(e){ toast(errMsg(e)); } };
+  const ask=async()=>{ try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+60*60000)),by:me.uid,at:serverTimestamp()}); }catch(e){ toast(errMsg(e)); } };
   p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">🖥️ ${esc(name)} की स्क्रीन</h3><span>${back?`<button class="sec sm" id="ssB">⬅ वापस</button> `:""}<button class="sec sm" id="ssX">बंद</button></span></div>
-    <p class="muted" id="ssT">⏳ वर्कर के फ़ोन पर "✅ स्क्रीन दिखाएँ" का बटन गया है — वह दबाते ही स्क्रीन यहाँ आएगी (15 मिनट, फिर अपने-आप बंद)…</p><div id="ssI"></div>
-    <button class="sec" id="ssM" style="width:100%;margin-top:8px">🔄 15 मिनट और देखें</button>
+    <p class="muted" id="ssT">⏳ स्क्रीन आ रही है… (वर्कर ड्यूटी पर हो और उसने शुरू में Allow किया हो तभी)</p><div id="ssI"></div>
+    <button class="sec" id="ssM" style="width:100%;margin-top:8px">🔄 1 घंटा और देखें</button>
     ${dutyId?`<h3 style="margin:14px 0 4px">🙂 चेहरा</h3><div id="ssF" class="muted">⏳ चेहरे + स्क्रीन का 30 सेकंड वीडियो आ रहा है… वर्कर का ऐप खुला होना चाहिए</div>`:`<p class="muted">🙂 चेहरे + स्क्रीन का 30 सेकंड वीडियो होम पर "🎥 आखिरी रिकॉर्डिंग देखें" में आएगा।</p>`}</div>`;
   const stop=()=>{ try{ un&&un(); unF&&unF(); }catch(_){} setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date()),by:me.uid,at:serverTimestamp()}).catch(()=>{}); };   // 🛑 बंद करते ही वर्कर के फ़ोन पर भी बंद
   $("#ssX").onclick=()=>{ stop(); p.classList.add("hidden"); };
@@ -85,9 +85,8 @@ showScreen = function showScreen(uid, name, dutyId, back){
     const fresh=d.vidRec && (toD(d.watchAt)?.getTime()||0) > t0-60000, key=`${fresh}|${d.vidRec||""}|${d.chkImg?String(d.chkImg).length:0}`; if(f.dataset.k===key) return; f.dataset.k=key;
     f.innerHTML=(fresh?`<button class="sec vidrec" data-rec="${esc(d.vidRec)}" style="width:100%">🎥 नया 30 सेकंड वीडियो (चेहरा + स्क्रीन) देखें</button><div></div>`:`<p class="muted">⏳ चेहरे + स्क्रीन का 30 सेकंड वीडियो आ रहा है… वर्कर का ऐप खुला होना चाहिए</p>${d.vidRec?`<button class="sec sm vidrec" data-rec="${esc(d.vidRec)}">🎥 पिछली रिकॉर्डिंग देखें</button><div></div>`:""}`)
       +(safeImg(d.chkImg)?`<p class="muted" style="margin-top:8px">📸 आखिरी सेल्फ़ी जाँच: ${fmtT(d.chkAt)}</p><img src="${safeImg(d.chkImg)}" style="width:120px;height:120px;object-fit:cover;border-radius:10px">`:""); }, ()=>{}); }
-  $("#ssM").onclick=()=>{ ask(); toast("🔄 15 मिनट और"); };
+  $("#ssM").onclick=()=>{ ask(); toast("🔄 1 घंटा और"); };
   ask();
-  addDoc(collection(db,"commands"),{text:"👁️ मालिक आपकी स्क्रीन देखना चाहते हैं — MASTER CONNECTOR खोलें और '✅ स्क्रीन दिखाएँ' दबाएँ (15 मिनट, फिर अपने-आप बंद)",to:uid,toName:name||"",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:profile?.name||"मालिक",createdAt:serverTimestamp()}).catch(()=>{});
   un=onSnapshot(doc(db,"screens",uid), s=>{ const x=s.data(); const t=$("#ssT"), i=$("#ssI"); if(!t) return;
     if(!x || !safeImg(x.img)){ t.textContent="⏳ अभी स्क्रीन नहीं आई। फ़ोन पर नया MASTER CONNECTOR ऐप (स्क्रीन जाँच वाला) या PC पर स्क्रीन-शेयर चालू होना चाहिए।"; return; }
     t.textContent=`${x.src==="pc"?"💻 PC":"📱 फ़ोन"} · ${fmtD(x.at)} ${fmtT(x.at)}`; i.innerHTML=`<img src="${safeImg(x.img)}" style="width:100%;border-radius:10px;border:1px solid #ddd">`; }, e=>{ const t=$("#ssT"); if(t) t.textContent=errMsg(e); });
@@ -119,7 +118,7 @@ showLive = async function showLive(uid, name, back){
     if(v==="scr"||v==="both") toast("🖥️ वर्कर से स्क्रीन माँगी — PC पर वर्कर को एक बार 'दबाएँ' करना होगा"); }); { const b=$("#lvB"); if(b) b.onclick=()=>{ stop(); back(); }; }
   $("#lvMs").onclick=async()=>{ const t=$("#lvM").value.trim(); if(!t) return toast("मैसेज लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); $("#lvM").value=""; toast("✅ मैसेज भेजा"); }catch(e){ toast(errMsg(e)); } };
   // फ़ोन की स्क्रीन फ़ोटो (हर 5 सेकंड) + 30 सेकंड वीडियो का बैकअप
-  try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+15*60000)),by:me.uid,at:serverTimestamp()}); }catch(_){}
+  try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+60*60000)),by:me.uid,at:serverTimestamp()}); }catch(_){}
   unS=onSnapshot(doc(db,"screens",uid), s=>{ const x=s.data(), i=$("#lvI"), v=$("#lvS"); if(!i || (v&&v.style.display==="block")) return; if(x&&safeImg(x.img)) i.innerHTML=`<img src="${safeImg(x.img)}" style="width:100%;border-radius:10px;border:1px solid #ddd"><p class="muted">${x.src==="pc"?"💻 PC":"📱 फ़ोन"} · ${fmtT(x.at)}</p>`; }, ()=>{});
   try{ await pc.setLocalDescription(await pc.createOffer()); await iceDone(pc);
     await setDoc(doc(db,"live",uid),{sid,offer:pc.localDescription.sdp,by:me.uid,at:serverTimestamp(),stop:false});
