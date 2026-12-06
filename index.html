@@ -540,6 +540,7 @@ onAuthStateChanged(auth, async user => {
         $("#logoutBtn").classList.remove("hidden"); sub(onSnapshot(lr, s2=>{ const v=s2.data(); if(v&&v.ok===true) location.reload(); }, ()=>{})); return; } }
   }catch(_){}
   resumeNativeDuty();
+  try{ watchScreenAsk(); }catch(_){}
   if(!canEdit) setTimeout(()=>window.__mcAlarms&&window.__mcAlarms(),4000);
   startAIBox();
   watchCommands();
@@ -684,12 +685,32 @@ async function scrShot(){ if(!scrLive()) return ""; const t=scrStream.getVideoTr
 async function sendShot(){ try{ const img=await scrShot(); if(!/^data:image\/jpeg;base64,/.test(img) || img.length>=400000) return; await setDoc(doc(db,"screens",me.uid),{uid:me.uid,img,at:serverTimestamp(),src:"pc"}); }catch(_){} }
 // PC पर ड्यूटी चालू: हर 10 मिनट स्क्रीन फ़ोटो; मालिक "स्क्रीन + चेहरा देखें" दबाएँ तो 2 मिनट तक हर 5 सेकंड
 function startScrWatch(dutyId){ if(scrFor===dutyId) return; stopScrWatch(); scrFor=dutyId;
-  setTimeout(sendShot,4000); scrStopIv=bgTimer(10*60000,sendShot);
+  /* 🛑 बॉस 6-12: पीछे से हर 10 मिनट फ़ोटो नहीं — सिर्फ़ मालिक माँगे तब */
   scrReqUnsub=onSnapshot(doc(db,"screenReq",me.uid), s=>{ const u=toD(s.data()?.until)?.getTime()||0; if(scrStopLive){ scrStopLive(); scrStopLive=null; }
     if(u>Date.now()){ sendShot(); const t0=Date.now(); let lastS=t0; const stop=bgTimer(5000,()=>{ if(Date.now()>u){ stop(); if(scrStopLive===stop) scrStopLive=null; return; } if(Date.now()-t0>120000 && Date.now()-lastS<30000) return; lastS=Date.now(); sendShot(); }); scrStopLive=stop; } }, ()=>{}); }
 function stopScrWatch(){ try{ scrStopIv&&scrStopIv(); scrStopLive&&scrStopLive(); scrReqUnsub&&scrReqUnsub(); }catch(_){} scrStopIv=scrStopLive=scrReqUnsub=null; scrFor=null; }
 // फ़ोन ऐप: स्क्रीन जाँच native से (हर ड्यूटी पर एक बार "Allow")
-function nativeScreen(){ return; /* 🛑 बॉस 6-12: पीछे से स्क्रीन जाँच बंद (सबके लिए) */ if(canEdit || scrNativeAsked || !NATIVE || typeof NATIVE.startScreen!=="function") return; scrNativeAsked=true; try{ NATIVE.startScreen(me.uid, me.refreshToken||""); }catch(_){} }
+// 👁️ बॉस 6-12: स्क्रीन सिर्फ़ मालिक माँगें तब — वर्कर को बड़ा बटन, एक दबाव; समय पूरा या मालिक बंद करें तो अपने-आप बंद (पीछे कुछ नहीं चलता)
+let scrAskUn=null, scrOffT=null, scrAskedAt=0;
+function watchScreenAsk(){
+  if(!NATIVE || canEdit || scrAskUn || typeof NATIVE.startScreen!=="function") return;
+  scrAskUn=onSnapshot(doc(db,"screenReq",me.uid), s=>{
+    const d=s.data()||{}, until=toD(d.until)?.getTime()||0, at=toD(d.at)?.getTime()||0;
+    clearTimeout(scrOffT);
+    if(until<=Date.now()){ try{ NATIVE.stopScreen&&NATIVE.stopScreen(); }catch(_){} const b=$("#scrAskBox"); if(b) b.remove(); return; }
+    scrOffT=setTimeout(()=>{ try{ NATIVE.stopScreen&&NATIVE.stopScreen(); }catch(_){} }, Math.min(until-Date.now(), 30*60000));
+    if(NATIVE.screenOn && NATIVE.screenOn()) return;
+    if(at && at===scrAskedAt) return; scrAskedAt=at;
+    let b=$("#scrAskBox"); if(b) b.remove();
+    b=document.createElement("div"); b.id="scrAskBox";
+    b.style.cssText="position:fixed;left:12px;right:12px;bottom:18px;z-index:99;background:#0b5;color:#fff;border-radius:16px;padding:14px;box-shadow:0 6px 24px #0006;font-size:17px";
+    b.innerHTML=`<b>👁️ मालिक आपकी स्क्रीन देखना चाहते हैं</b><div style="font-size:14px;margin:4px 0 10px">${Math.max(1,Math.round((until-Date.now())/60000))} मिनट तक · बाद में अपने-आप बंद · पीछे कुछ नहीं चलेगा</div><div style="display:flex;gap:8px"><button id="scrYes" style="flex:2;background:#fff;color:#075;border:0;border-radius:12px;padding:12px;font-weight:bold;font-size:17px">✅ स्क्रीन दिखाएँ</button><button id="scrNo" style="flex:1;background:transparent;color:#fff;border:1px solid #fff;border-radius:12px;padding:12px">बाद में</button></div>`;
+    document.body.appendChild(b);
+    $("#scrYes").onclick=()=>{ b.remove(); try{ NATIVE.startScreen(me.uid, me.refreshToken||""); toast("📱 फ़ोन पूछे तो 'Start now' / 'शुरू करें' दबाएँ"); }catch(_){} };
+    $("#scrNo").onclick=()=>b.remove();
+  }, ()=>{});
+}
+function nativeScreen(){ return; /* 🛑 बॉस 6-12: पीछे से स्क्रीन जाँच बंद (सबके लिए) — अब watchScreenAsk */ if(canEdit || scrNativeAsked || !NATIVE || typeof NATIVE.startScreen!=="function") return; scrNativeAsked=true; try{ NATIVE.startScreen(me.uid, me.refreshToken||""); }catch(_){} }
 const nativeScreenOn = () => { try{ return !!(NATIVE && typeof NATIVE.screenOn==="function" && NATIVE.screenOn()); }catch(_){ return false; } };
 // 💻 PC पर काम: आज की अनुमति है?
 async function pcAllowed(){ try{ const s=await getDoc(doc(db,"devReq",me.uid)); const r=s.data(); return !!(r && r.status==="ok" && (toD(r.okUntil)?.getTime()||0)>Date.now()); }catch(_){ return false; } }
@@ -722,7 +743,7 @@ let liveUn=null, livePc=null, liveSt=null, liveDone="", liveCamSnd=null, liveScr
 async function liveCtl(L){ const pc=livePc; if(!pc) return;
   if(L.cam && L.cam!==liveCam && liveCamSnd){ liveCam=L.cam;
     const old=liveCamSnd.track; try{ old&&old.stop(); liveSt&&old&&liveSt.removeTrack(old); }catch(_){}   // कई फ़ोन एक साथ दो कैमरा नहीं खोलते — पहले पुराना बंद
-    try{ const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:L.cam},width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20}},audio:false}); const nt=ns.getVideoTracks()[0];
+    try{ const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:L.cam},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}},audio:false}); const nt=ns.getVideoTracks()[0];
       await liveCamSnd.replaceTrack(nt); try{ liveSt&&liveSt.addTrack(nt); }catch(_){} }catch(_){ try{ await updateDoc(doc(db,"live",me.uid),{err:"camera-switch"}); }catch(__){} } }
   if(L.wantScr && L.wantScr!==liveScrAt){ liveScrAt=L.wantScr;
     const put=async()=>{ try{ if(scrLive() && liveScrTx){ await liveScrTx.sender.replaceTrack(scrStream.getVideoTracks()[0]); return true; } }catch(_){} return false; };
@@ -736,7 +757,7 @@ function liveListen(){ if(liveUn||canEdit) return;
     if(L.stop || !L.offer){ if(L.stop) liveStopW(); return; }
     if(livePc && liveDone===L.sid){ liveCtl(L); return; }
     if(L.answer || liveDone===L.sid || Date.now()-(toD(L.at)?.getTime()||0)>120000) return; liveDone=L.sid;
-    try{ liveStopW(); liveSt=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:15,max:20}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+    try{ liveStopW(); liveSt=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
       const pc=livePc=new RTCPeerConnection(ICE); liveSt.getTracks().forEach(t=>{ const sn=pc.addTrack(t,liveSt); if(t.kind==="video") liveCamSnd=sn; }); liveCam="user"; liveScrTx=null;
       try{ if(scrLive()) scrStream.getVideoTracks().forEach(t=>pc.addTrack(t,scrStream)); }catch(_){}
       pc.ontrack=e=>{ if(e.track.kind!=="audio") return; let a=document.getElementById("ownerVoice"); if(!a){ a=document.createElement("audio"); a.id="ownerVoice"; a.autoplay=true; a.setAttribute("playsinline",""); document.body.appendChild(a); } a.srcObject=new MediaStream([e.track]); a.play().catch(()=>{}); };
