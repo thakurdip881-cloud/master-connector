@@ -101,16 +101,16 @@ let GUIDE="";
     catch(_){ const ga=$("#getApk"); if(ga){ ga.style.display="block"; ga.textContent="📱 आवाज़ के लिए नया DIP Tour ऐप डालें (यहाँ दबाएँ)"; } toast("🔊 आवाज़ के लिए ऊपर पीले बटन से नया ऐप डालें"); } };
   document.body.appendChild(g); }
 // 🪪 ID कार्ड — ग्राहक की पहचान, हर पैनल में एक जैसा
-const ID_PHOTO="🪪 ID फ़ोटो", CO_MAIL="thakurdip881@gmail.com";
+const ID_PHOTO="🪪 ID फ़ोटो", CO_MAIL="thakurdip881@gmail.com", CO_TG="WorkforhomeIndia";
 const idOf=c=>"C"+String(c.mobile||"").slice(-4)+String(c.uid||c.id||"").slice(0,3).toUpperCase();
 function idCardHtml(c,img,logo,mob){ const e=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
   const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img||"");
   return `<div style="max-width:360px;margin:0 auto;border-radius:16px;overflow:hidden;background:#fff;border:1px solid #d6dde8;box-shadow:0 4px 14px rgba(0,0,0,.12);color:#14213d">
   <div style="background:#0b5d4b;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px"><img src="${e(logo)}" alt="" style="width:40px;height:40px;border-radius:50%;border:2px solid #f5c518;flex:none"><div style="line-height:1.2"><b style="font-size:16px">DIP Tour & Travels</b><br><small style="opacity:.9">ग्राहक पहचान पत्र</small></div></div>
   <div style="display:flex;gap:12px;padding:12px"><div style="flex:none;width:86px;height:106px;border-radius:10px;overflow:hidden;background:#eef1f6;display:flex;align-items:center;justify-content:center;font-size:40px;border:2px solid #0e8a6a">${ok?`<img src="${img}" alt="" style="width:100%;height:100%;object-fit:cover">`:"👤"}</div>
-   <div style="min-width:0;font-size:14px;line-height:1.55"><b style="font-size:18px">${e(c.name||"—")}</b><br>🆔 <b style="letter-spacing:1px">${e(idOf(c))}</b><br>📱 ${e(mob??c.mobile??"—")}${(c.refCode||c.refRaw)?`<br>👷 वर्कर ID: ${e(c.refCode||c.refRaw)}`:""}<br><span style="word-break:break-all">✉️ ${CO_MAIL}</span></div></div>
-  <div style="background:#f5c518;color:#0b5d4b;padding:6px 12px;font-size:12px;font-weight:700;text-align:center">बात करते समय यही पहचान दिखेगी</div></div>`; }
-const idSayText=(c,mob)=>"ग्राहक पहचान पत्र। नाम "+(c.name||"")+"। आईडी "+idOf(c).split("").join(" ")+"। मोबाइल "+String(mob??c.mobile??"").split("").join(" ")+"।";
+   <div style="min-width:0;font-size:14px;line-height:1.55"><b style="font-size:18px">${e(c.name||"—")}</b><br>🆔 <b style="letter-spacing:1px">${e(idOf(c))}</b><br>📱 ${e(mob??c.mobile??"—")}${(c.refCode||c.refRaw)?`<br>👷 वर्कर ID: ${e(c.refCode||c.refRaw)}`:""}</div></div>
+  <div style="background:#f5c518;color:#0b5d4b;padding:7px 12px;font-size:13px;font-weight:700;line-height:1.5"><div style="text-align:center">📞 सपोर्ट (सिर्फ़ ये 2)</div><span style="word-break:break-all">✉️ ${CO_MAIL}</span><br>✈️ Telegram: @${CO_TG}</div></div>`; }
+const idSayText=(c,mob)=>"ग्राहक पहचान पत्र। नाम "+(c.name||"")+"। आईडी "+idOf(c).split("").join(" ")+"। मोबाइल "+String(mob??c.mobile??"").split("").join(" ")+"। सपोर्ट के लिए ईमेल और टेलीग्राम।";
 // 🔊 हर संदेश/जवाब सुनें — फ़ोन की अपनी आवाज़ (डेटा नहीं)
 let sayBtn=null;
 function sayStop(){ try{ window.TourNative&&window.TourNative.stop&&window.TourNative.stop(); }catch(_){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(_){} if(sayBtn){ sayBtn.textContent="🔊 सुनें"; sayBtn=null; } }
