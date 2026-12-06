@@ -195,11 +195,13 @@
   <input id="keyIn" placeholder="AIza... वाली चाबी" autocomplete="off">
   <button class="ib" id="pasteKey" style="width:100%">📋 पेस्ट करें</button>
   <button class="big" id="saveKey">✅ सेव करें</button>
+  <p id="key1Stat" style="margin:4px 0;font-weight:bold">—</p>
   <h3 style="margin-bottom:4px">🔑 दूसरी चाबी (ज़रूरी नहीं)</h3>
   <p style="margin:2px 0">ज़्यादा सवालों के लिए: किसी <b>दूसरी Google ID</b> से ऊपर वाले तरीके से एक और चाबी बनाकर यहाँ डालें। पहली चाबी की लिमिट भरते ही ऐप अपने-आप इसे इस्तेमाल करेगा।</p>
   <input id="key2In" placeholder="AIza... वाली दूसरी चाबी" autocomplete="off">
   <button class="ib" id="pasteKey2" style="width:100%">📋 पेस्ट करें</button>
   <button class="big" id="saveKey2">✅ दूसरी चाबी सेव करें</button>
+  <p id="key2Stat" style="margin:4px 0;font-weight:bold">—</p>
   <h3 style="margin-bottom:4px">🗣️ जवाब कैसे चाहिए? (अपनी पसंद)</h3>
   <textarea id="prefIn" rows="4" style="width:100%;margin:6px 0" placeholder="जैसे: मेरा नाम दीप है। मेरा बिज़नेस 5 वर्कर वाला है। जवाब छोटे, पॉइंट में, हिंदी में दो।"></textarea>
   <button class="ib" id="savePref" style="width:100%">💾 पसंद सेव करें</button>
@@ -1385,8 +1387,8 @@ function setCmd(t){
   if (/(चाबी|key)\s*(लगाओ|डालो|सेव\s*करो|बदलो)/i.test(t)){
     const k = (A.getClip ? A.getClip() : "").trim();
     if (!/^AIza[\w-]{20,}$/.test(k)) return say("❓ पहले जेमिनी की चाबी (AIza...) कॉपी करें, फिर बोलें: चाबी लगाओ");
-    if (/(दूसरी|2)/.test(t)){ store.set("gkey2", k); return say("✅ दूसरी चाबी लग गई"); }
-    store.set("gkey", k); return say("✅ जेमिनी की चाबी लग गई");
+    if (/(दूसरी|2)/.test(t)){ if (k === key()) return say("❓ यह पहली वाली चाबी ही है — दूसरे Gmail की चाबी कॉपी करके बोलें: दूसरी चाबी लगाओ"); add("u", t); store.set("gkey2", k); store.set("k2_res", ""); keyTest(2); return true; }
+    add("u", t); store.set("gkey", k); store.set("k1_res", ""); keyTest(1); return true;
   }
   let m = t.match(/^\s*(?:पसंद|मेरी\s*पसंद)\s*(?:सेव|याद\s*रखो)\s*[:：-]\s*([\s\S]+)$/);
   if (m){ store.set("pref", (store.get("pref", "") + "\n" + m[1].trim()).trim()); return say("✅ याद रख लिया: " + m[1].trim()); }
@@ -1833,8 +1835,31 @@ function key(){ return store.get("gkey", ""); }
 function keys(){ return [store.get("gkey", ""), store.get("gkey2", "")].filter(k => k.length >= 20); }
 let keyIdx = 0;   // अभी कौन-सी चाबी चल रही है (लिमिट भरे तो अगली)
 function curKey(){ const k = keys(); return k[keyIdx % k.length] || key(); }
-function showSetup(){ $("prefIn").value = store.get("pref", ""); $("keyIn").value = key(); $("key2In").value = store.get("gkey2", ""); $("setup").style.display = "block"; }
+function showSetup(){ $("prefIn").value = store.get("pref", ""); $("keyIn").value = key(); $("key2In").value = store.get("gkey2", ""); kStatShow(); $("setup").style.display = "block"; }
 function hideSetup(){ $("setup").style.display = "none"; }
+// 🔑 बॉस 6-12: चाबी लगाते ही Google से जाँच — साफ़ बताओ लगी या नहीं, चल रही या नहीं
+const kTail = k => k ? "…" + k.slice(-4) : "";
+function kStatShow(){
+  const k1 = store.get("gkey", ""), k2 = store.get("gkey2", ""), r1 = store.get("k1_res", ""), r2 = store.get("k2_res", "");
+  const now = keys().length > 1 ? " · अभी चल रही: चाबी " + ((keyIdx % keys().length) + 1) : "";
+  const e1 = $("key1Stat"), e2 = $("key2Stat");
+  if (e1) e1.textContent = !k1 ? "❌ पहली चाबी नहीं लगी" : "✅ पहली चाबी लगी है (" + kTail(k1) + ")" + (r1 ? " — " + r1 : "") + now;
+  if (e2) e2.textContent = !k2 ? "➖ दूसरी चाबी नहीं लगी" : "✅ दूसरी चाबी लगी है (" + kTail(k2) + ")" + (r2 ? " — " + r2 : "");
+}
+async function keyTest(n){
+  const k = store.get(n === 2 ? "gkey2" : "gkey", ""), nm = n === 2 ? "दूसरी" : "पहली";
+  if (!k) { kStatShow(); return; }
+  const w = add("a", "🔑 " + nm + " चाबी Google से जाँच रहा हूँ"); w.classList.add("dots");
+  let c = 0; try { if (A && A.http) c = (await http("GET", "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=" + encodeURIComponent(k), "")).c; } catch(e) {}
+  w.remove();
+  const res = c === 200 ? "चल रही है ✅" : c === 429 ? "लगी है, पर अभी लिमिट भरी है ⏳" : c === 0 ? "नेट नहीं, जाँच बाद में" : "गलत है ❌ (" + c + ")";
+  store.set(n === 2 ? "k2_res" : "k1_res", res); kStatShow();
+  const msg = c === 200 ? "✅ " + nm + " चाबी लग गई और ठीक चल रही है (" + kTail(k) + ")." + (n === 2 ? "\nपहली चाबी की लिमिट भरते ही ऐप अपने-आप इससे जवाब लाएगा।" : "")
+    : c === 429 ? "⏳ " + nm + " चाबी लग गई (" + kTail(k) + "), पर इसकी फ़्री लिमिट अभी भरी है। थोड़ी देर में अपने-आप चलेगी।" + (n === 2 ? "\nध्यान: यह चाबी उसी Gmail की हो तो लिमिट साझा होती है — दूसरे Gmail की चाबी डालें।" : "")
+    : c === 0 ? "📶 " + nm + " चाबी सेव हो गई (" + kTail(k) + "), पर नेट न होने से जाँच नहीं हुई। नेट आने पर बोलें: चाबी जाँचो"
+    : "❌ " + nm + " चाबी सेव हुई (" + kTail(k) + "), पर Google इसे गलत बता रहा है (" + c + "). AI Studio से चाबी फिर से पूरी कॉपी करके डालें।";
+  addAnswer(msg); try { if (A && A.speak && speakAll) A.speak(msg.split("\n")[0].replace(/[✅⏳📶❌]/g, "")); } catch(e) {}
+}
 
 function errText(code, body){
   let msg = "";
@@ -1880,7 +1905,7 @@ function askModel(i, done, tried){
       return askModel(i + 1, done, tried);
     // इस चाबी के सारे मॉडल की लिमिट भरी / चाबी खराब → दूसरी चाबी से फिर शुरू
     if ((r.code === 429 || r.code === 401 || r.code === 403 || (r.code === 400 && /api.?key/i.test(r.body))) && tried < keys().length){
-      keyIdx = (keyIdx + 1) % keys().length; return askModel(0, done, tried + 1);
+      keyIdx = (keyIdx + 1) % keys().length; toast("🔁 चाबी " + (keyIdx + 1) + " से जवाब ला रहा हूँ"); setWork("partner", "चाबी " + (keyIdx + 1) + " चल रही है", true); return askModel(0, done, tried + 1);
     }
     done(errText(r.code, r.body));
   };
@@ -2161,12 +2186,13 @@ $("saveKey2").onclick = () => {
   const k = $("key2In").value.trim();
   if (k && k.length < 20){ toast("चाबी पूरी पेस्ट करें"); return; }
   if (k && k === key()){ toast("यह पहली वाली चाबी ही है — दूसरी Google ID की चाबी डालें"); return; }
-  store.set("gkey2", k); toast(k ? "✅ दूसरी चाबी सेव हो गई" : "दूसरी चाबी हटा दी");
+  store.set("gkey2", k); store.set("k2_res", ""); toast(k ? "✅ दूसरी चाबी सेव हो गई — जाँच रहा हूँ" : "दूसरी चाबी हटा दी");
+  if (k){ hideSetup(); keyTest(2); } else kStatShow();
 };
 $("saveKey").onclick = () => {
   const k = $("keyIn").value.trim();
   if (k.length < 20){ toast("चाबी पूरी पेस्ट करें"); return; }
-  store.set("gkey", k); hideSetup(); toast("✅ चाबी सेव हो गई");
+  store.set("gkey", k); store.set("k1_res", ""); hideSetup(); toast("✅ चाबी सेव हो गई"); keyTest(1);
   const w = store.get("waiting", ""); if (w){ store.set("waiting", ""); send(w); }
 };
 
