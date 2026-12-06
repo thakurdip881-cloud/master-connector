@@ -39,8 +39,8 @@ import java.util.TimeZone;
 
 /**
  * 🖥️ वर्कर के फ़ोन की स्क्रीन फ़ोटो (ड्यूटी पर, एक बार "Allow" के बाद).
- * आम तौर पर हर 10 मिनट एक छोटी फ़ोटो; मालिक "लाइव/स्क्रीन देखें" दबाए (screenReq) तो पहले 2 मिनट हर 5 सेकंड, फिर हर 30 सेकंड.
- * फ़ोटो छोटी (360px, JPEG 45%) — कम डेटा. Firebase: screens/{uid} {uid, img, at, src:"phone"}.
+ * 🛑 बॉस 6-12: सिर्फ़ मालिक माँगें (screenReq) और वर्कर "✅ स्क्रीन दिखाएँ" दबाए तब — हर 2 सेकंड साफ़ फ़ोटो (720px तक).
+ * मालिक न देख रहे हों तो 2 मिनट में सेवा खुद बंद — पीछे कुछ नहीं चलता. Firebase: screens/{uid} {uid, img, at, src:"phone"}.
  */
 public class ScreenService extends Service {
     private static final String API_KEY = "AIzaSyApw_GttyXeEmHFvKlJjoQFI11KuL4ahxI";
@@ -54,7 +54,7 @@ public class ScreenService extends Service {
     private HandlerThread ht;
     private Handler h;
     private String uid = "", refresh = "", idToken = "";
-    private long tokenExp = 0, lastShot = 0, reqUntil = 0, reqSeen = 0, lastReqCheck = 0;
+    private long tokenExp = 0, lastShot = 0, reqUntil = 0, reqSeen = 0, lastReqCheck = 0, startedAt = System.currentTimeMillis();
     private int w, hgt;
 
     public static void start(Context c, int resultCode, Intent data, String uid, String rt) {
@@ -87,9 +87,9 @@ public class ScreenService extends Service {
             mp.registerCallback(new MediaProjection.Callback() { @Override public void onStop() { stopSelf(); } }, h);
             DisplayMetrics dm = new DisplayMetrics();
             ((WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(dm);
-            w = 360; hgt = Math.max(1, Math.round(dm.heightPixels * 360f / Math.max(1, dm.widthPixels)));
+            w = Math.min(720, Math.max(360, dm.widthPixels)); hgt = Math.max(1, Math.round(dm.heightPixels * (float) w / Math.max(1, dm.widthPixels)));   // 👁️ बॉस 6-12: साफ़ (720px तक)
             ir = ImageReader.newInstance(w, hgt, PixelFormat.RGBA_8888, 2);
-            vd = mp.createVirtualDisplay("mc-screen", w, hgt, Math.max(80, dm.densityDpi * 360 / Math.max(1, dm.widthPixels)),
+            vd = mp.createVirtualDisplay("mc-screen", w, hgt, Math.max(80, dm.densityDpi * w / Math.max(1, dm.widthPixels)),
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, ir.getSurface(), null, h);
             running = true;
             h.postDelayed(tick, 3000);
@@ -101,11 +101,13 @@ public class ScreenService extends Service {
         @Override public void run() {
             long now = System.currentTimeMillis();
             try {
-                if (now - lastReqCheck > (reqUntil > now ? 60000 : 20000)) { lastReqCheck = now; checkReq(); }
+                if (now - lastReqCheck > (reqUntil > now ? 15000 : 5000)) { lastReqCheck = now; checkReq(); }
                 boolean live = reqUntil > now;
-                // मालिक देख रहे हों: पहले 5 मिनट हर 3 सेकंड, फिर हर 10 सेकंड (ऐप पीछे हो, वर्कर WhatsApp/Telegram पर हो तब भी)
-                long gap = !live ? 10 * 60_000L : (now - reqSeen < 300_000L ? 3000L : 10_000L);
-                if (ScreenService.now || lastShot == 0 || now - lastShot >= gap) { ScreenService.now = false; if (shot()) lastShot = now; }
+                // 🛑 बॉस 6-12: पीछे से कुछ नहीं — मालिक देख नहीं रहे तो 2 मिनट बाद सेवा खुद बंद
+                if (!live && now - startedAt > 120_000L) { stopSelf(); return; }
+                // मालिक देख रहे हों: हर 2 सेकंड साफ़ फ़ोटो
+                long gap = 2000L;
+                if (live && (ScreenService.now || lastShot == 0 || now - lastShot >= gap)) { ScreenService.now = false; if (shot()) lastShot = now; }
             } catch (Exception e) { }
             if (h != null && running) h.postDelayed(this, ScreenService.now ? 300 : 1000);
         }
@@ -152,7 +154,9 @@ public class ScreenService extends Service {
             bmp = Bitmap.createBitmap(full, 0, 0, w, hgt); if (bmp != full) full.recycle();
         } finally { img.close(); }
         ByteArrayOutputStream o = new ByteArrayOutputStream();
-        bmp.compress(Bitmap.CompressFormat.JPEG, 45, o); bmp.recycle();
+        bmp.compress(Bitmap.CompressFormat.JPEG, 62, o);
+        if (o.size() > 270000) { o.reset(); bmp.compress(Bitmap.CompressFormat.JPEG, 40, o); }   // बड़ी हो तो थोड़ी हल्की
+        bmp.recycle();
         String data = "data:image/jpeg;base64," + Base64.encodeToString(o.toByteArray(), Base64.NO_WRAP);
         if (data.length() >= 390000) return false;
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US); f.setTimeZone(TimeZone.getTimeZone("UTC"));

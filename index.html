@@ -812,6 +812,13 @@ function pageDuty(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="sec" data-iss="📶 नेट की दिक्कत">📶 नेट दिक्कत</button><button class="sec" data-iss="🔋 फ़ोन की बैटरी कम">🔋 बैटरी कम</button><button class="sec" data-iss="📱 ऐप में दिक्कत">📱 ऐप दिक्कत</button><button class="sec" data-iss="❓ ग्राहक के काम में मदद चाहिए">❓ मदद चाहिए</button></div>
     <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:bold">🏖️ छुट्टी माँगें</summary><div class="row" style="gap:6px"><input type="date" id="lvF" style="flex:1"><input type="date" id="lvT" style="flex:1"></div><input id="lvR" maxlength="150" placeholder="कारण (जैसे: घर में शादी)"><button id="lvGo" class="ok" style="width:100%;margin-top:6px">📤 छुट्टी की अर्ज़ी भेजें</button></details>
     <div class="list" id="myReq" style="margin-top:6px"></div></div>
+  <div class="card" style="border:2px solid #16a34a"><h3>🖥️ ग्राहक को स्क्रीन दिखाएँ + बात करें</h3>
+    <p class="muted" style="margin:0 0 6px">फ़्री Google Meet से — ग्राहक बस लिंक खोलकर जुड़ेगा, आपकी स्क्रीन देखेगा और आप बात करेंगे. पीछे कुछ नहीं चलता — मीटिंग बंद = सब बंद.</p>
+    <label>ग्राहक का WhatsApp नंबर</label><input id="csNum" inputmode="numeric" maxlength="13" placeholder="10 अंक">
+    <button id="csGo" class="ok" style="width:100%;margin-top:6px">1️⃣ Meet खोलें — नई मीटिंग</button>
+    <label style="margin-top:8px">Meet का लिंक (Meet में "शेयर/Share" → "कॉपी" करके यहाँ चिपकाएँ)</label><input id="csLink" placeholder="meet.google.com/abc-defg-hij">
+    <button id="csSend" style="width:100%;margin-top:6px">2️⃣ ग्राहक को WhatsApp पर लिंक भेजें</button>
+    <p class="muted" style="margin:8px 0 0">3️⃣ ग्राहक जुड़ जाए तो Meet में नीचे ⋮ → "Share screen / स्क्रीन शेयर" दबाएँ. खत्म हो तो लाल 📞 दबाएँ.</p></div>
   <div class="card"><h3>📅 इस महीने की हाज़िरी</h3><div id="myCal"></div></div>
   <div class="card"><h3>🎓 ट्रेनिंग और नियम</h3><button class="sec" id="fullTour" style="width:100%;margin-bottom:6px">🧭 पूरे ऐप का टूर (5 मिनट)</button><div id="trn"></div></div>
   ${GOOGLE_ON && !(me.providerData||[]).some(x=>x.providerId==="google.com") ? `<div class="card" id="gLinkCard"><h3>🔗 Google से लॉगिन</h3><p class="muted" style="margin:0 0 6px">एक बार जोड़ लें, फिर पासवर्ड के बिना Google से लॉगिन कर सकेंगे (Chrome में)।</p><button class="sec" id="gLink" style="width:100%">🔗 Google जोड़ें</button></div>` : ""}
@@ -880,6 +887,13 @@ function pageDuty(){
   psub(onSnapshot(query(collection(db,"reports"),where("uid","==",me.uid),limit(50)), s=>{ const last=Math.max(0,...s.docs.map(d=>toD(d.data().at)?.getTime()||0)); const due=!last || Date.now()-last>12*3600e3; const el=$("#repDue"); if(!el) return;
     el.innerHTML = due ? `<b style="color:#c0262d">⏰ रिपोर्ट भेजने का समय हो गया है</b>` : `✅ आखिरी रिपोर्ट: ${fmtD(new Date(last))} ${fmtT(new Date(last))} — अगली ${fmtT(new Date(last+12*3600e3))} के बाद`;
     if(due && !sessionStorage.getItem("repNag")){ sessionStorage.setItem("repNag","1"); toast("⏰ 12 घंटे हो गए — काम की रिपोर्ट भेजें"); } }, ()=>{}));
+  // 🖥️ बॉस 6-12: वर्कर ↔ ग्राहक स्क्रीन शेयर (Google Meet, फ़्री)
+  { const cg=$("#csGo"), cs=$("#csSend");
+    if(cg) cg.onclick=()=>{ window.open("https://meet.google.com/new","_blank"); toast("Meet खुला — 'शेयर' से लिंक कॉपी करके यहाँ चिपकाएँ"); };
+    if(cs) cs.onclick=()=>{ let n=($("#csNum").value||"").replace(/\D/g,""); if(n.length===10) n="91"+n; if(n.length<12) return toast("ग्राहक का 10 अंक का नंबर डालें");
+      const l=($("#csLink").value||"").trim().match(/(https?:\/\/)?meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i); if(!l) return toast("Meet का लिंक चिपकाएँ (meet.google.com/...)");
+      const link=l[0].startsWith("http")?l[0]:"https://"+l[0];
+      window.open("https://wa.me/"+n+"?text="+encodeURIComponent("नमस्ते 🙏 मैं "+(profile?.name||"")+" (DIP) — आपको अपनी स्क्रीन दिखाकर समझाना चाहता हूँ. इस लिंक को दबाकर जुड़ें (कोई ऐप/खाता ज़रूरी नहीं):\n"+link),"_blank"); }; }
   $("#rpGo").onclick = async () => { const text=$("#rpText").value.trim(), cnt=parseInt($("#rpCnt").value)||0, amt=parseInt(($("#rpAmt").value||"").replace(/\D/g,""))||0, note=$("#rpNote").value.trim(), mail=$("#rpMail").value.trim().toLowerCase();
     if(text.length<3) return toast("क्या काम किया, लिखें"); if(mail && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(mail)) return toast("Gmail सही लिखें");
     const b=$("#rpGo"); b.disabled=true; b.textContent="भेज रहा है…";
