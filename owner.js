@@ -247,6 +247,7 @@ showTourCust = function showTourCust(c){
     <p class="muted">📱 ${esc(c.mobile)} · WhatsApp ${esc(c.wa)}<br>✉️ ${esc(c.mail)}${c.tg?` · ✈️ ${esc(c.tg)}`:""}<br>🪪 ${esc(c.idType)}: <b>${esc(c.idNo)}</b> · जुड़े: ${fmtD(c.at)}</p>
     <div id="tcId" style="margin:8px 0">${idCardHtml(c,"","tour/logo-192.jpg")}</div>
     <div class="row" style="gap:6px"><label class="sec sm" style="flex:1;text-align:center;padding:8px;border-radius:8px;cursor:pointer">📸 ID फ़ोटो लगाएँ<input id="tcIdF" type="file" accept="image/*" style="display:none"></label><button class="sec sm" id="tcIdSay" style="flex:1">🔊 पहचान सुनें</button></div>
+    <button class="sec sm" id="tcVcf" style="width:100%;margin-top:6px">📇 फ़ोन/Google में नाम से सेव करें</button>
     <h3>💬 बात</h3><div id="tcChat" style="max-height:34vh;overflow:auto;display:flex;flex-direction:column;gap:6px"></div>
     <div class="row" style="margin-top:6px"><input id="tcM" maxlength="500" placeholder="संदेश…" style="flex:1"><button id="tcS" style="flex:none;width:auto">भेजें</button></div>
     <div class="row" style="margin-top:6px"><button class="sec sm" id="tcWa">💬 WhatsApp पर भी</button><button class="sec sm" id="tcTg">✈️ Telegram पर भी</button></div>
@@ -256,10 +257,19 @@ showTourCust = function showTourCust(c){
     <h3 style="margin-top:14px">📄 डॉक्यूमेंट</h3><div id="tcDocs"></div></div>`;
   $("#tcx").onclick=close;
   unsub.push(onSnapshot(query(collection(db,"tMsgs"),where("uid","==",c.id),limit(300)),s=>{ const r=s.docs.map(d=>d.data()).sort((a,b)=>(toD(a.at)||new Date())-(toD(b.at)||new Date())); const el=$("#tcChat"); if(!el) return;
-    el.innerHTML=r.map(m=>`<div style="max-width:82%;padding:7px 10px;border-radius:12px;${m.from==="a"?"align-self:flex-end;background:#dbe8fb":"align-self:flex-start;background:#eef1f6"}">${esc(m.text)}<div class="muted" style="font-size:11px">${m.from==="a"?"आप":m.from==="w"?"👷 "+esc(m.wname||"वर्कर"):esc(c.name)} · ${fmtD(m.at)} ${fmtT(m.at)}</div></div>`).join("")||`<p class="muted">अभी कोई बात नहीं</p>`; el.scrollTop=el.scrollHeight; },()=>{}));
+    el.innerHTML=r.map(m=>`<div style="max-width:82%;padding:7px 10px;border-radius:12px;${m.from==="a"?"align-self:flex-end;background:#dbe8fb":"align-self:flex-start;background:#eef1f6"}">${esc(m.text)}<div class="muted" style="font-size:11px">${m.from==="a"?"आप":m.from==="w"?"🤝 "+esc(m.wname||"सहयोगी"):esc(c.name)} · ${fmtD(m.at)} ${fmtT(m.at)}</div></div>`).join("")||`<p class="muted">अभी कोई बात नहीं</p>`; el.scrollTop=el.scrollHeight; },()=>{}));
   unsub.push(onSnapshot(query(collection(db,"tTxn"),where("uid","==",c.id),limit(300)),s=>{ const r=s.docs.map(d=>d.data()).sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0)); let j=0,k=0; r.forEach(x=>{ if(x.type==="jama") j+=+x.amt||0; else k+=+x.amt||0; }); const el=$("#tcTx"); if(!el) return;
     el.innerHTML=`<div class="between"><b>बिल ₹${k.toLocaleString("en-IN")}</b><b style="color:var(--ok)">जमा ₹${j.toLocaleString("en-IN")}</b><b style="color:var(--bad)">बाकी ₹${Math.max(0,k-j).toLocaleString("en-IN")}</b></div>`+r.map(x=>`<div class="between"><span>${x.type==="jama"?"✅ जमा":"🧾 बिल"} · ${esc(x.note||"")}<br><span class="muted">${fmtD(x.at)} ${fmtT(x.at)}</span></span><b>₹${(+x.amt||0).toLocaleString("en-IN")}</b></div>`).join(""); },()=>{}));
   $("#tcIdSay").onclick=()=>wcSay(idSayText(c));
+  // 📇 रजिस्टर नाम से कॉन्टैक्ट (vCard) — खोलते ही Google Contacts/फ़ोन में सही नाम से सेव
+  $("#tcVcf").onclick=()=>{ const v=x=>String(x||"").replace(/[\r\n;,]/g," ").trim(), nm=v(c.name)||"सदस्य", d=s=>String(s||"").replace(/\D/g,"").slice(-10);
+    const L=["BEGIN:VCARD","VERSION:3.0","FN:"+nm+" (DIP "+idOf(c)+")","N:;"+nm+" (DIP "+idOf(c)+");;;","ORG:DIP Tour & Travels"];
+    if(d(c.mobile)) L.push("TEL;TYPE=CELL:+91"+d(c.mobile)); if(d(c.wa)&&d(c.wa)!==d(c.mobile)) L.push("TEL;TYPE=WhatsApp:+91"+d(c.wa));
+    if(c.mail) L.push("EMAIL:"+v(c.mail)); if(c.tg) L.push("NOTE:Telegram "+v(c.tg)+" · DIP ID "+idOf(c)); else L.push("NOTE:DIP ID "+idOf(c)); L.push("END:VCARD");
+    const txt=L.join("\r\n")+"\r\n", fn=(nm.replace(/[^\p{L}\p{M}\p{N} ]/gu,"").trim()||"contact")+".vcf";
+    try{ if(window.MCNative&&MCNative.saveFile){ const u8=new TextEncoder().encode(txt); let bin=""; for(let i=0;i<u8.length;i+=8192) bin+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); MCNative.saveFile(fn,"text/x-vcard",btoa(bin)); }
+      else { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([txt],{type:"text/x-vcard"})); a.download=fn; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
+      toast("📇 "+fn+" सेव — उसे खोलें, फिर Google Contacts चुनें"); }catch(_){ toast("सेव नहीं हुआ, दोबारा दबाएँ"); } };
   $("#tcIdF").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; toast("⏳ फ़ोटो लग रही है…");
     try{ const img=await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>{ const im=new Image(); im.onload=()=>{ const k=Math.min(1,400/Math.max(im.width,im.height)), cv=document.createElement("canvas"); cv.width=Math.round(im.width*k); cv.height=Math.round(im.height*k); cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height); res(cv.toDataURL("image/jpeg",0.7)); }; im.onerror=rej; im.src=r.result; }; r.onerror=rej; r.readAsDataURL(f); });
       await addDoc(collection(db,"tDocs"),{uid:c.id,name:ID_PHOTO,img,at:serverTimestamp()}); $("#tcId").innerHTML=idCardHtml(c,img,"tour/logo-192.jpg"); e.target.value=""; toast("✅ ID फ़ोटो लग गई"); }catch(err){ toast(errMsg(err)); } };
