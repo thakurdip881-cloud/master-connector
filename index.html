@@ -105,7 +105,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="14";
+const OWN_V="15";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -1014,6 +1014,17 @@ async function myRefCode(uid){ uid=uid||me.uid;
 }
 // 👥 एडमिन: किसी भी वर्कर का 8 अंक ID + ग्राहक link — कॉपी / WhatsApp
 /* showRefLink → owner.js */
+// 🪪 ID कार्ड — ग्राहक की पहचान, हर पैनल में एक जैसा
+const ID_PHOTO="🪪 ID फ़ोटो", CO_MAIL="thakurdip881@gmail.com";
+const idOf=c=>"C"+String(c.mobile||"").slice(-4)+String(c.uid||c.id||"").slice(0,3).toUpperCase();
+function idCardHtml(c,img,logo,mob){ const e=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
+  const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img||"");
+  return `<div style="max-width:360px;margin:0 auto;border-radius:16px;overflow:hidden;background:#fff;border:1px solid #d6dde8;box-shadow:0 4px 14px rgba(0,0,0,.12);color:#14213d">
+  <div style="background:#0b5d4b;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px"><img src="${e(logo)}" alt="" style="width:40px;height:40px;border-radius:50%;border:2px solid #f5c518;flex:none"><div style="line-height:1.2"><b style="font-size:16px">DIP Tour & Travels</b><br><small style="opacity:.9">ग्राहक पहचान पत्र</small></div></div>
+  <div style="display:flex;gap:12px;padding:12px"><div style="flex:none;width:86px;height:106px;border-radius:10px;overflow:hidden;background:#eef1f6;display:flex;align-items:center;justify-content:center;font-size:40px;border:2px solid #0e8a6a">${ok?`<img src="${img}" alt="" style="width:100%;height:100%;object-fit:cover">`:"👤"}</div>
+   <div style="min-width:0;font-size:14px;line-height:1.55"><b style="font-size:18px">${e(c.name||"—")}</b><br>🆔 <b style="letter-spacing:1px">${e(idOf(c))}</b><br>📱 ${e(mob??c.mobile??"—")}${(c.refCode||c.refRaw)?`<br>👷 वर्कर ID: ${e(c.refCode||c.refRaw)}`:""}<br><span style="word-break:break-all">✉️ ${CO_MAIL}</span></div></div>
+  <div style="background:#f5c518;color:#0b5d4b;padding:6px 12px;font-size:12px;font-weight:700;text-align:center">बात करते समय यही पहचान दिखेगी</div></div>`; }
+const idSayText=(c,mob)=>"ग्राहक पहचान पत्र। नाम "+(c.name||"")+"। आईडी "+idOf(c).split("").join(" ")+"। मोबाइल "+String(mob??c.mobile??"").split("").join(" ")+"।";
 // 📋 वर्कर का रोज़ का काम — ग्राहक से बात कैसे करें
 const WC_GUIDE=["ड्यूटी शुरू करते ही 'मेरे ग्राहक' खोलें। जिन पर ⏰ आज बात करें लिखा है, पहले उनसे बात करें।",
  "हर ग्राहक के आगे '💬 बात करें' दबाएँ। पहले नमस्ते लिखें, अपना नाम बताएँ: 'मैं DIP Tour से … बोल रहा/रही हूँ'।",
@@ -1037,6 +1048,7 @@ async function pageMyCust(){
     <div class="card hidden" id="hubPin"><h3>📌 मालिक के लिंक</h3><div class="list" id="hubPL"></div></div>
     <div class="card"><h3>🧳 मेरे ग्राहक <span class="pill" id="mcN">0</span></h3><div class="list" id="mcL"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card hidden" id="wcCard" style="border:2px solid #0e8a6a"><div class="between"><h3 style="margin:0">💬 <span id="wcName"></span> से बात</h3><button class="sec sm" id="wcX" style="width:auto">✖ बंद</button></div>
+      <div id="wcId" style="margin-top:8px"></div><button class="sec sm" id="wcIdSay" style="width:auto;margin-top:6px">🔊 पहचान सुनें</button>
       <div id="wcChat" style="max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px 0"></div>
       <div class="row" style="gap:6px"><input id="wcT" maxlength="500" placeholder="संदेश लिखें या 🎤 बोलें…" style="flex:1"><button class="sec" id="wcMic" style="width:auto">🎤</button><button id="wcS" style="width:auto">भेजें</button></div>
       <div id="wcDocs" style="margin-top:8px"></div></div>
@@ -1073,7 +1085,10 @@ async function pageMyCust(){
       el.innerHTML=r.map(m=>{ const mine=m.from==="w"&&m.by===me.uid, who=m.from==="c"?esc(c.name||"ग्राहक"):m.from==="a"?"🏢 DIP Tour (मालिक)":"👷 "+esc(m.wname||"वर्कर");
         return `<div style="max-width:84%;padding:7px 10px;border-radius:12px;white-space:pre-wrap;word-break:break-word;${mine?"align-self:flex-end;background:#d9f5ec":"align-self:flex-start;background:#eef1f6"}">${esc(m.text)}<div class="muted" style="font-size:11px">${mine?"आप":who} · ${fmtD(m.at)} ${fmtT(m.at)} <button class="sec sm wcsay" data-t="${esc(m.text)}" style="width:auto;padding:1px 6px">🔊</button></div></div>`; }).join("")||`<p class="muted">अभी कोई बात नहीं — नीचे पहला संदेश भेजें</p>`;
       el.scrollTop=el.scrollHeight; el.querySelectorAll(".wcsay").forEach(b=>b.onclick=()=>wcSay(b.dataset.t)); },e=>{ const el=$("#wcChat"); if(el) el.innerHTML=`<p class="muted">${esc(errMsg(e))}</p>`; });
+    const wMob=canEdit?(c.mobile||"—"):String(c.mobile||"—").replace(/^(\d{2})\d+(\d{3})$/,"$1xxxxx$2");
+    $("#wcId").innerHTML=idCardHtml(c,"","tour/logo-192.jpg",wMob); $("#wcIdSay").onclick=()=>wcSay(idSayText(c,wMob));
     getDocs(query(collection(db,"tDocs"),where("uid","==",c.id),limit(20))).then(s=>{ const el=$("#wcDocs"); if(!el||wcC!==c) return; const D=s.docs.map(d=>d.data()).sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0));
+      { const P=D.find(x=>x.name===ID_PHOTO); if(P) $("#wcId").innerHTML=idCardHtml(c,P.img,"tour/logo-192.jpg",wMob); }
       el.innerHTML=D.length?`<b>📄 ग्राहक की फ़ोटो/स्क्रीनशॉट</b>`+D.map(x=>`<p class="muted" style="margin:6px 0 2px">${esc(x.name||"फ़ोटो")} · ${fmtD(x.at)}</p>${safeImg(x.img)?`<img src="${safeImg(x.img)}" style="max-width:100%;border-radius:10px" alt="">`:""}`).join(""):""; }).catch(()=>{});
     setTimeout(()=>{ try{ $("#wcCard").scrollIntoView({behavior:"smooth",block:"start"}); $("#wcT").focus(); }catch(_){} },150); };
   $("#wcX").onclick=wcClose; psub(wcClose);

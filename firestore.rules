@@ -240,8 +240,11 @@ service cloud.firestore {
     match /tDocs/{id} {
       allow read: if editor() || (tCust() && resource.data.uid == request.auth.uid)
         || (active() && get(/databases/$(db)/documents/tCustomers/$(resource.data.uid)).data.ref == request.auth.uid);
-      allow create: if tCust() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'img', 'at']) && request.resource.data.img.size() < 750000;
+      allow create: if (tCust() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'img', 'at']) && request.resource.data.img.size() < 750000)
+        // 🪪 मालिक/एडमिन ग्राहक की ID फ़ोटो लगा सके
+        || (editor() && request.resource.data.keys().hasOnly(['uid', 'name', 'img', 'at']) && request.resource.data.name == '🪪 ID फ़ोटो'
+            && request.resource.data.img is string && request.resource.data.img.size() < 300000);
       allow update: if false;
       allow delete: if isOwner() || (tCust() && resource.data.uid == request.auth.uid);
     }
