@@ -767,6 +767,8 @@ function nativeStop(){ try{ NATIVE && NATIVE.stopDuty(); }catch(e){} }
 let resumed = false;
 async function resumeNativeDuty(){
   if(!NATIVE || resumed) return; resumed = true;
+  // 👑 बॉस 6-12: मालिक के फ़ोन/टैब पर पीछे से ड्यूटी (हर 2 मिनट जगह जाँच) और स्क्रीन जाँच कभी नहीं — वह वर्करों के लिए है
+  if(isOwner){ nativeStop(); try{ NATIVE.stopScreen && NATIVE.stopScreen(); }catch(e){} return; }
   try{
     const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
     const s = await getDocs(query(collection(db,"duty"),where("uid","==",me.uid),where("end","==",null)));
