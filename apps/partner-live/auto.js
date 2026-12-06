@@ -289,7 +289,9 @@
   }
   try { const oa = window.add; window.add = function(c, t){ const r = oa.apply(this, arguments); try { if (c === "u" || c === "a" || c === "e") lvPush(c === "u" ? "u" : "a", t); } catch(e) {} return r; }; } catch(e) {}
   try { const ow = window.setWork; window.setWork = function(k, st){ try { if (st) lvPush("w", st); } catch(e) {} return ow.apply(this, arguments); }; } catch(e) {}
-  setInterval(() => { if (!document.hidden || (A.bubbleOn && A.bubbleOn()) || lvOn) lvPoll().catch(() => {}); }, 15000);
+  // 🪶 बॉस 6-12: ऐप पीछे हो तो जाँच 15 सेकंड की जगह 1 मिनट में (फ़ोन/नेट हल्का)
+  let lvSkip = 0;
+  setInterval(() => { if (!document.hidden || lvOn) lvPoll().catch(() => {}); else if (A.bubbleOn && A.bubbleOn() && (++lvSkip % 4 === 0)) lvPoll().catch(() => {}); }, 15000);
   setTimeout(() => lvPoll().catch(() => {}), 8000);
 
   window.DipAuto = {referLink, waQueue, toolSearch, preSearch, heal, fullReport, tgBoss, waBoss, tellIssues, fixFirst};

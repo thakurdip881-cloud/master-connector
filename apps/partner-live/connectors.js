@@ -293,6 +293,10 @@
     {k: "bubble", i: "🫧", n: "तैरता बटन (Floating Overlay)", t: async () => (A && A.bubbleOn) ? (A.bubbleOn() ? ok("चालू") : off("बंद है — बोलें: तैरता बटन चालू")) : warn("नए संस्करण में आएगा", "30% Partner अपडेट करें")},
     {k: "clip", i: "📋", n: "कॉपी-पेस्ट (Clipboard)", t: async () => (A && A.getClip && A.setClip) ? ok("तैयार") : bad("जुड़ा नहीं", "बोलें: कंटिन्यू")},
     {k: "usage", i: "⏱️", n: "ऐप का समय (Usage Access)", t: async () => (A && A.usageOk) ? (A.usageOk() ? ok("अनुमति मिली — बोलें: ऐप समय") : warn("अनुमति नहीं मिली", "बोलें: ऐप समय → सेटिंग में 30% Partner चालू करें")) : warn("नए संस्करण में आएगा", "30% Partner अपडेट करें")},
+    // 🔗 बॉस 6-12: नए हिस्से भी जाँच में
+    {k: "vosk", i: "🙏", n: "राम राम पहचान (बिना नेट)", t: async () => (A && A.voskReady) ? (A.voskReady() ? ok("फ़ाइल फ़ोन में है — सिर्फ़ 'राम राम' पर जागेगा") : warn("फ़ाइल अभी नहीं आई", "🙏 राम राम चालू करें — नेट पर अपने-आप आएगी (एक बार)")) : warn("नए संस्करण में")},
+    {k: "wiki", i: "📚", n: "जनरल नॉलेज (विकिपीडिया)", t: async () => { const r = await http("GET", "https://hi.wikipedia.org/w/api.php?action=query&list=search&srsearch=%E0%A4%AD%E0%A4%BE%E0%A4%B0%E0%A4%A4&srlimit=1&format=json", ""); return r.c === 200 ? ok("चालू — सीधे पूछें, जैसे: ताजमहल किसने बनवाया") : r.c === 0 ? warn("नेट नहीं / नए संस्करण में") : warn("जवाब नहीं आया (" + r.c + ")"); }},
+    {k: "dev15", i: "📱", n: "15 फ़ोन", t: async () => (typeof mcOn === "function" && mcOn()) ? ok("मालिक खाता जुड़ा — 📱 15 फ़ोन डिब्बा खुलेगा") : (localStorage.getItem("dev_on") === "1" ? ok("यह फ़ोन मालिक की सूची में जुड़ा है") : off("मालिक के फ़ोन पर ⚙️ में Gmail जोड़ें"))},
     {k: "termux", i: "🐧", n: "Termux + Termux:API (ज़रूरी नहीं)", t: async () => { const a = pv("com.termux"), b = pv("com.termux.api"); return (a && b) ? ok("दोनों फ़ोन में हैं") : a ? off("Termux है, Termux:API नहीं — ज़रूरत नहीं") : off("फ़ोन में नहीं — ज़रूरत नहीं (काम GitHub/Claude से होता है)"); }}
   ];
   let R = J("conn_res", {}), running = false;
