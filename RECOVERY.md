@@ -7,6 +7,8 @@
 
 पेज का लिंक: https://github.com/thakurdip881-cloud/master-connector/blob/main/RECOVERY.md
 
+🆘 **फ़ोन गुम? सबसे आसान 5 कदम (बड़े बटन):** https://thakurdip881-cloud.github.io/master-connector/recover.html — 30% Partner में "रिकवरी कॉपी भेजो" बोलें तो यही लिंक आपके WhatsApp, Telegram और Gmail पर पहुँच जाता है।
+
 📖 रोज़ के काम का पूरा मैनुअल (बोलकर हुक्म, गड़बड़ी का हल): https://thakurdip881-cloud.github.io/master-connector/manual.html
 
 ---
