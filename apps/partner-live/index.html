@@ -1093,9 +1093,9 @@ window.onMedia = (name, mime, kb, auto) => {
   if (kb < 0){ add("e", "⚠️ फ़ाइल नहीं पढ़ पाया — फिर से चुनें"); return; }
   if (!mime){ add("e", "⚠️ फ़ाइल नहीं पढ़ पाया"); return; }
   const boxed = auto || !!window.__boxAuto; window.__boxAuto = false;
-  media = {mime, kb, video: /^video/.test(mime), box: boxed};
-  setWork("gemini", (media.video ? "🎬 वीडियो" : "🖼️ फ़ोटो") + " जुड़ी (" + kb + " KB) — बताइए क्या करना है");
-  const d = add("a", (media.video ? "🎬 वीडियो" : "🖼️ स्क्रीनशॉट/फ़ोटो") + " जुड़ गई (" + kb + " KB)। अब लिखें/बोलें क्या करना है — या सीधे ➤ दबाएँ, मैं पूरा पढ़कर रिपोर्ट दूँगा।" + (media.video && kb > 3000 ? "\n(बड़ा वीडियो — " + Math.round(kb / 1024) + " MB नेट डेटा लगेगा" + (kb > 15000 ? "; टुकड़ों में जाएगा, नेट टूटे तो अपने-आप फिर कोशिश" : "") + ")" : ""));
+  media = {mime, kb, video: /^video/.test(mime), pdf: /pdf/i.test(mime), box: boxed};   // 📄 बॉस 6-12: PDF भी
+  setWork("gemini", (media.video ? "🎬 वीडियो" : media.pdf ? "📄 PDF" : "🖼️ फ़ोटो") + " जुड़ी (" + kb + " KB) — बताइए क्या करना है");
+  const d = add("a", (media.video ? "🎬 वीडियो" : media.pdf ? "📄 PDF" : "🖼️ स्क्रीनशॉट/फ़ोटो") + " जुड़ गई (" + kb + " KB)। अब लिखें/बोलें क्या करना है — या सीधे ➤ दबाएँ, मैं पूरा पढ़कर रिपोर्ट दूँगा।" + (media.video && kb > 3000 ? "\n(बड़ा वीडियो — " + Math.round(kb / 1024) + " MB नेट डेटा लगेगा" + (kb > 15000 ? "; टुकड़ों में जाएगा, नेट टूटे तो अपने-आप फिर कोशिश" : "") + ")" : ""));
   const act = document.createElement("div"); act.className = "act";
   const x = document.createElement("button"); x.textContent = "❌ हटाएँ"; x.onclick = () => { media = null; A.clearMedia && A.clearMedia(); act.remove(); add("a", "फ़ाइल हटा दी"); };
   act.appendChild(x); d.appendChild(act);
@@ -1137,13 +1137,13 @@ function projList(){ try { return JSON.parse(store.get("proj", "[]")) || []; } c
 function askMedia(text){
   const m = media; media = null;
   if (!text && window.__guideShot){ window.__guideShot = false; text = "मैं इस स्क्रीन पर अटका हूँ। बहुत आसान शब्दों में सिर्फ़ अगला एक कदम बताओ — कौन सा बटन (स्क्रीन पर जैसा लिखा है) और कहाँ (ऊपर/नीचे/दाएँ/बाएँ)। आख़िर में पूछो: हो गया?"; }
-  const q = text || (m.video
+  const q = text || (m.pdf ? "यह PDF पूरा पढ़ो — हर पन्ना। रिपोर्ट दो: 1) यह किस बारे में है (2 लाइन) 2) मुख्य बातें पॉइंट में 3) इसमें आए नाम, तारीख, रकम, नंबर 4) मुझे क्या करना चाहिए / कोई ज़रूरी काम या आख़िरी तारीख" : m.video
     ? "यह पूरा वीडियो शुरू से आख़िर तक ध्यान से देखो। रिपोर्ट दो: 1) इसमें क्या दिखाया/सिखाया गया है 2) कौन सा ऐप/वेबसाइट/टूल है और किस भाषा/कोड/फ़्रेमवर्क से बना लगता है (स्क्रीन पर दिखा कोड हो तो उसे लिखो) 3) मुख्य फ़ीचर और स्क्रीन 4) ऐसा ही खुद बनाने के कदम, सिर्फ़ फ़्री टूल से 5) ज़रूरी चीज़ें/सावधानी।"
     : "यह स्क्रीनशॉट पूरा पढ़ो — हर लिखा शब्द, बटन, गलती/मैसेज। बताओ: 1) इसमें क्या है 2) कोई गलती/समस्या दिख रही हो तो उसका हल 3) इसके आधार पर अगला काम क्या करना चाहिए — और वह काम करके दो।");
-  add("u", (m.video ? "🎬 " : "🖼️ ") + (text || "पूरा पढ़कर रिपोर्ट दो"));
+  add("u", (m.video ? "🎬 " : m.pdf ? "📄 " : "🖼️ ") + (text || "पूरा पढ़कर रिपोर्ट दो"));
   busy = true; aiOn(1);
-  const w = add("a", m.video ? "वीडियो देख रहा हूँ" : "स्क्रीनशॉट पढ़ रहा हूँ"); w.classList.add("dots");
-  setWork("gemini", (m.video ? "🎬 वीडियो देख रहा हूँ…" : "🖼️ स्क्रीनशॉट पढ़ रहा हूँ…"), true);
+  const w = add("a", m.pdf ? "PDF पढ़ रहा हूँ" : m.video ? "वीडियो देख रहा हूँ" : "स्क्रीनशॉट पढ़ रहा हूँ"); w.classList.add("dots");
+  setWork("gemini", (m.pdf ? "📄 PDF पढ़ रहा हूँ…" : m.video ? "🎬 वीडियो देख रहा हूँ…" : "🖼️ स्क्रीनशॉट पढ़ रहा हूँ…"), true);
   const sys = "तुम 30% Partner हो। हमेशा आसान हिंदी (देवनागरी) में, पॉइंट में, सादा text (**, # नहीं)। कोड हो तो कोड पूरा लिखो।" + (store.get("pref", "") ? "\nuser की पसंद: " + store.get("pref", "") : "");
   const go = (i, tried) => {
     const id = "r" + (++reqN);
@@ -1154,7 +1154,7 @@ function askMedia(text){
         w.remove(); busy = false; aiOn(0); A.clearMedia && A.clearMedia();
         if (!t){ add("e", "⚠️ खाली जवाब — फिर से फ़ाइल जोड़कर भेजें"); return; }
         t = clean(t);
-        const pl = projList(); pl.unshift({id: Date.now(), at: new Date().toLocaleString("hi-IN"), kind: m.video ? "वीडियो" : "स्क्रीनशॉट", q: text || "", report: t.slice(0, 6000)}); store.set("proj", JSON.stringify(pl.slice(0, 15)));
+        const pl = projList(); pl.unshift({id: Date.now(), at: new Date().toLocaleString("hi-IN"), kind: m.pdf ? "PDF" : m.video ? "वीडियो" : "स्क्रीनशॉट", q: text || "", report: t.slice(0, 6000)}); store.set("proj", JSON.stringify(pl.slice(0, 15)));
         setWork("gemini", "रिपोर्ट तैयार ✅ (प्रोजेक्ट में सेव)");
         let saved = "";
         if (ghTok()){ const z = n => String(n).padStart(2, "0"), d0 = new Date(), fn = "partner-reports/" + d0.getFullYear() + z(d0.getMonth() + 1) + z(d0.getDate()) + "-" + z(d0.getHours()) + z(d0.getMinutes()) + ".md";
@@ -1162,7 +1162,7 @@ function askMedia(text){
             .then(r => { if (r.c === 200 || r.c === 201) toast("☁️ रिपोर्ट GitHub (Dip/" + fn + ") में भी सेव"); });
           saved = " और GitHub (Dip रिपो) में भी जा रही है"; }
         addAnswer(t + "\n\n🗂️ यह रिपोर्ट प्रोजेक्ट में सेव है" + saved + "। बनवाना हो तो बोलें: इससे ऐप बनाओ");
-        if (m.box) setTimeout(() => { const task = "📥 बॉक्स में डाले " + (m.video ? "वीडियो" : "स्क्रीनशॉट") + " की रिपोर्ट नीचे है। इसमें जो काम, गलती या सुधार दिख रहा है, उसे पूरा करो — सिर्फ़ user की अपनी repos (Dip, master-connector) और फ़्री सेवाएँ; नया ऐप मत बनाओ, उसी मौजूदा ऐप में जोड़ो जिसका यह स्क्रीनशॉट/वीडियो है। काम के हर कदम की रिपोर्ट दो।\n\n" + t.slice(0, 5000);
+        if (m.box) setTimeout(() => { const task = "📥 बॉक्स में डाले " + (m.pdf ? "PDF" : m.video ? "वीडियो" : "स्क्रीनशॉट") + " की रिपोर्ट नीचे है। इसमें जो काम, गलती या सुधार दिख रहा है, उसे पूरा करो — सिर्फ़ user की अपनी repos (Dip, master-connector) और फ़्री सेवाएँ; नया ऐप मत बनाओ, उसी मौजूदा ऐप में जोड़ो जिसका यह स्क्रीनशॉट/वीडियो है। काम के हर कदम की रिपोर्ट दो।\n\n" + t.slice(0, 5000);
           // 🛡️ बॉस 5-12: अपने-आप Claude को नहीं — रिपोर्ट के नीचे बटन, ज़रूरत हो तो आप दबाएँ
           const d = add("a", "🛠️ इस रिपोर्ट का काम मैं खुद कर सकता हूँ — बोलें \"इसे पूरा करो\"। ऐप के अंदर बदलाव चाहिए तो नीचे दबाएँ।"); const act = document.createElement("div"); act.className = "act";
           const y = document.createElement("button"); y.textContent = "🤖 Claude से ऐप में बनवाएँ"; y.onclick = () => { act.remove(); claudeAsk(task, "📥 बॉक्स से: इस रिपोर्ट पर काम शुरू करें"); };
