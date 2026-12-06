@@ -219,8 +219,14 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
     match /tMsgs/{id} {
-      allow read: if editor() || (tCust() && resource.data.uid == request.auth.uid);
+      // 👷 वर्कर अपने ग्राहक (ref) से बात कर सके — from:'w'
+      allow read: if editor() || (tCust() && resource.data.uid == request.auth.uid)
+        || (active() && get(/databases/$(db)/documents/tCustomers/$(resource.data.uid)).data.ref == request.auth.uid);
       allow create: if (editor() && request.resource.data.from == 'a')
+        || (active() && request.resource.data.from == 'w' && request.resource.data.by == request.auth.uid
+            && request.resource.data.keys().hasOnly(['uid', 'from', 'text', 'at', 'by', 'wname'])
+            && request.resource.data.text is string && request.resource.data.text.size() <= 500
+            && get(/databases/$(db)/documents/tCustomers/$(request.resource.data.uid)).data.ref == request.auth.uid)
         || (tCust() && request.resource.data.uid == request.auth.uid && request.resource.data.from == 'c'
             && request.resource.data.keys().hasOnly(['uid', 'from', 'text', 'at']) && request.resource.data.text.size() <= 500);
       allow update: if false;
@@ -232,7 +238,8 @@ service cloud.firestore {
       allow write: if editor();
     }
     match /tDocs/{id} {
-      allow read: if editor() || (tCust() && resource.data.uid == request.auth.uid);
+      allow read: if editor() || (tCust() && resource.data.uid == request.auth.uid)
+        || (active() && get(/databases/$(db)/documents/tCustomers/$(resource.data.uid)).data.ref == request.auth.uid);
       allow create: if tCust() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'img', 'at']) && request.resource.data.img.size() < 750000;
       allow update: if false;

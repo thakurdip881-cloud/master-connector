@@ -63,6 +63,12 @@ a{color:var(--pri2);word-break:break-all}
 .msg.me{align-self:flex-end;background:#d9f5ec}.msg.them{align-self:flex-start;background:#eef1f6}
 .msg small{display:block;font-size:11px;color:#667085;margin-top:2px}
 .sup a{text-decoration:none}.sup button{width:100%;margin-top:8px}
+.say{border:0;background:none;padding:2px 4px;font-size:15px;cursor:pointer;color:var(--pri2);width:auto}
+.hq{display:flex;gap:6px}.hq input{flex:1}.hq button{flex:none;width:auto!important;margin-top:0!important}
+.hans{background:#f4faf7;border:1px solid #cfe9df;border-radius:12px;padding:10px 12px;margin-top:8px}
+.hans b{display:block;margin-bottom:4px}.hans p{margin:0;white-space:pre-wrap}
+.hsend{border-top:1px dashed var(--line);margin-top:12px;padding-top:10px}
+.hsend textarea{width:100%;min-height:70px;font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px}
 </style></head><body>
 <header><div style="display:flex;align-items:center;gap:10px"><img src="logo-192.jpg" alt="DIP" style="width:46px;height:46px;border-radius:50%;border:2px solid #f5c518;flex:none"><h1>DIP Tour & Travels<small id="who">लोड हो रहा है…</small></h1></div><button class="sec sm hidden" id="out">लॉग आउट</button></header>
 <a id="getApk" href="https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk" style="display:none;margin:8px 12px 0;padding:11px;border-radius:12px;background:#f5c518;color:#0b5d4b;font-weight:800;text-align:center;text-decoration:none">📱 DIP Tour & Travels ऐप डाउनलोड करें</a>
@@ -94,6 +100,38 @@ let GUIDE="";
     try{ const ss=window.speechSynthesis; if(!ss) throw 0; if(ss.speaking){ ss.cancel(); g.textContent="🔊 AI से सुनें"; return; } const u=new SpeechSynthesisUtterance(GUIDE||"नमस्ते"); u.lang="hi-IN"; u.rate=0.95; u.onend=u.onerror=()=>{ g.textContent="🔊 AI से सुनें"; }; ss.speak(u); g.textContent="⏹ रोकें"; }
     catch(_){ const ga=$("#getApk"); if(ga){ ga.style.display="block"; ga.textContent="📱 आवाज़ के लिए नया DIP Tour ऐप डालें (यहाँ दबाएँ)"; } toast("🔊 आवाज़ के लिए ऊपर पीले बटन से नया ऐप डालें"); } };
   document.body.appendChild(g); }
+// 🔊 हर संदेश/जवाब सुनें — फ़ोन की अपनी आवाज़ (डेटा नहीं)
+let sayBtn=null;
+function sayStop(){ try{ window.TourNative&&window.TourNative.stop&&window.TourNative.stop(); }catch(_){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(_){} if(sayBtn){ sayBtn.textContent="🔊 सुनें"; sayBtn=null; } }
+function say(t,btn){ if(sayBtn===btn){ sayStop(); return; } sayStop(); t=String(t||"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu," ").trim(); if(!t) return;
+  const done=()=>{ if(sayBtn===btn){ btn.textContent="🔊 सुनें"; sayBtn=null; } }; sayBtn=btn; btn.textContent="⏹ रोकें";
+  const N=window.TourNative;
+  try{ if(N&&N.speak&&N.speak(t)){ const iv=setInterval(()=>{ try{ if(!N.speaking()){ clearInterval(iv); done(); } }catch(_){ clearInterval(iv); done(); } },1200); return; } }catch(_){}
+  try{ const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=0.9; u.onend=u.onerror=done; speechSynthesis.speak(u); }catch(_){ done(); toast("🔊 इस फ़ोन में आवाज़ नहीं चली"); } }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("button.say"); if(b){ e.preventDefault(); say(b.dataset.say,b); } });
+// 🎤 बोलकर लिखें — फ़ोन ब्राउज़र में सीधा, ऐप में कीबोर्ड का माइक
+function micTo(inp,after){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ inp.focus(); toast("🎤 कीबोर्ड पर माइक का बटन दबाकर बोलें"); return; }
+  try{ const r=new SR(); r.lang="hi-IN"; r.interimResults=false; r.maxAlternatives=1; toast("🎤 बोलिए…");
+    r.onresult=e=>{ const t=e.results[0][0].transcript||""; inp.value=(inp.value?inp.value+" ":"")+t; if(after) after(); };
+    r.onerror=()=>{ inp.focus(); toast("🎤 कीबोर्ड पर माइक का बटन दबाकर बोलें"); }; r.start(); }catch(_){ inp.focus(); toast("🎤 कीबोर्ड पर माइक का बटन दबाकर बोलें"); } }
+// 🔎 आम समस्याएँ — तैयार जवाब (बिना इंटरनेट डेटा के)
+const HELP=[
+ {k:"पासवर्ड भूल password पासवर्ड लॉगिन login नहीं खुल",q:"पासवर्ड भूल गए या लॉगिन नहीं हो रहा",a:"मोबाइल नंबर वही डालें जिससे अकाउंट बनाया था। पासवर्ड याद न हो तो नीचे \"टीम को भेजें\" में लिखें या Telegram/WhatsApp पर बताएँ — टीम नया पासवर्ड बना देगी।"},
+ {k:"ग्राहक id आईडी नंबर कहाँ customer",q:"मेरा ग्राहक ID कहाँ है",a:"ऊपर \"👤 मेरी जानकारी\" डिब्बे में सबसे पहले 🆔 ग्राहक ID लिखा है। यही ID टीम को बताएँ।"},
+ {k:"दोस्त वर्कर रेफर refer id भरना जोड़",q:"दोस्त या वर्कर का ID कैसे भरें",a:"जिसने आपको लिंक भेजा, उससे उसका ID पूछें। पेज में सबसे ऊपर वाले खाने में भरकर \"✅ जमा करें\" दबाएँ।"},
+ {k:"डॉक्यूमेंट फ़ोटो फोटो आधार भेज upload अपलोड कागज़",q:"डॉक्यूमेंट या फ़ोटो कैसे भेजें",a:"\"📄 मेरे डॉक्यूमेंट\" डिब्बे में \"📤 फ़ोटो/डॉक्यूमेंट जोड़ें\" दबाएँ, फ़ोटो चुनें और नाम लिखें। फ़ोटो टीम तक पहुँच जाएगी।"},
+ {k:"स्क्रीनशॉट screenshot स्क्रीन शॉट",q:"स्क्रीनशॉट कैसे लें और भेजें",a:"फ़ोन का पावर बटन और आवाज़ कम वाला बटन एक साथ दबाएँ। फिर यहीं \"📸 स्क्रीनशॉट/फ़ोटो जोड़ें\" से चुनकर \"टीम को भेजें\" दबाएँ।"},
+ {k:"जवाब कब reply टीम संदेश मैसेज बात",q:"मेरे संदेश का जवाब कब आएगा",a:"टीम जवाब \"💬 बात करें\" डिब्बे में देगी। जल्दी हो तो नीचे Telegram या WhatsApp बटन से भी लिखें।"},
+ {k:"आवाज़ सुन सुनाई बोल speak sound",q:"सुनने वाली आवाज़ नहीं आ रही",a:"फ़ोन की आवाज़ बढ़ाएँ और \"🔊 सुनें\" फिर दबाएँ। फिर भी न आए तो ऊपर पीले बटन से नया DIP Tour ऐप डालें।"},
+ {k:"पैसा पैसे बिल जमा payment पेमेंट भुगतान हिसाब",q:"पैसे या बिल के बारे में पूछना है",a:"नीचे \"टीम को भेजें\" में अपनी बात लिखें, और भुगतान की रसीद हो तो उसका स्क्रीनशॉट भी जोड़ें। टीम जाँचकर जवाब देगी।"},
+ {k:"नंबर ईमेल बदल mobile email नाम गलत",q:"मोबाइल नंबर, ईमेल या नाम बदलना है",a:"नीचे \"टीम को भेजें\" में सही जानकारी लिखें। टीम आपके खाते में बदल देगी।"},
+ {k:"ऐप app अपडेट update डाउनलोड नया install",q:"ऐप कैसे डालें या अपडेट करें",a:"फ़ोन के Chrome में यह पेज खोलने पर ऊपर पीला बटन दिखता है। उसे दबाकर DIP Tour ऐप डालें।"}
+];
+const HSTOP=new Set("है हैं मेरा मेरी मेरे मुझे कैसे क्या का की के में से को हो था थी गया गई करें करना करूँ कहाँ कब और".split(" "));
+function helpFind(q){ const w=q.toLowerCase().replace(/[?।.,!]/g," ").split(/\s+/).filter(x=>x.length>1&&!HSTOP.has(x));
+  const r=HELP.map(h=>({h,s:w.reduce((n,x)=>n+((h.k+" "+h.q).toLowerCase().includes(x)?1:0),0)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
+  return r.filter(x=>x.s===(r[0]||{}).s).slice(0,3).map(x=>x.h); }
 // 🎥 ग्राहक का 3 मिनट कैमरा वीडियो (फ़ॉर्म भरते समय) — custVid में टुकड़ों में, 7 दिन बाद अपने-आप हटे
 let cRec=null, cStream=null, cParts=[], cStopT=null, cTick=null, cT0=0;
 async function custRecStart(){
@@ -214,9 +252,17 @@ async function showHome(user){
   ${(()=>{ let n=""; try{ n=sessionStorage.getItem("tourNew"); sessionStorage.removeItem("tourNew"); }catch(_){} return n?`<div class="card" style="border:2px solid #0e8a6a;background:#e8f6f1"><h3 style="margin:0">✅ आपका अकाउंट खुल गया!</h3><p style="margin:6px 0 0">🆔 आपका ग्राहक ID: <b>${esc(custId)}</b>${(me.refCode||me.refRaw)?`<br>👥 दोस्त/वर्कर ID: <b>${esc(me.refCode||me.refRaw)}</b>`:""}</p></div>`:""; })()}
   <div class="card"><h3>👤 मेरी जानकारी</h3><p class="muted" style="margin:0 0 4px">🆔 ग्राहक ID: <b>${esc(custId)}</b>${(me.refCode||me.refRaw)?` · 👥 दोस्त/वर्कर ID: <b>${esc(me.refCode||me.refRaw)}</b>`:""}</p><p style="margin:0">${esc(me.name)}<br><span class="muted">📱 ${esc(me.mobile)} · WhatsApp ${esc(me.wa)}<br>✉️ ${esc(me.mail)}${me.tg?` · ✈️ ${esc(me.tg)}`:""}<br>🪪 ${esc(me.idType)}: ${esc(me.idNo)}</span></p></div>
   <div class="card" id="ntc" style="border:2px solid #0e8a6a"><h3>📢 DIP Tour & Travels की सूचना</h3><div id="nList" class="list"><p class="muted">लोड हो रहा है…</p></div></div>
-  <div class="card"><h3>💬 बात करें</h3><div class="chat" id="chat"></div><div class="row" style="margin-top:6px"><input id="mT" maxlength="500" placeholder="संदेश लिखें…" style="flex:1"><button id="mS" style="flex:none;width:auto">भेजें</button></div></div>
+  <div class="card"><h3>💬 बात करें</h3><div class="chat" id="chat"></div><div class="row" style="margin-top:6px"><input id="mT" maxlength="500" placeholder="संदेश लिखें या 🎤 बोलें…" style="flex:1"><button class="sec" id="mMic" style="flex:none;width:auto" aria-label="बोलकर लिखें">🎤</button><button id="mS" style="flex:none;width:auto">भेजें</button></div></div>
   <div class="card"><h3>📄 मेरे डॉक्यूमेंट</h3><label class="sec" style="display:block;text-align:center;padding:12px;border-radius:10px;background:#e8eef7;color:var(--pri);cursor:pointer">📤 फ़ोटो/डॉक्यूमेंट जोड़ें<input id="dF" type="file" accept="image/*" style="display:none"></label><input id="dN" placeholder="नाम (जैसे: आधार, टिकट)" maxlength="40" style="margin-top:6px"><div id="docs" class="list" style="margin-top:8px"></div></div>
-  <div class="card sup"><h3>📞 सपोर्ट</h3>
+  <div class="card sup" id="supCard"><h3>📞 सपोर्ट</h3>
+    <p class="muted" style="margin:0 0 6px">अपनी समस्या लिखें या 🎤 बोलें — जवाब यहीं आएगा।</p>
+    <div class="hq"><input id="hQ" maxlength="200" placeholder="🔎 जैसे: पासवर्ड भूल गया"><button class="sec" id="hMic" aria-label="बोलकर खोजें">🎤</button><button id="hGo">खोजें</button></div>
+    <div id="hRes"></div>
+    <div class="hsend"><b>🆘 हल नहीं हुआ? टीम को भेजें</b>
+      <textarea id="hT" maxlength="450" placeholder="अपनी समस्या लिखें…"></textarea>
+      <label class="sec" style="display:block;text-align:center;padding:11px;border-radius:10px;background:#e8eef7;color:var(--pri);cursor:pointer;margin-top:6px">📸 स्क्रीनशॉट/फ़ोटो जोड़ें <span id="hFn" class="muted"></span><input id="hF" type="file" accept="image/*" style="display:none"></label>
+      <button id="hSend" class="ok">📨 टीम को भेजें</button>
+      <p class="muted" style="margin:6px 0 0">जवाब ऊपर 💬 बात करें में आएगा। जल्दी हो तो नीचे Telegram या WhatsApp पर भी लिखें।</p></div>
     ${cfg.tg1?`<a href="https://t.me/${esc(tgA(cfg.tg1))}" target="_blank" rel="noopener"><button style="background:#229ED9">✈️ Telegram पर बात करें</button></a>`:""}
     ${cfg.tg2?`<a href="https://t.me/${esc(tgA(cfg.tg2))}" target="_blank" rel="noopener"><button style="background:#229ED9">✈️ Telegram सपोर्ट 2</button></a>`:""}
     ${cfg.wa?`<a href="https://wa.me/91${esc(cfg.wa)}?text=${encodeURIComponent("नमस्ते DIP Tour & Travels, मैं "+me.name+" ("+me.mobile+")")}" target="_blank" rel="noopener"><button class="ok">💬 WhatsApp पर बात करें</button></a>`:""}
@@ -227,7 +273,7 @@ async function showHome(user){
     const yt=l=>{ const m=String(l).match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/); return m?m[1]:""; };
     $("#nList").innerHTML=r.map(n=>{ const ok=/^https?:\/\//.test(n.link||""), y=ok&&yt(n.link); return `<div>${n.text?`<p style="margin:0 0 4px;white-space:pre-wrap">${esc(n.text)}</p>`:""}${y?`<a href="${esc(n.link)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${y}/mqdefault.jpg" style="width:100%;border-radius:10px" alt="YouTube"></a>`:""}${ok?`<a href="${esc(n.link)}" target="_blank" rel="noopener">${/wa\.me|whatsapp/.test(n.link)?"💬 WhatsApp खोलें":y?"▶️ YouTube पर देखें":"🔗 लिंक खोलें"}</a>`:""}<br><span class="muted">${fT(n.at)}</span></div>`; }).join("")||`<p class="muted">अभी कोई सूचना नहीं</p>`; },()=>{ const e=$("#ntc"); if(e) e.classList.add("hidden"); }));
   subs.push(onSnapshot(query(collection(db,"tMsgs"),where("uid","==",user.uid),limit(300)),s=>{ const r=s.docs.map(d=>d.data()).sort((a,b)=>(toD(a.at)||new Date())-(toD(b.at)||new Date()));
-    const c=$("#chat"); c.innerHTML=r.map(m=>`<div class="msg ${m.from==="c"?"me":"them"}">${esc(m.text)}<small>${m.from==="c"?"आप":"DIP Tour"} · ${fT(m.at)}</small></div>`).join("")||`<p class="muted">यहाँ DIP Tour & Travels से सीधे बात करें</p>`; c.scrollTop=c.scrollHeight; },()=>{}));
+    const c=$("#chat"); c.innerHTML=r.map(m=>`<div class="msg ${m.from==="c"?"me":"them"}">${esc(m.text)}<small>${m.from==="c"?"आप":m.from==="w"?"👷 "+esc(m.wname||"आपके वर्कर"):"DIP Tour"} · ${fT(m.at)} <button class="say" data-say="${esc(m.text)}" aria-label="सुनें">🔊 सुनें</button></small></div>`).join("")||`<p class="muted">यहाँ DIP Tour & Travels और आपके वर्कर से सीधे बात करें</p>`; c.scrollTop=c.scrollHeight; },()=>{}));
   subs.push(onSnapshot(query(collection(db,"tDocs"),where("uid","==",user.uid),limit(50)),s=>{ $("#docs").innerHTML=s.docs.map(d=>{ const x=d.data(); return `<div class="between"><span>📄 ${esc(x.name||"डॉक्यूमेंट")}<br><span class="muted">${fT(x.at)}</span></span>${/^data:image\/jpeg;base64,/.test(x.img||"")?`<img src="${x.img}" style="width:48px;height:48px;object-fit:cover;border-radius:8px">`:""}</div>`; }).join("")||`<p class="muted">अभी कोई डॉक्यूमेंट नहीं</p>`; },()=>{}));
   $("#mS").onclick=async()=>{ const t=$("#mT").value.trim(); if(!t) return; $("#mS").disabled=true;
     try{ await addDoc(collection(db,"tMsgs"),{uid:user.uid,from:"c",text:t.slice(0,500),at:serverTimestamp()}); $("#mT").value=""; mailCopy("💬 ग्राहक संदेश — "+me.name,{"ग्राहक":me.name,"मोबाइल":me.mobile,"संदेश":t,"समय":new Date().toLocaleString("hi-IN")},me.mail); }catch(e){ toast(errM(e)); } $("#mS").disabled=false; };
@@ -237,6 +283,22 @@ async function showHome(user){
       await addDoc(collection(db,"tDocs"),{uid:user.uid,name:nm.slice(0,40),img,at:serverTimestamp()}); $("#dN").value=""; e.target.value=""; toast("✅ डॉक्यूमेंट जुड़ गया");
       mailCopy("📄 ग्राहक डॉक्यूमेंट — "+me.name,{"ग्राहक":me.name,"मोबाइल":me.mobile,"डॉक्यूमेंट":nm,"समय":new Date().toLocaleString("hi-IN"),"देखें":"MASTER CONNECTOR → 🧳 टूर"},me.mail);
     }catch(_){ toast("अपलोड नहीं हुआ, दोबारा करें"); } };
+  // 🆘 सपोर्ट — समस्या खोजें + टीम को भेजें (स्क्रीनशॉट डॉक्यूमेंट में जाता है)
+  $("#mMic").onclick=()=>micTo($("#mT"));
+  $("#hMic").onclick=()=>micTo($("#hQ"),()=>$("#hGo").click());
+  const showHelp=()=>{ const q=$("#hQ").value.trim(); if(!q){ $("#hRes").innerHTML=""; return; } const r=helpFind(q);
+    $("#hRes").innerHTML=r.length?r.map(h=>`<div class="hans"><b>${esc(h.q)}</b><p>${esc(h.a)}</p><button class="say" data-say="${esc(h.q+"। "+h.a)}">🔊 सुनें</button></div>`).join("")
+      :`<div class="hans"><p>इसका तैयार जवाब नहीं मिला। नीचे अपनी समस्या लिखकर "टीम को भेजें" दबाएँ, टीम जवाब देगी।</p></div>`;
+    if(!r.length){ $("#hT").value=$("#hT").value||q; } };
+  $("#hGo").onclick=showHelp; $("#hQ").onkeydown=e=>{ if(e.key==="Enter") showHelp(); };
+  let hImg="";
+  $("#hF").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ hImg=await shrink(f,1000,0.6); if(hImg.length>700000){ hImg=""; return toast("फ़ोटो बहुत बड़ी है"); } $("#hFn").textContent="✅ "+(f.name||"फ़ोटो").slice(0,24); }catch(_){ hImg=""; toast("फ़ोटो नहीं जुड़ी, दोबारा करें"); } };
+  $("#hSend").onclick=async()=>{ const t=$("#hT").value.trim(); if(!t&&!hImg) return toast("समस्या लिखें या फ़ोटो जोड़ें"); const b=$("#hSend"); b.disabled=true; b.textContent="⏳ भेज रहे हैं…";
+    try{ if(hImg) await addDoc(collection(db,"tDocs"),{uid:user.uid,name:"🆘 सपोर्ट स्क्रीनशॉट",img:hImg,at:serverTimestamp()});
+      await addDoc(collection(db,"tMsgs"),{uid:user.uid,from:"c",text:("🆘 सपोर्ट: "+(t||"स्क्रीनशॉट भेजा है")+(hImg?" (📸 स्क्रीनशॉट डॉक्यूमेंट में)":"")).slice(0,500),at:serverTimestamp()});
+      mailCopy("🆘 ग्राहक सपोर्ट — "+me.name,{"ग्राहक":me.name,"मोबाइल":me.mobile,"समस्या":t||"—","स्क्रीनशॉट":hImg?"हाँ — MASTER CONNECTOR → 🧳 टूर → डॉक्यूमेंट":"नहीं","समय":new Date().toLocaleString("hi-IN")},me.mail);
+      $("#hT").value=""; hImg=""; $("#hF").value=""; $("#hFn").textContent=""; toast("✅ टीम को भेज दिया — जवाब 💬 बात करें में आएगा");
+    }catch(e){ toast(errM(e)); } b.disabled=false; b.textContent="📨 टीम को भेजें"; };
 }
 onAuthStateChanged(auth,u=>{ if(!u) return showAuth(false); if(!String(u.email||"").endsWith("@"+DOM)){ app.innerHTML=`<div class="card">यह ग्राहक ऐप है। वर्कर/एडमिन MASTER CONNECTOR इस्तेमाल करें। <button class="sec sm" id="o2">लॉग आउट</button></div>`; $("#o2").onclick=()=>signOut(auth); return; } showHome(u); });
 </script></body></html>
