@@ -1384,6 +1384,15 @@ function setCmd(t){
   if (/(जवाब|ऑटो)\s*(अपने-?आप\s*)?कॉपी/.test(t)){ if (ON.test(t)){ setAuto(true); return say("✅ जवाब अपने-आप कॉपी चालू"); } if (OFF.test(t)){ setAuto(false); return say("⬜ जवाब अपने-आप कॉपी बंद"); } }
   if (/^\s*(सेटिंग|सेटिंग्स|setting)\s*(खोलो|दिखाओ)?\s*$/i.test(t)){ add("u", t); showSetup(); mcShow(); handShow(); return true; }
   if (/हाथ\s*(की\s*)?(सेटिंग|चालू\s*करो|ऑन)/.test(t)){ if (A.handOn && A.handOn()) return say("✅ हाथ पहले से चालू है"); A.handSettings && A.handSettings(); return say("✋ सेटिंग खोल दी — '30% Partner हाथ' चालू करें (यह Android सिर्फ़ हाथ से करने देता है, एक बार)"); }
+  // 🔑 बॉस 6-12: चैट में सीधे चाबी (AIza...) भेजी → AI को नहीं भेजते, ऐप खुद सेव करके जाँचता है
+  const pk = (t.match(/^\s*(AIza[\w-]{30,})\s*$/) || [])[1];
+  if (pk){
+    if (pk === key()) return say("✅ यह चाबी पहले से पहली चाबी के रूप में लगी है (" + kTail(pk) + ")");
+    if (pk === store.get("gkey2", "")) return say("✅ यह चाबी पहले से दूसरी चाबी के रूप में लगी है (" + kTail(pk) + ")");
+    add("u", "🔑 चाबी " + kTail(pk));
+    if (!key()){ store.set("gkey", pk); store.set("k1_res", ""); keyTest(1); } else { store.set("gkey2", pk); store.set("k2_res", ""); keyTest(2); }
+    return true;
+  }
   if (/(चाबी|key)\s*(लगाओ|डालो|सेव\s*करो|बदलो)/i.test(t)){
     const k = (A.getClip ? A.getClip() : "").trim();
     if (!/^AIza[\w-]{20,}$/.test(k)) return say("❓ पहले जेमिनी की चाबी (AIza...) कॉपी करें, फिर बोलें: चाबी लगाओ");
