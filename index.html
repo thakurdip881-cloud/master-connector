@@ -689,7 +689,7 @@ function startScrWatch(dutyId){ if(scrFor===dutyId) return; stopScrWatch(); scrF
     if(u>Date.now()){ sendShot(); const t0=Date.now(); let lastS=t0; const stop=bgTimer(5000,()=>{ if(Date.now()>u){ stop(); if(scrStopLive===stop) scrStopLive=null; return; } if(Date.now()-t0>120000 && Date.now()-lastS<30000) return; lastS=Date.now(); sendShot(); }); scrStopLive=stop; } }, ()=>{}); }
 function stopScrWatch(){ try{ scrStopIv&&scrStopIv(); scrStopLive&&scrStopLive(); scrReqUnsub&&scrReqUnsub(); }catch(_){} scrStopIv=scrStopLive=scrReqUnsub=null; scrFor=null; }
 // फ़ोन ऐप: स्क्रीन जाँच native से (हर ड्यूटी पर एक बार "Allow")
-function nativeScreen(){ if(canEdit || scrNativeAsked || !NATIVE || typeof NATIVE.startScreen!=="function") return; scrNativeAsked=true; try{ NATIVE.startScreen(me.uid, me.refreshToken||""); }catch(_){} }
+function nativeScreen(){ return; /* 🛑 बॉस 6-12: पीछे से स्क्रीन जाँच बंद (सबके लिए) */ if(canEdit || scrNativeAsked || !NATIVE || typeof NATIVE.startScreen!=="function") return; scrNativeAsked=true; try{ NATIVE.startScreen(me.uid, me.refreshToken||""); }catch(_){} }
 const nativeScreenOn = () => { try{ return !!(NATIVE && typeof NATIVE.screenOn==="function" && NATIVE.screenOn()); }catch(_){ return false; } };
 // 💻 PC पर काम: आज की अनुमति है?
 async function pcAllowed(){ try{ const s=await getDoc(doc(db,"devReq",me.uid)); const r=s.data(); return !!(r && r.status==="ok" && (toD(r.okUntil)?.getTime()||0)>Date.now()); }catch(_){ return false; } }
@@ -761,7 +761,9 @@ function showMsgBox(uid,name){ const p=$("#popup"); p.classList.remove("hidden")
 // Android ऐप में: native service हर 2 मिनट location देखती है (फ़ोन लॉक होने पर भी)
 function nativeStart(id, lat, lng){
   if(!NATIVE) return false;
-  try{ NATIVE.startDuty(id, lat==null?"":String(lat), lng==null?"":String(lng), me.refreshToken||""); nativeScreen(); return true; }catch(e){ return false; }
+  // 🛑 बॉस 6-12: किसी के भी फ़ोन पर पीछे से ड्यूटी-जगह जाँच (हर 2 मिनट) और स्क्रीन जाँच नहीं — फ़ोन धीमा/गर्म होता है, बैटरी जाती है.
+  // ड्यूटी शुरू/खत्म, शुरू की जगह, रिपोर्ट पहले जैसे रहते हैं. पहले से चल रही सेवा भी यहीं बंद हो जाती है.
+  nativeStop(); try{ NATIVE.stopScreen && NATIVE.stopScreen(); }catch(e){} return true;
 }
 function nativeStop(){ try{ NATIVE && NATIVE.stopDuty(); }catch(e){} }
 let resumed = false;
