@@ -274,11 +274,18 @@
   window.phoneRep = phoneRep;
   const PROFILE = "BOSS'S PHONE (fixed): TECNO POVA 6 Pro 5G (model LI9), HiOS 15.1.2 (Android based), Dimensity 6080, RAM 8 GB + 8 GB extended, 256 GB storage, 6000 mAh battery, 108MP rear + 32MP front camera, screen 1080x2436. Bought mainly for his YouTube work; no banking apps on it. "
     + "30% Partner can control this phone by voice: टॉर्च चालू/बंद, आवाज़ बढ़ाओ/कम करो, वाई-फ़ाई/ब्लूटूथ/लोकेशन/हवाई जहाज़ मोड चालू/बंद, स्क्रीनशॉट लो, फ़ोन लॉक करो, सूचना दिखाओ, <any> सेटिंग खोलो, इजाज़त दे दो, फ़ोन का हाल. Android does not let any app power off/restart the phone or change Wi-Fi directly — for those the app opens the page and its हाथ presses the switch. When the Boss asks for a phone task, tell him the exact short voice command to say.";
+  // 💻 बॉस 6-12: टैब भी — itel Pad 1 (itel P10001L), 4 GB RAM, 128 GB, Jio 4G SIM, मुख्य काम का डिवाइस. ऐप जिस डिवाइस पर चल रहा है, उसी की जानकारी AI को
+  const TAB_PROFILE = "BOSS'S TABLET (fixed): itel Pad 1 (model itel P10001L), 4 GB RAM, 128 GB storage, Jio 4G SIM — his MAIN WORK device (big screen, 💻 टैब मोड: काम की मेज़). He wants app data kept in his account, not stored on the tablet. "
+    + "On 4 GB RAM keep heavy work (video, big AI) light — suggest the phone or cloud for heavy jobs. Same voice commands work here: टॉर्च, आवाज़, वाई-फ़ाई/ब्लूटूथ/लोकेशन, स्क्रीनशॉट, लॉक, सूचना दिखाओ, <any> सेटिंग खोलो, इजाज़त दे दो, फ़ोन का हाल, सफ़ाई, सब ठीक?, आज का सार. ";
+  const DEVICES = "BOSS'S DEVICES: (1) TECNO POVA 6 Pro 5G phone — YouTube work; (2) itel Pad 1 tablet — main work; (3) up to 15 family phones on Jio/Airtel, linked in '📱 15 फ़ोन' (owner-only, no owner Gmail on them). ";
+  const isTabDev = () => { try { const h = JSON.parse((A && A.phoneHealth && A.phoneHealth()) || "{}"); return /P10001L|itel/i.test(h.model || ""); } catch(e) { return false; } };
+  const profNow = () => DEVICES + (isTabDev() ? TAB_PROFILE + "THIS APP IS RUNNING ON THE TABLET NOW. " : PROFILE);
   window.PHONE_PROFILE = PROFILE;
   function phoneCtx(){
+    const PROFILE = profNow();
     if (!A || !A.phoneHealth) return PROFILE;
     try { const h = JSON.parse(A.phoneHealth() || "{}");
-      return PROFILE + " PHONE NOW (" + h.model + ", Android " + h.android + ", security patch " + h.patch + "): battery " + h.battery + "%" + (h.charging ? " charging" : "") + ", temp " + h.tempC + "C, storage free " + h.storeFreeGB + "/" + h.storeTotalGB + "GB, RAM free " + h.ramFreeGB + "/" + h.ramTotalGB + "GB, screen lock " + (h.screenLock ? "yes" : "NO") + ", USB debugging " + (h.usbDebug ? "ON" : "off") + ", days since restart " + h.upDays
+      return PROFILE + " DEVICE NOW (" + h.model + ", Android " + h.android + ", security patch " + h.patch + "): battery " + h.battery + "%" + (h.charging ? " charging" : "") + ", temp " + h.tempC + "C, storage free " + h.storeFreeGB + "/" + h.storeTotalGB + "GB, RAM free " + h.ramFreeGB + "/" + h.ramTotalGB + "GB, screen lock " + (h.screenLock ? "yes" : "NO") + ", USB debugging " + (h.usbDebug ? "ON" : "off") + ", days since restart " + h.upDays
         + ", 30% Partner: राम राम " + (h.ramRam ? "on" : "off") + ", हाथ " + (h.hand ? "on" : "off") + ", तैरता बटन " + (h.bubble ? "on" : "off") + ", battery-restriction removed " + (h.battOptOff ? "yes" : "no")
         + ". Give phone advice for long life, speed and safety from these numbers only; to open a phone setting tell the Boss to say e.g. 'बैटरी सेटिंग खोलो'.";
     } catch(e) { return PROFILE; }
