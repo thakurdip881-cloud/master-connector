@@ -17,11 +17,13 @@
   header b{flex:0 0 auto!important}
   .hb{padding:5px 8px!important;line-height:1.1;min-width:52px;flex:0 0 auto}
   .hb small{font-size:11px}
+  .hpan{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+  .hpan .hb{width:100%}
   @media (max-width:480px){ #stat{display:none} }
   /* user (2-12): सारे बटन दिखें — छिपे नहीं; 4-4 की लाइन में */
   header{flex-wrap:wrap!important;overflow:visible!important}
   header b{flex:1 1 auto!important}
-  @media (max-width:760px){ header b{flex:1 1 60%!important} .hb{flex:1 1 calc(25% - 5px)!important;min-width:0!important} }
+  @media (max-width:760px){ header b{flex:1 1 60%!important} .hb{flex:1 1 calc(25% - 5px)!important;min-width:0!important} .hpan{flex:1 1 calc(25% - 5px)!important;min-width:0} .hpan .hb{flex:0 0 auto!important} }
   /* 📱 बॉस (5-12): स्क्रीन ठीक — बटन छोटे (6 एक लाइन में), ऊपर का हिस्सा ज़्यादा जगह न ले, टाइप वाला डिब्बा हमेशा दिखे */
   header,#modes,#work,#dropBox,footer{flex-shrink:0}
   @media (max-width:760px){ .hb{flex:1 1 calc(16.66% - 5px)!important;padding:4px 2px!important;font-size:18px!important;border-radius:10px!important} .hb small{font-size:10px!important;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -118,14 +120,16 @@
 <header>
   <b><img src="logo.png" alt="" style="width:42px;height:42px;vertical-align:middle;border-radius:50%;margin-right:8px">30% Partner</b>
   <button id="stat"></button>
-  <button class="ib hb" id="newBtn">🆕<br><small>नई बात</small></button>
+  <div class="hpan"><!-- 👷 वर्कर पैनल ऊपर, 🤖 ग्राहक पैनल ठीक नीचे (बॉस 5-12) -->
+  <button class="ib hb" id="ownBtn" style="border-color:#4ade80;color:#86efac">👷<br><small>वर्कर</small></button>
+  <button class="ib hb" id="dpaiBtn" style="border-color:#d4a84a;color:#e8c46a">🤖<br><small>ग्राहक AI</small></button>
+  </div>
   <button class="ib hb" id="dupBtn" style="border-color:#f87171;color:#fca5a5">🧹<br><small>डबल फ़ाइल</small></button>
   <button class="ib hb" id="vidBtn" style="border-color:#fb923c;color:#fdba74">🎬<br><small>वीडियो</small></button>
   <button class="ib hb" id="yaadBtn" style="border-color:#c084fc;color:#d8b4fe">⏰<br><small>याद</small></button>
   <button class="ib hb" id="repBtn" style="border-color:var(--ok);color:var(--ok)">📊<br><small>रिपोर्ट</small></button>
   <button class="ib hb" id="refBtn" style="border-color:#a78bfa;color:#c4b5fd">🔗<br><small>लिंक</small></button>
-  <button class="ib hb" id="ownBtn" style="border-color:#4ade80;color:#86efac">👷<br><small>वर्कर</small></button>
-  <button class="ib hb" id="dpaiBtn" style="border-color:#d4a84a;color:#e8c46a">🤖<br><small>ग्राहक AI</small></button>
+  <button class="ib hb" id="newBtn">🆕<br><small>नई बात</small></button>
   <button class="ib hb" id="swBtn" style="border-color:#60a5fa;color:#93c5fd">💻<br><small>सॉफ़्टवेयर पेज</small></button>
   <button class="ib hb" id="setBtn">⚙️<br><small>सेटिंग</small></button>
 </header>
@@ -2486,6 +2490,8 @@ $("refBox").addEventListener("click", e => {
 <script src="income.js"></script>
 <!-- 🖥️ रिमोट मदद (2-12): RustDesk/AnyDesk/TeamViewer से, सामने वाले की हाँ से — बोलें "रिमोट मदद" -->
 <script src="rimote.js"></script>
+<!-- 📱 बॉस 6-12: मालिक के 15 फ़ोन (सिर्फ़ मालिक) — बोलें "मेरे फ़ोन" / "फ़ोन जोड़ो <नाम>" / "फ़ोन तैयार?" -->
+<script src="devices.js"></script>
 <!-- 📊 लिमिट मीटर (2-12): Gemini सवालों की गिनती, रोज़ की सीमा, कल की कतार, दोहराया हुक्म रोकना — बोलें "लिमिट" -->
 <script src="limit.js"></script>
 <!-- 🤖 Telegram बॉट मैनेजर (2-12): निजी + कंपनी Bots, एक डैशबोर्ड — बोलें "बॉट" -->
@@ -2527,9 +2533,9 @@ $("refBox").addEventListener("click", e => {
   mk("hfHB", "🙌", "हाथ-मुक्त", "#fda4af", () => clk("hfBtn"));
   // 🏠 सॉफ़्टवेयर हाउस — किसी भी फ़ोन से खुलने वाला पेज: सारे ऐप के नए APK + लिंक
   mk("houseHB", "🏠", "सॉफ़्टवेयर हाउस", "#93c5fd", () => { const u = "https://thakurdip881-cloud.github.io/master-connector/links.html"; try { A && A.openUrl ? A.openUrl(u) : window.open(u); } catch(e) {} });
-  const btns = () => Array.from(H.querySelectorAll(".hb"));
+  const btns = () => Array.from(H.querySelectorAll(".hb")).filter(b => !b.closest(".hpan"));   // 👷/🤖 पैनल अपनी जगह पक्के
   const save = () => store.set("hb_order", JSON.stringify(btns().map(b => b.id)));
-  try { const o = JSON.parse(store.get("hb_order", "[]")); o.forEach(id => { const b = $(id); if (b && b.classList.contains("hb")) H.appendChild(b); }); } catch(e) {}
+  try { const o = JSON.parse(store.get("hb_order", "[]")); o.forEach(id => { const b = $(id); if (b && b.classList.contains("hb") && !b.closest(".hpan")) H.appendChild(b); }); } catch(e) {}
   const ed = document.createElement("button"); ed.className = "ib hb"; ed.id = "hbEdit"; ed.innerHTML = "✏️<br><small>क्रम बदलें</small>"; H.appendChild(ed);
   let on = false, pick = null;
   const mark = (b, x) => { if (b) b.style.outline = x ? "3px solid #facc15" : ""; };
@@ -2537,7 +2543,7 @@ $("refBox").addEventListener("click", e => {
     ed.innerHTML = on ? "✅<br><small>हो गया</small>" : "✏️<br><small>क्रम बदलें</small>";
     btns().forEach(b => { if (b !== ed) b.style.opacity = on ? "0.75" : ""; });
     if (on) toast("एक बटन दबाएँ, फिर जहाँ रखना है वह बटन दबाएँ"); else { save(); toast("✅ बटन का क्रम सेव हो गया"); } };
-  H.addEventListener("click", e => { if (!on) return; const b = e.target.closest(".hb"); if (!b || b === ed) return;
+  H.addEventListener("click", e => { if (!on) return; const b = e.target.closest(".hb"); if (!b || b === ed || b.closest(".hpan")) return;
     e.stopPropagation(); e.preventDefault();
     if (!pick){ pick = b; mark(b, true); return; }
     if (pick !== b){ const n = document.createElement("i"); H.insertBefore(n, b); H.insertBefore(b, pick); H.insertBefore(pick, n); n.remove(); }
@@ -2587,6 +2593,10 @@ $("refBox").addEventListener("click", e => {
   if (H){ const e = $("hbEdit"); H.insertBefore(b, e || null); lab(); }
   if (store.get("bub_on", "0") === "1" && !A.bubbleOn()) setTimeout(() => { if (A.bubble(true)) lab(); }, 2500);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) lab(); });
+  // 🔄 बॉस 5-12: नया सुधार 5-10 मिनट में फ़ोन पर — ऐप सामने आने पर और हर 5 मिनट में चुपचाप जाँच
+  let lcT = Date.now();
+  const lc5 = () => { if (document.hidden || Date.now() - lcT < 5 * 60e3) return; lcT = Date.now(); try { A.liveCheck(); } catch(e) {} };
+  document.addEventListener("visibilitychange", lc5); setInterval(lc5, 60e3);
 })();
 </script>
 <script>
@@ -2627,5 +2637,9 @@ $("refBox").addEventListener("click", e => {
 <script src="tools.js"></script>
 <script src="class.js"></script>
 <script src="guide.js"></script>
+<!-- 📚 बॉस 6-12: जनरल नॉलेज — विकिपीडिया से (Gemini नहीं), "जीके: <सवाल>" या सीधा सवाल -->
+<script src="gk.js"></script>
+<!-- 🤝 बॉस 6-12: मिलकर तय करें — वीडियो/स्क्रीनशॉट → सुझाव → आपके सुझाव → ✅ फ़ाइनल योजना -->
+<script src="milkar.js"></script>
 </body>
 </html>
