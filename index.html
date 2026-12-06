@@ -543,9 +543,17 @@ onAuthStateChanged(auth, async user => {
   if(!canEdit) setTimeout(()=>window.__mcAlarms&&window.__mcAlarms(),4000);
   startAIBox();
   watchCommands();
-  if(isOwner && NATIVE && !sessionStorage.getItem("mcOwnHere")){   // 👑 मालिक पैनल अब 30% Partner में — यह फ़ोन ऐप वर्करों का
-    const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3 style="margin:0">👑 मालिक पैनल अब 30% Partner में</h3><p>MASTER CONNECTOR अब सिर्फ़ <b>वर्कर ऐप</b> है। वर्कर, लाइव, स्क्रीन, ग्राहक और रिपोर्ट देखने के लिए <b>30% Partner → 👷 वर्कर</b> बटन दबाएँ।</p><div class="row"><button class="sec" id="ownHere">यहीं खोलें (इस बार)</button></div></div>`;
-    $("#ownHere").onclick=()=>{ sessionStorage.setItem("mcOwnHere","1"); p.classList.add("hidden"); }; }
+  if(isOwner){   // 👑 बॉस 6-12: मालिक को हमेशा साफ़ पट्टी — यह वर्कर ऐप है, आपका काम 30% Partner में (पेज भूलना बंद)
+    const openP=()=>{ try{ location.href="intent://home#Intent;package=com.dip.partner;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end"; }catch(_){} setTimeout(()=>{ try{ window.open("https://thakurdip881-cloud.github.io/master-connector/apps/30-Partner.apk"); }catch(e){} }, 1200); };
+    if(!$("#ownBar")){ const bar=document.createElement("div"); bar.id="ownBar";
+      bar.style.cssText="position:sticky;top:0;z-index:50;background:linear-gradient(90deg,#b45309,#d97706);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:14px";
+      bar.innerHTML=`<b style="flex:1">👑 यह वर्कर ऐप है (MASTER CONNECTOR) — आपका मुख्य काम 30% Partner में</b><button id="ownGo" style="background:#fff;color:#b45309;border:0;border-radius:10px;padding:7px 10px;font-weight:bold">👑 30% Partner खोलें</button>`;
+      document.body.insertBefore(bar, document.body.firstChild);
+      $("#ownGo").onclick=openP; }
+    if(NATIVE && !sessionStorage.getItem("mcOwnHere")){
+      const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3 style="margin:0">👑 मालिक पैनल 30% Partner में है</h3><p>MASTER CONNECTOR सिर्फ़ <b>वर्कर ऐप</b> है। वर्कर, लाइव, स्क्रीन, ग्राहक और रिपोर्ट <b>30% Partner → 👷 वर्कर</b> में देखें।</p><div class="row"><button class="ok" id="ownOpen">👑 30% Partner खोलें</button><button class="sec" id="ownHere">यहीं रहूँ (इस बार)</button></div></div>`;
+      $("#ownOpen").onclick=()=>{ sessionStorage.setItem("mcOwnHere","1"); p.classList.add("hidden"); openP(); };
+      $("#ownHere").onclick=()=>{ sessionStorage.setItem("mcOwnHere","1"); p.classList.add("hidden"); }; } }
   /* #96: ऐप अटके (पेज खाली रहे) तो अपने-आप एक बार दोबारा चालू */
   setTimeout(()=>{ try{ const a=$("#app"); if(a && !a.innerText.trim() && !sessionStorage.getItem("mcRe")){ sessionStorage.setItem("mcRe","1"); location.reload(); } else sessionStorage.removeItem("mcRe"); }catch(_){} },25000);
   if(canEdit) pinLock();
