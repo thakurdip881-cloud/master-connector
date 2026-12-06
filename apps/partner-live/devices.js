@@ -315,5 +315,6 @@
   // 🎬 बॉस 6-12: भारी काम (वीडियो) से पहले फ़ोन की जाँच — नारंगी/लाल हो तो पहले बताओ (रोकता नहीं)
   try { const vb = document.getElementById("vidBtn"); if (vb) vb.addEventListener("click", () => { const h = health(); if (!h || !h.model) return; const L = level(h);
     if (L === "ORANGE" || L === "RED") add("e", "⚠️ वीडियो से पहले: फ़ोन " + LV[L] + " है — " + DO[L] + "\n(पूरी रिपोर्ट: फ़ोन तैयार?)"); }, true); } catch(e) {}
-  window.DipDevices = {open, makeCode, enroll, ready, level, sync, approve};
+  window.DipDevices = {open, makeCode, enroll, ready, level, sync, approve,
+    summary: async () => { await load(); return {reg: data.reg, live: data.live, alerts: alerts()}; }, LV, TH, health};
 })();
