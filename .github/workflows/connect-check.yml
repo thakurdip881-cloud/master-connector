@@ -31,6 +31,9 @@ jobs:
             const cm=(await db.collection("commands").orderBy("createdAt","desc").limit(10).get()).docs; let withAck=0; for(const c of cm){ if(!(await db.collection("acks").where("cmd","==",c.id).limit(1).get()).empty) withAck++; }
             console.log("COMMANDS:",cm.length,"| जवाब आए:",withAck,"| latest:",cm[0]?ago(cm[0].data().createdAt):"-");
             const ctl=(await db.doc("dip/control").get()); console.log("DIP CONTROL:",ctl.exists?"है":"नहीं","| updated:",ctl.exists?ago(ctl.data().updatedAt):"-");
+            const OW="Y7u25ODNNLOFBiiePyM7oR7Ts6n2", pl=(await db.collection("pLive").where("kind","==","devreg").get()).docs.map(d=>d.data()); console.log("15 PHONES devreg:",pl.length,"| enrolled:",pl.filter(x=>x.status==="enrolled").length,"| live device:",(await db.collection("live").where("kind","==","device").count().get()).data().count);
+            (await db.collection("partnerBackup").get()).docs.forEach(d=>console.log("BACKUP:",d.id===OW?"मालिक":"दूसरा खाता","| आकार:",String(d.get("data")||"").length,"अक्षर | कब:",d.get("at")||"-"));
+            console.log("pAlert (Telegram के लिए रुके संदेश):",(await db.collection("pAlert").count().get()).data().count);
             const auth=(await au.listUsers(200)).users; console.log("AUTH LOGINS:",auth.length,"| बिना users रिकॉर्ड:",auth.filter(x=>!us.find(u=>u.id===x.uid)).length);
           })().catch(e=>{console.log("ERR",e.code||"");process.exit(1)});'
           rm -f "$RUNNER_TEMP/sa.json"
