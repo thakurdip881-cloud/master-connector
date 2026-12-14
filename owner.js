@@ -1013,8 +1013,8 @@ aiAction0 = async function aiAction0(q){
     return pick(async u => { const pw = await findPw(u), mob = u.mobile || String(u.email).split("@")[0];
       if(!pw) return `${u.name} का पासवर्ड रिकॉर्ड में नहीं। बोलें "नया पासवर्ड कैसे बनाएँ" — मैं तरीका बताऊँगा।`;
       const send = has(/भेज|सेंड|send/);
-      return { text: `${u.name}\nमोबाइल: ${mob}\nपासवर्ड: ${pw}`, say: `${u.name} का पासवर्ड स्क्रीन पर है।${send?" WhatsApp पर भेजने के लिए बटन दबाएँ।":""}`,
-        buttons: [{ label: "📲 WhatsApp पर भेजें", run: async () => { window.open(waTo(mob, `नमस्ते ${u.name}, MASTER CONNECTOR लॉगिन:\nमोबाइल: ${mob}\nपासवर्ड: ${pw}\n(बड़ा D और डैश - वैसे ही लिखें)`), "_blank"); return `✅ WhatsApp खुल गया — ${u.name} को भेजें दबाएँ।`; } },
+      return { text: `${u.name}\nमोबाइल: ${mob}\nपासवर्ड: ${pw}`, say: `${u.name} का पासवर्ड स्क्रीन पर है।${send?" Telegram पर भेजने के लिए बटन दबाएँ।":""}`,
+        buttons: [{ label: "✈️ Telegram पर नया पासवर्ड", run: async () => { const w = await pwReset(u); return `✈️ ${u.name} का नया पासवर्ड ~${w} मिनट में बनेगा और Telegram बॉट से उसी को जाएगा (Telegram से जुड़ा हो तो)। WhatsApp पर नहीं जाएगा।`; } },
                   { label: "📋 कॉपी", run: async () => { try{ await navigator.clipboard.writeText(pw); }catch(_){} return "📋 पासवर्ड कॉपी हो गया।"; } }] }; }, "पासवर्ड");
   }
   return null;

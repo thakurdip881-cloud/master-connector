@@ -1355,7 +1355,7 @@ function helpForm(type){
     if(name.length<2) return toast("अपना नाम लिखें"); if(!m) return toast("10 अंक का सही मोबाइल नंबर लिखें"); if(type==="mob"&&(!nm||nm===m)) return toast("नया 10 अंक का नंबर लिखें");
     const b=$("#hGo"); b.disabled=true; b.textContent="भेज रहा है…";
     try{ await setDoc(doc(db,"help",type+"_"+m),{type,name:name.slice(0,60),mobile:m,newMobile:nm,at:serverTimestamp()});
-      p.innerHTML=`<div class="card"><h3>✅ अर्ज़ी एडमिन को चली गई</h3><p>${type==="pw"?"थोड़ी देर में आपके WhatsApp पर पासवर्ड आएगा। उसे वैसा ही (बड़ा D और डैश -) लिखें।":"नया खाता बनते ही नए नंबर के WhatsApp पर पासवर्ड आएगा। फिर नए नंबर से लॉगिन करें।"}</p><button class="sec" id="hX2" style="width:100%">ठीक है</button></div>`;
+      p.innerHTML=`<div class="card"><h3>✅ अर्ज़ी एडमिन को चली गई</h3><p>${type==="pw"?"थोड़ी देर में आपके Telegram पर पासवर्ड आएगा (बॉट @EarnReferIndiaBot से)। उसे वैसा ही (बड़ा D और डैश -) लिखें।":"नया खाता बनते ही नए नंबर के WhatsApp पर पासवर्ड आएगा। फिर नए नंबर से लॉगिन करें।"}</p><button class="sec" id="hX2" style="width:100%">ठीक है</button></div>`;
       $("#hX2").onclick=()=>p.classList.add("hidden");
     }catch(e){ b.disabled=false; b.textContent="📨 एडमिन को भेजें"; toast("अर्ज़ी नहीं गई — एडमिन को फ़ोन/WhatsApp करें ("+errMsg(e)+")"); } };
 }
