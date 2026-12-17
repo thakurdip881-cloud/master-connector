@@ -1,0 +1,48 @@
+name: AI key fix
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/ai-key-fix.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat > /tmp/fix.py <<'PY'
+          H = "headers: { 'Content-Type': 'application/json' }"
+          K = "headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }"
+          G = ":generateContent"
+          F = {
+           "ai-agent.js": [
+            (G+"?key=' + encodeURIComponent(k);", G+"' + (H.http ? '?key=' + encodeURIComponent(k) : '');"),
+            (H+", body: JSON.stringify(body), signal", K+", body: JSON.stringify(body), signal"),
+            ("gem1(m, url, body0)", "gem1(m, url, body0, k)"),
+            ("gem1(m, url, body) {", "gem1(m, url, body, k) {"),
+            (H+", body: JSON.stringify(body) })", K+", body: JSON.stringify(body) })"),
+            (r"/^AIza[\w-]{30,}$/.test(v)", r"/^(AIza[\w-]{30,}|AQ\.[\w.-]{20,})$/.test(v)"),
+            ("(AIza... से शुरू)", "(AIza... या AQ. से शुरू)"),
+            ('placeholder="AIza..."', 'placeholder="AIza... या AQ...."'),
+            ("दूसरी AIza... key (दूसरे Gmail से)", "दूसरी key (AIza... या AQ....)")],
+           "owner.js": [
+            (G+'?key="+encodeURIComponent(k),{method:"POST",headers:{"Content-Type":"application/json"}', G+'",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k}'),
+            ("ai-agent.js?v=18", "ai-agent.js?v=19")],
+           "index.html": [('OWN_V="16"', 'OWN_V="17"')]}
+          out = {}
+          for n, subs in F.items():
+              s = open(n, encoding="utf-8").read()
+              for a, b in subs:
+                  assert s.count(a) == 1, "nahi mila, kuch nahi badla: " + n + " : " + a
+                  s = s.replace(a, b)
+              out[n] = s
+          for n, s in out.items():
+              open(n, "w", encoding="utf-8").write(s)
+          print("OK")
+          PY
+          python3 /tmp/fix.py
+          git config user.name "ai-key-fix"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "Gemini AQ. key fix" -- ai-agent.js owner.js index.html
+          git push
