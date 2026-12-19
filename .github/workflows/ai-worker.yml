@@ -31,7 +31,8 @@ jobs:
           [ -z "$SA" ] && { echo "सेवा खाता नहीं — रुका"; exit 0; }
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
-          npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1
+          npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1 || npm i --no-save firebase-admin@12
+          export NODE_PATH="$PWD/node_modules"   # 🐞 बॉस 19-12: स्क्रिप्ट $RUNNER_TEMP में है — मॉड्यूल यहीं से मिले (वरना "Cannot find module firebase-admin")
           cat > "$RUNNER_TEMP/ai.js" <<'JS'
           const a=require("firebase-admin"), fs=require("fs");
           a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
