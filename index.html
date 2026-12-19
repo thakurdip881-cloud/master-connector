@@ -771,7 +771,8 @@ function nativeStart(id, lat, lng){
   if(!NATIVE) return false;
   // 👷 बॉस 6-12: ड्यूटी चालू = वर्कर एक बार "Allow" — फिर ड्यूटी भर मालिक जब चाहे चुपचाप स्क्रीन देख सके.
   // सेवा चुप रहती है (कोई फ़ोटो नहीं); सिर्फ़ मालिक "देखें" दबाएँ तब फ़ोटो जाती है → बैटरी कम. ड्यूटी खत्म = सब बंद.
-  try{ NATIVE.startDuty(id, lat==null?"":String(lat), lng==null?"":String(lng), me.refreshToken||""); nativeScreen(); return true; }catch(e){ return false; }
+  // 📍 बॉस 19-12 (6-12 का फ़ैसला): पीछे से हर 2 मिनट जगह जाँच और 30 km घंटी बंद — इसलिए location सेवा शुरू नहीं करते
+  try{ nativeScreen(); return true; }catch(e){ return false; }
 }
 function nativeStop(){ try{ NATIVE && NATIVE.stopDuty(); }catch(e){} try{ NATIVE && NATIVE.stopScreen && NATIVE.stopScreen(); }catch(e){} }
 let resumed = false;
@@ -915,6 +916,7 @@ function pageDuty(){
       if(Date.now()-lastNudge>NUDGE_MS){ lastNudge=Date.now(); toast("👁️ ड्यूटी चालू है — काम जारी रखें"); } },30000); };
   // Android ऐप नहीं है (browser) — पेज खुला रहने तक हर 2 मिनट जाँच
   const startWeb = d => {
+    return;   // 📍 बॉस 19-12: पीछे से जगह जाँच बंद (6-12 का फ़ैसला)
     if(NATIVE || webFor===d.id) return; stopWeb(); webFor=d.id;
     let sLat=d.startLat, sLng=d.startLng, warned=false;
     const tick = async () => { const p=await getPos(); if(!p) return;
@@ -935,7 +937,6 @@ function pageDuty(){
       box.innerHTML = `<div class="between"><h3 style="margin:0">ड्यूटी चालू है</h3><span class="pill ok">ON</span></div>
         <p class="muted">शुरू: ${fmtD(open.start)} ${fmtT(open.start)} · ${shiftName(open.shift)} शिफ्ट · अब तक ${fmtDur(open.start)}</p>
         <p class="muted">👁️ ड्यूटी में फ़ोन की हलचल देखी जाती है। 1 घंटे तक कोई हलचल न हो तो ऊपर OK का बटन आएगा — 2 मिनट में न दबाया तो एडमिन को सूचना जाएगी।</p>
-        <p class="muted">📍 ${NATIVE?"फ़ोन लॉक होने पर भी":"यह पेज खुला रहने तक"} हर 2 मिनट जगह जाँची जाती है। ${LIMIT_KM} km से दूर जाने पर एडमिन को सूचना जाती है।</p>
         ${away?`<p class="pill bad" style="font-size:14px">⚠️ आप ड्यूटी की जगह से ${open.awayKm} km दूर हैं</p>`:""}
         <button class="big bad" id="endBtn">ड्यूटी खत्म करें</button>`;
       $("#endBtn").onclick = async () => { if(!confirm("ड्यूटी खत्म करें?")) return; try{ await updateDoc(doc(db,"duty",open.id),{end:serverTimestamp()}); nativeStop(); stopWeb(); toast("ड्यूटी खत्म दर्ज हुई"); }catch(e){ toast(errMsg(e)); } };
