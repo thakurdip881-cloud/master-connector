@@ -443,7 +443,7 @@
     if (/आज (क्या|कितना) (बाकी|काम)|क्या बाकी है|बाकी काम बताओ/.test(x)) { await customers(); const due = CUST.filter(c => c.next && c.next <= today() && !/पूरा/.test(c.stage || '')), w = chat.reduce((n, m) => n + (m.a || []).filter(a => a.st === 'wait').length, 0), tk = TASKS().filter(k => !k.done);
       return 'आज ' + due.length + ' ग्राहकों से बात बाकी' + (due.length ? ': ' + due.slice(0, 4).map(c => c.name).join(', ') : '') + '। ' + w + ' कार्ड Allow के लिए रुके हैं। आपके ' + tk.length + ' काम बाकी' + (tk.length ? ': ' + tk.slice(0, 3).map(k => k.t).join(', ') : '') + '।'; }
     if (/रिपोर्ट (सुनाओ|बताओ|सुनाइए)/.test(x)) { await customers(); view = 'rep'; draw(); view = 'chat'; return root.__rep || 'रिपोर्ट तैयार नहीं'; }
-    const pg = [[/ग्राहक (खोलो|दिखाओ|लिस्ट)/, 'cust', 'ग्राहक लिस्ट खोली'], [/रिपोर्ट (खोलो|दिखाओ)/, 'rep', 'रिपोर्ट खोली'], [/जाँच|जांच (खोलो|करो)/, 'check', 'सिस्टम जाँच खोली'], [/हिस्ट्री|इतिहास (खोलो|दिखाओ)/, 'log', 'हिस्ट्री खोली'], [/(मेरे )?काम (खोलो|दिखाओ)/, 'task', 'आपके काम खोले']].find(p => p[0].test(x));
+    const pg = [[/ग्राहक (खोलो|दिखाओ|लिस्ट)/, 'cust', 'ग्राहक लिस्ट खोली'], [/रिपोर्ट (खोलो|दिखाओ)/, 'rep', 'रिपोर्ट खोली'], [/^(?:सिस्टम\s*)?(?:जाँच|जांच)\s*(?:खोलो|करो|दिखाओ)$/, 'check', 'सिस्टम जाँच खोली'], [/हिस्ट्री|इतिहास (खोलो|दिखाओ)/, 'log', 'हिस्ट्री खोली'], [/(मेरे )?काम (खोलो|दिखाओ)/, 'task', 'आपके काम खोले']].find(p => p[0].test(x));
     if (pg) { view = pg[1]; if (view === 'cust' || view === 'rep') await customers(); if (view === 'check') await runChecks(); setTimeout(draw, 50); return pg[2]; }
     if (/^(गाड़ी मोड|गाडी मोड|car mode)( (चालू|बंद))?$/.test(x)) { setCar(!/बंद/.test(x)); return CAR ? '🚗 गाड़ी मोड चालू — बोलते रहिए' : 'गाड़ी मोड बंद'; }
     return null;
