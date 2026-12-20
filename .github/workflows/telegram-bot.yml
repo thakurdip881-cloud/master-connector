@@ -29,6 +29,8 @@ jobs:
           SA: '${{ secrets.FIREBASE_SA }}'
           TG: '${{ secrets.TELEGRAM_BOT_TOKEN }}'
           TG_POLL: '${{ vars.TG_POLL }}'
+          WA_KEY: '${{ secrets.WA_CALLMEBOT_KEY }}'
+          WA_TO: '${{ secrets.WA_TO }}'
         run: |
           [ -z "$TG" ] && { echo "TELEGRAM_BOT_TOKEN नहीं — रुका"; exit 0; }
           [ -z "$SA" ] && { echo "सेवा खाता नहीं — रुका"; exit 0; }
@@ -43,12 +45,14 @@ jobs:
           const API="https://api.telegram.org/bot"+process.env.TG+"/";
           const tg=async(m,b)=>{ try{ const r=await fetch(API+m,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})}); return await r.json(); }catch(e){ return {ok:false}; } };
           const send=(chat,text)=>tg("sendMessage",{chat_id:chat,text:String(text).slice(0,4000),disable_web_page_preview:true});
+          /* 🔔 21-12: ज़रूरी बात (साथी का जवाब / नया सदस्य) → मालिक को Telegram + WhatsApp (फ़्री CallMeBot, चाबी हो तो) */
+          const waBoss=async text=>{ const k=process.env.WA_KEY, to=String(process.env.WA_TO||"").replace(/\D/g,""); if(!k||!to) return false; try{ const r=await fetch("https://api.callmebot.com/whatsapp.php?phone="+to+"&text="+encodeURIComponent(String(text).slice(0,900))+"&apikey="+encodeURIComponent(k)); return r.ok; }catch(e){ return false; } };
           const code=()=>{ const A="ABCDEFGHJKMNPQRSTUVWXYZ23456789"; let t=""; for(let i=0;i<10;i++) t+=A[cr.randomInt(A.length)]; return t; };
           const ms=t=>t&&t.toMillis?t.toMillis():0;
           const HELP="✈️ हुक्म:\n• पासवर्ड — अपना लॉगिन पासवर्ड\n• आदेश — आखिरी 5 आदेश\n• हो गया — आखिरी आदेश पूरा ✅\n• कुछ भी लिखें — वह आखिरी आदेश का जवाब बनकर एडमिन के पास जाएगा";
           (async()=>{
             const n={codes:0,linked:0,cmds:0,replies:0,pw:0,upd:0,rep:0,fup:0,pay:0,idle:0};
-            const me=await tg("getMe"); if(!me.ok){ console.log("BOT_TOKEN_BAD"); process.exit(1); }
+            let me=await tg("getMe"); for(let i=0;i<3&&!me.ok&&me.error_code!==401&&me.error_code!==404;i++){ await new Promise(r=>setTimeout(r,8000)); me=await tg("getMe"); } if(!me.ok){ if(me.error_code===401||me.error_code===404){ console.log("BOT_TOKEN_BAD"); process.exit(1); } console.log("TG_NET_SKIP "+(me.error_code||"net")+" "+(me.description||"")); process.exit(0); }
             const metaRef=db.doc("meta/telegram"); const meta=(await metaRef.get()).data()||{};
             // (1) कोड
             const users=(await db.collection("users").get()).docs.filter(d=>(d.data().role||"")!=="admin");
@@ -151,6 +155,7 @@ jobs:
               if(/^\/done$/i.test(text)||/^(हो गया|हो गया ✅|done|ok done|✅)$/i.test(text)){ await ref.set({cmd:c.id,uid:id,name,status:"done",at:NOW,via:"telegram"},{merge:true}); await send(chat,"✅ ‘"+String(c.data().text).slice(0,60)+"’ पूरा दर्ज।"); n.replies++; continue; }
               await ref.set({cmd:c.id,uid:id,name,status:old.status||"seen",reply:text.slice(0,1000),at:NOW,via:"telegram"},{merge:true});
               await send(chat,"📨 जवाब एडमिन को भेजा (आदेश: ‘"+String(c.data().text).slice(0,50)+"’)"); n.replies++;
+              { const oc=(tgDocs[OWNER]||{}).chat, al="🔔 "+(name||"साथी")+" का जवाब: "+text.slice(0,300)+"\n(आदेश: ‘"+String(c.data().text).slice(0,60)+"’)"; if(oc && oc!==chat) await send(oc,al); await waBoss(al); n.alert=(n.alert||0)+1; }
             }
             // (3) नए आदेश
             let last=meta.lastCmd||TS.now();
@@ -193,6 +198,13 @@ jobs:
               await tg("sendMessage",{chat_id:ch,text:"🔑 MASTER CONNECTOR में लॉगिन की माँग आई है।\nफ़ोन पर दिख रहा कोड: "+k+"\n\nआप ही हैं तो नीचे वाला ✅ बटन दबाएँ।\nआप नहीं हैं तो कुछ न दबाएँ और मालिक को बताएँ।",reply_markup:{keyboard:[[{text:"✅ हाँ लॉगिन "+k}]],one_time_keyboard:true,resize_keyboard:true}}); n.lg=(n.lg||0)+1; } }
           // 🤖 30% Partner की कमियाँ → मालिक
           { const PA=(await db.collection("pAlert").limit(20).get()).docs; for(const d of PA){ if(ownerChat) await send(ownerChat,String(d.data().text||"")); await d.ref.delete(); } }
+          // 🔔 21-12: नया सदस्य (लीड) जुड़ा → मालिक को तुरंत (पहली बार सिर्फ़ गिनती शुरू, पुराने नहीं भेजता)
+          { const la=meta.leadAt; if(!la){ await metaRef.set({leadAt:TS.now()},{merge:true}); }
+            else { const NL=(await db.collection("tCustomers").where("at",">",la).orderBy("at").limit(15).get()).docs; let mx=la;
+              for(const d of NL){ const x=d.data(); mx=x.at||mx; const w=x.ref&&uMap[x.ref]?uMap[x.ref].name:"";
+                const al="🆕 नया सदस्य जुड़ा: "+(x.name||"(नाम नहीं)")+(w?" · साथी: "+w:"")+(x.src?" · कहाँ से: "+x.src:"")+(x.tg?" · "+x.tg:"");
+                if(ownerChat) await send(ownerChat,al); await waBoss(al); n.alert=(n.alert||0)+1; }
+              if(NL.length) await metaRef.set({leadAt:mx},{merge:true}); } }
           if(ownerChat && hr>=21 && meta.lastDaily!==dKey){ await send(ownerChat,await dayReport()); upd.lastDaily=dKey; n.rep++; }
           if(hr>=9 && meta.lastFup!==dKey){
             const F=(await db.collection("followups").orderBy("at","desc").limit(2000).get()).docs.map(d=>d.data());
