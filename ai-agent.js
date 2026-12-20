@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-19';
+  const V = 'ai-20';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -52,7 +52,9 @@
 
   /* ---------- AI ---------- */
   /* #99: पहली key की फ़्री लिमिट भरे तो दूसरी (बैकअप) key से — दोनों मालिक के फ़ोन में ही */
-  async function gem(body0) { try { return await gemK(body0, KEY()); } catch (e) { const k2 = ls('dipai_key2'); if (k2 && /लिमिट|limit/i.test(e.message)) { try { return await gemK(body0, k2); } catch (e2) { } } if (KEY() && !/इंटरनेट/.test(e.message)) return relay(body0); throw e; } }   // पुरानी key खराब/भरी → सर्वर वाली चाबी
+  /* 📱 21-12: पहले लोकल (फ़ोन/लैपटॉप वाला 30% Partner) — मेज़बान दे तभी; न बने तो Gemini */
+  async function gem(body0) { if (H && H.localAsk) { try { const sy = ((body0.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'), us = (body0.contents || []).map(c => (c.parts || []).map(p => p.text || '').join(' ')).join('\n').slice(-4000); const a = await H.localAsk(sy.slice(0, 2500) + '\n\n' + us); if (a) return a; } catch (e) { } } return gem0(body0); }
+  async function gem0(body0) { try { return await gemK(body0, KEY()); } catch (e) { const k2 = ls('dipai_key2'); if (k2 && /लिमिट|limit/i.test(e.message)) { try { return await gemK(body0, k2); } catch (e2) { } } if (KEY() && !/इंटरनेट/.test(e.message)) return relay(body0); throw e; } }   // पुरानी key खराब/भरी → सर्वर वाली चाबी
   // ☁️ 20-12: अपनी key न हो तो मालिक के 24 घंटे वाले सर्वर की चाबी से (30% Partner वाली "एक चाबी, सबके लिए")
   const RELAY = 'https://dip-tg-bot.dilipthakurdilip877.workers.dev';
   const dev = () => { let d = ls('dipai_dev'); if (!d) { d = 'm' + Math.random().toString(36).slice(2, 10); ls('dipai_dev', d); } return d; };
