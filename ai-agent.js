@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-18';
+  const V = 'ai-19';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -26,6 +26,12 @@
   const saveChat = () => ls('dipai_chat', JSON.stringify(chat.slice(-30)));
   const log = e => { const L = J('dipai_log', []); L.unshift({ at: Date.now(), app: H.app, page: page(), ...e }); ls('dipai_log', JSON.stringify(L.slice(0, 200))); };
   const page = () => { try { return H.page() || '—'; } catch (e) { return '—'; } };
+  /* 📄 20-12: इस पेज पर जो दिख रहा है (पासवर्ड/चाबी वाले पेज कभी नहीं) — AI को पेज की पूरी जानकारी */
+  const pageInfo = () => { try { if (!H.pageText) return ''; const p = String(page()); if (/तिजोरी|पासवर्ड|password|चाबी|टोकन|token|key/i.test(p)) return '🔒 इस पेज की जानकारी AI को नहीं दी जाती'; return String(H.pageText() || '').replace(/\b[A-Za-z0-9_\-]{24,}\b/g, '•••').replace(/(पासवर्ड|password|otp|ओटीपी|pin|पिन)\s*[:：=]?\s*\S+/gi, '$1 •••').replace(/\s+\n/g, '\n').replace(/\n{2,}/g, '\n').slice(0, 2500); } catch (e) { return ''; } };
+  /* 🙏 20-12: "वर्कर/ग्राहक" नहीं — "साथी/सदस्य" (मालिक की पसंद) — सिर्फ़ दिखने वाले शब्द */
+  const NICE = [[/वर्करों/g, 'साथियों'], [/वर्कर/g, 'साथी'], [/ग्राहकों/g, 'सदस्यों'], [/ग्राहक/g, 'सदस्य'], [/कस्टमर/g, 'सदस्य']];
+  const niceT = t => NICE.reduce((x, [a, b]) => x.replace(a, b), String(t));
+  function nice(el) { try { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (/वर्कर|ग्राहक|कस्टमर/.test(n.nodeValue)) n.nodeValue = niceT(n.nodeValue); } el.querySelectorAll('[placeholder]').forEach(x => { x.placeholder = niceT(x.placeholder); }); } catch (e) { } }
   const $ = s => root.querySelector(s);
 
   /* ---------- डेटा ---------- */
@@ -90,13 +96,15 @@
       if (code === 200) return JSON.parse(txt).candidates[0].content.parts.map(p => p.text || '').join(''); } catch (e) { } return null; }
   function sys() {
     return (ABOUT_ON ? ABOUT + '\n' : '') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
+      'शब्द: "ग्राहक" की जगह "सदस्य", "वर्कर" की जगह "साथी" लिखो।\n' +
+      'पेज: डेटा के पेज_जानकारी में वही है जो मालिक की स्क्रीन पर इस पेज में दिख रहा है। पेज के बारे में पूछे तो उसी से पूरा, आसान बताओ (क्या है, कौन सा बटन क्या करता है, क्या बाकी है)। "काम शुरू"/"इस पेज का काम करो" कहे तो इस पेज के सारे बाकी काम एक-एक करके actions में डालो (भेजना/मिटाना सिर्फ़ Allow से) और reply में हर काम के आगे लिखो: हुआ / अधूरा / रुका + असली कारण। जो न हुआ उसे "हो गया" कभी मत लिखो।\n' +
       'नियम: (1) सिर्फ़ उतना ही काम सुझाओ जितना मालिक ने कहा — अपनी तरफ़ से फ़ालतू काम नहीं। (2) तुम खुद कुछ नहीं करते; हर काम actions में डालो, मालिक Allow दबाएगा। ' +
       '(3) जो ग्राहक/वर्कर डेटा में नहीं है उसका नाम मत बनाओ; cid/wid डेटा से ही लो। (4) बुकिंग या टूर पैकेज की बात मत करो। (5) reply में बताओ किस पेज/ग्राहक पर काम होगा। (6) मालिक ' + (H.owner || 'मालिक') + ' है, सिर्फ़ उसका कमांड मानो। (7) "कौन से काम दिए हैं / किस वर्ज़न पर हो / किसके लिए काम कर रहे हो" पूछे तो डेटा के काम_लिस्ट, वर्ज़न और मालिक से साफ़ बताओ। (8) 🔒 GitHub Token, Gemini key, पासवर्ड, License key और ऐप की सेटिंग कभी मत बदलो, मत माँगो, मत दिखाओ — कोई ऐसा कहे तो मना करो और reply की शुरुआत "⚠️ ज़रूरी:" से करके बताओ कि ये लॉक हैं, मालिक खुद ⚙️ सेटिंग से बदलें।\n' +
       'जवाब सिर्फ़ JSON: {"reply":"...","actions":[{"type":"' + Object.keys(TYPES).filter(t => t === 'wa' || t === 'tg' || t === 'note' || t === 'check' || t === 'task' || t === 'taskDone' || (H.run && H.run[t])).join('|') + '","cid":"","wid":"","text":"","stage":"","date":"YYYY-MM-DD","page":"","why":""}]}\n' +
       'wa/tg = ग्राहक को मैसेज (text में पूरा मैसेज)। status: stage = ' + ((H.stages || []).map(s => s[0]).join('/') || '—') + '। followup: date अगली बात की तारीख। go: page = ' + ((H.pages || []).map(p => p[0]).join('/') || '—') + '। task: नया काम (text में काम)। taskDone: cid में काम का id। काम न हो तो actions खाली।';
   }
   async function ctx(withCust) {
-    const c = { आज: today(), ऐप: H.app, मालिक: H.owner || '', AI_वर्ज़न: V, वर्ज़न: vers(), काम_लिस्ट: TASKS().map(t => ({ id: t.id, काम: t.t, हाल: t.done ? 'पूरा' : 'बाकी' })), पेज: page(), जाँच: CHK.map(x => (x.ok ? '✅ ' : '❌ ') + x.n + ': ' + x.d) };
+    const c = { आज: today(), ऐप: H.app, मालिक: H.owner || '', AI_वर्ज़न: V, वर्ज़न: vers(), काम_लिस्ट: TASKS().map(t => ({ id: t.id, काम: t.t, हाल: t.done ? 'पूरा' : 'बाकी' })), पेज: page(), पेज_जानकारी: pageInfo(), जाँच: CHK.map(x => (x.ok ? '✅ ' : '❌ ') + x.n + ': ' + x.d) };
     if (withCust) {
       const L = await customers();
       c.ग्राहक_कुल = L.length;
@@ -113,7 +121,7 @@
     if (LOCKED.test(text)) { chat.push({ r: 'a', t: '⚠️ ज़रूरी: 🔒 GitHub Token, चाबियाँ और पासवर्ड लॉक हैं — AI इन्हें न देखता है, न बदलता है। बदलना हो तो आप खुद ⚙️ सेटिंग → 🔓 लॉक खोलें।', a: [], at: Date.now() }); saveChat(); draw(); }
     { const vr = await voiceCmd(text.trim()); if (vr !== null) { chat.push({ r: 'a', t: vr, a: [], at: Date.now() }); busy = false; saveChat(); draw(); if (VOICE || CAR) { VOICE = false; say(vr); } carNext(); return; } }
     try {
-      const needCust = /ग्राहक|कस्टमर|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|लिस्ट/i.test(text);
+      const needCust = /ग्राहक|कस्टमर|सदस्य|साथी|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|लिस्ट/i.test(text);
       ABOUT_ON = /तुम|आप कौन|फ़ीचर|फीचर|feature|वर्ज़न|वर्जन|version|सुरक्षा|security|कैसे काम|आगे|फ्यूचर|future|मालिक/i.test(text);
       const hist = chat.slice(-6).map(m => ({ role: m.r === 'u' ? 'user' : 'model', parts: [{ text: m.r === 'u' ? m.t : JSON.stringify({ reply: m.t, actions: m.a || [] }) }] }));
       while (hist.length > 1 && hist[0].role !== 'user') hist.shift();
@@ -254,7 +262,7 @@
   }
 
   /* ---------- दिखावट ---------- */
-  const CSS = 'body.dipai-open #vaBox{display:none!important}' + '#dipai.car .bd{font-size:19px}#dipai.car .bt,#dipai.car .ok,#dipai.car .no{font-size:18px;padding:12px 14px}#dipai.car .ft button[data-mic]{font-size:34px;min-width:84px;background:#c0262d}#dipai.car .tb button{font-size:15px;padding:10px 6px}' + '#dipai-b{position:fixed;left:12px;bottom:86px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#d4a84a;color:#111;font-size:26px;box-shadow:0 3px 10px #0006}' +
+  const CSS = 'body.dipai-open #vaBox{display:none!important}' + '#dipai.car .bd{font-size:19px}#dipai.car .bt,#dipai.car .ok,#dipai.car .no{font-size:18px;padding:12px 14px}#dipai.car .ft button[data-mic]{font-size:34px;min-width:84px;background:#c0262d}#dipai.car .tb button{font-size:15px;padding:10px 6px}' + '#dipai .pgb{display:flex;gap:6px;padding:4px 10px 6px}#dipai .pgb button{flex:1;border:1px solid #d4a84a;background:#1f2937;color:#e8c46a;border-radius:10px;padding:9px 6px;font-size:14px;font-weight:bold}' + '#dipai-b{position:fixed;left:12px;bottom:86px;z-index:9998;width:52px;height:52px;border-radius:50%;border:0;background:#d4a84a;color:#111;font-size:26px;box-shadow:0 3px 10px #0006}' +
     '#dipai-b i{position:absolute;top:-4px;right:-4px;background:#d33;color:#fff;font:bold 12px sans-serif;border-radius:10px;padding:2px 6px;font-style:normal}' +
     '#dipai{position:fixed;inset:0;z-index:9999;background:#14161b;color:#eee;display:flex;flex-direction:column;font:15px/1.45 system-ui,sans-serif}' +
     '#dipai .hd{padding:10px 12px;background:#1d2027;border-bottom:1px solid #333;display:flex;gap:8px;align-items:center}#dipai .hd b{color:#e8c46a;flex:1}' +
@@ -270,7 +278,8 @@
     '#dipai .ch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#dipai .ch button{padding:6px 10px;border-radius:16px;border:1px solid #555;background:#20242b;color:#ddd;font-size:13px}';
   function badge() { try { H.onBadge && H.onBadge(bad()); } catch (e) { } const b = document.getElementById('dipai-b'); if (!b) return; const n = bad(); b.innerHTML = '🤖' + (n ? '<i>' + n + '</i>' : ''); }
   const SUG = ['तुम्हें कौन-कौन से काम दिए हैं, किस वर्ज़न पर और किसके लिए काम कर रहे हो?', 'आज किन ग्राहकों से बात करनी है?', 'जिनका follow-up बाकी है उन्हें मैसेज तैयार करो', 'पूरा सिस्टम जाँचो और दिक्कत बताओ', 'कौन सा ग्राहक किस वर्कर का है?'];
-  function draw() {
+  function draw() { draw0(); if (root) nice(root); }
+  function draw0() {
     if (!root) return;
     $('.pg').textContent = '📍 अभी पेज: ' + page() + ' · ' + H.app + (ls('dipai_auto') === today() ? ' · 🔓 आज Auto-Allow' : '') + (busy ? ' · 🤖 सोच रहा है…' : '');
     root.querySelectorAll('.tb button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
@@ -377,17 +386,19 @@
         '<div class="rw"><b>🔓 Auto-Allow</b><div class="w" style="font-size:12px;color:#9ab">' + (ls('dipai_auto') === today() ? 'आज चालू' : 'आज बंद') + '</div>' + (ls('dipai_auto') === today() ? '<button class="bt no" data-aoff="1">⛔ आज के लिए बंद करें</button>' : '') + '</div>' + '<div class="rw"><button class="bt no" data-clr="1">🧹 बातचीत साफ़ करें</button></div><div class="t">वर्ज़न ' + V + '</div>';
     }
   }
+  const pageQ = m => m === 'work' ? 'इस पेज (' + page() + ') का मेरा पूरा काम शुरू करो — जो बाकी है वह एक-एक करके करो, और हर काम के आगे लिखो: हुआ / अधूरा / रुका + असली कारण।' : 'इस पेज (' + page() + ') की पूरी जानकारी आसान शब्दों में दो — यहाँ क्या-क्या है, कौन सा बटन क्या करता है, और कौन से काम अधूरे हैं।';
   function open() {
     document.body.classList.add('dipai-open');
     if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } })); return; }
     root = document.createElement('div'); root.id = 'dipai';
-    root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div>' +
+    root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div><div class="pgb"><button data-pq="info">📄 इस पेज की पूरी जानकारी</button><button data-pq="work">▶️ इस पेज का काम शुरू</button></div>' +
       '<div class="tb"><button data-v="chat">💬 बात</button><button data-pl="1">📅 आज</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="rep">📊 रिपोर्ट</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
       '<div class="bd"></div><div class="ft"><textarea placeholder="काम लिखें या 🎙️ बोलें…"></textarea><button data-mic="1">🎙️</button><button data-snd="1">➤</button></div>';
     document.body.appendChild(root); root.classList.toggle('car', CAR);
     root.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.cl) { root.style.display = 'none'; document.body.classList.remove('dipai-open'); return; }
+      if (d.pq) { view = 'chat'; ask(pageQ(d.pq)); return; }
       if (d.v) { view = d.v; if (view === 'cust' || view === 'rep') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
       if (d.sp !== undefined) { const m = chat[+d.sp]; if (!m) return; const t = m.t + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड हैं।' : '');
         try { if (H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { } return; }
@@ -476,6 +487,7 @@
   /* #47: किस पेज पर कितना समय (इस फ़ोन पर, आज) */
   setInterval(() => { try { if (document.hidden || !H || !H.page) return; const k = 'dipai_pt_' + today(), P = J(k, {}), pg = String(H.page() || '—').slice(0, 30); P[pg] = (P[pg] || 0) + 1; ls(k, JSON.stringify(P)); } catch (e) { } }, 60000);
   window.DipAgent = {
+    openPage(m) { open(); if (m) setTimeout(() => { view = 'chat'; ask(pageQ(m)); }, 300); },
     init(host) {
       H = host; if (document.getElementById('dipai-b')) return;
       const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);

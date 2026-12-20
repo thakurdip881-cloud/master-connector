@@ -4,6 +4,7 @@ setupDipAI = function setupDipAI(){
   const host={
     app:"MASTER CONNECTOR", owner:(profile&&profile.name)||"मालिक", button:false,
     page:()=>{ const t=TABS_ADMIN.find(x=>x[0]===tab); return t?t[2]:(tab||"—"); },
+    pageText:()=>{ try{ const a=document.getElementById("app"); return a?a.innerText:""; }catch(_){ return ""; } },   // 📄 20-12: AI को इस पेज की पूरी जानकारी
     pages:TABS_ADMIN.map(([k,,t])=>[k,t]), stages:STAGES,
     versions:()=>VER,
     onBadge:n=>{ const b=$("#aiBtn"); if(b) b.style.boxShadow=n?"0 0 0 3px #d33":""; },
