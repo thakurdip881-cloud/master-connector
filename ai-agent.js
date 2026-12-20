@@ -38,7 +38,7 @@
     if (!force && CHK.length && Date.now() - CHK_AT < 1800000) return CHK;
     const out = [];
     try { (await H.checks()).forEach(x => out.push(x)); } catch (e) { out.push({ n: 'ऐप की जाँच', ok: false, d: 'नहीं चली: ' + (e.message || e) }); }
-    out.push(KEY() ? { n: 'AI (Gemini key)', ok: true, d: 'जुड़ा' } : { n: 'AI (Gemini key)', ok: false, d: 'key नहीं डाली — ⚙️ में डालें' });
+    out.push({ n: 'AI (Gemini key)', ok: true, d: KEY() ? 'जुड़ा' : 'सर्वर वाली चाबी से ☁️ (अपनी key ज़रूरी नहीं)' });
     if (!navigator.onLine) out.push({ n: 'इंटरनेट', ok: false, d: 'बंद है' });
     CHK = out; CHK_AT = Date.now(); badge(); return CHK;
   }
@@ -47,8 +47,24 @@
   /* ---------- AI ---------- */
   /* #99: पहली key की फ़्री लिमिट भरे तो दूसरी (बैकअप) key से — दोनों मालिक के फ़ोन में ही */
   async function gem(body0) { try { return await gemK(body0, KEY()); } catch (e) { const k2 = ls('dipai_key2'); if (k2 && /लिमिट|limit/i.test(e.message)) return gemK(body0, k2); throw e; } }
+  // ☁️ 20-12: अपनी key न हो तो मालिक के 24 घंटे वाले सर्वर की चाबी से (30% Partner वाली "एक चाबी, सबके लिए")
+  const RELAY = 'https://dip-tg-bot.dilipthakurdilip877.workers.dev';
+  const dev = () => { let d = ls('dipai_dev'); if (!d) { d = 'm' + Math.random().toString(36).slice(2, 10); ls('dipai_dev', d); } return d; };
+  async function relay(body0) {
+    let last = '';
+    for (const m of MODELS) {
+      try {
+        const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 30000);
+        const r = await fetch(RELAY + '/ai?m=' + encodeURIComponent(m) + '&d=' + dev() + '&n=boss', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-dip-app': '30p-v1' }, body: JSON.stringify(body0), signal: ac.signal });
+        clearTimeout(tm); const j = await r.json();
+        if (j.code === 200) { try { return JSON.parse(j.body).candidates[0].content.parts.map(p => p.text || '').join(''); } catch (e) { last = 'खाली जवाब'; continue; } }
+        last = j.code === 429 ? 'आज की फ़्री लिमिट भर गई, थोड़ी देर बाद' : 'AI से जवाब नहीं (' + j.code + ')';
+      } catch (e) { last = 'इंटरनेट नहीं'; }
+    }
+    throw new Error(last || 'AI से जवाब नहीं');
+  }
   async function gemK(body0, k) {
-    k = k || KEY(); if (!k) throw new Error('पहले ⚙️ में Gemini key डालें');
+    k = k || KEY(); if (!k) return relay(body0);
     let last = '';
     const noThink = J('dipai_nothink', {});
     for (const m of MODELS) {
@@ -352,7 +368,7 @@
           return R.length ? R.map(([k, n, d]) => 'नमूना ' + (+k + 1) + ': ' + n + ' ग्राहक को भेजा → ' + d + ' आगे बढ़े (' + Math.round(d * 100 / n) + '%)').join('<br>') + '<div style="font-size:11px;color:#9ab">✏️ दूसरा नमूना दबाकर बदले गए मैसेज भी गिने जाते हैं</div>' : 'अभी डेटा नहीं — मैसेज भेजने के बाद दिखेगा'; })()) +
         box('📆 महीना तुलना', 'इस महीने ' + thisM + ' · पिछले महीने इसी तारीख तक ' + lastM + ' · <b>' + cmp + '</b>');
     } else if (view === 'set') {
-      bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'अभी नहीं डाली')) + '</div>' +
+      bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'ज़रूरी नहीं — सर्वर वाली चाबी से चल रहा है ☁️✅')) + '</div>' +
         (H.key && H.key() ? '' : '<input id="dpK" placeholder="AIza... या AQ...." autocomplete="off"><button class="bt ok" data-sk="1">✅ जाँचकर सेव</button><a class="bt no" style="display:inline-block;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 फ़्री key लें</a>') + '</div>' +
         '<div class="rw"><b>🔑 बैकअप Gemini key</b><div class="w" style="font-size:12px;color:#9ab">पहली key की फ़्री लिमिट भरे तो यह चलेगी · ' + (ls('dipai_key2') ? 'सेव है ✅' : 'नहीं डाली') + '</div><input id="dpK2" placeholder="दूसरी key (AIza... या AQ....)" autocomplete="off"><button class="bt no" data-k2="1">💾 सेव</button></div>' +
         '<div class="rw"><b>🏖️ मेरी छुट्टी की तारीखें</b><div class="w" style="font-size:12px;color:#9ab">इन दिनों शेड्यूल हल्का रहेगा: ' + esc(J('dipai_hol', []).join(', ') || 'कोई नहीं') + '</div><input type="date" id="dpHo"><button class="bt no" data-ho="1">➕ जोड़ें</button><button class="bt no" data-hoc="1">🧹 सब हटाएँ</button></div>' +
