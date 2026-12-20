@@ -76,6 +76,13 @@ a{color:var(--pri2);word-break:break-all}
 <main id="app"><div class="card">लोड हो रहा है…</div></main>
 <div id="toast" class="toast hidden"></div>
 <script type="module">
+/* 📊 20-12: सदस्य कहाँ से आया — लिंक के ?src= / utm_source से, वरना पिछले पेज (Facebook, Instagram…) से. पहली बार खुलते ही याद */
+function srcOf(){ try{ let v=localStorage.getItem("dip_src")||""; if(v) return v;
+  const p=new URLSearchParams(location.search); v=(p.get("src")||p.get("utm_source")||"").toLowerCase().replace(/[^a-z0-9_-]/g,"").slice(0,20);
+  if(!v){ const r=(document.referrer||"").toLowerCase(); v=/facebook|fb\./.test(r)?"fb":/instagram/.test(r)?"ig":/youtube|youtu\.be/.test(r)?"yt":/t\.me|telegram/.test(r)?"tg":/whatsapp|wa\.me/.test(r)?"wa":/twitter|x\.com|t\.co/.test(r)?"x":/google\./.test(r)?"google":r?"other":"direct"; }
+  localStorage.setItem("dip_src",v); return v; }catch(_){ return ""; } }
+try{ srcOf(); }catch(_){}
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, collection, query, where, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -217,10 +224,10 @@ function showAuth(reg){
     else if(REF && refClean(REF).length>12) refUid=REF;   // पुराना लंबा link
     const idNo=it==="aadhaar"?"XXXX-XXXX-"+raw.slice(-4):raw, b=$("#rGo"); b.disabled=true; b.textContent="रजिस्टर हो रहा है…";
     try{ const c=await createUserWithEmailAndPassword(auth,m+"@"+DOM,p);
-      const rec={uid:c.user.uid,name,mobile:m,wa,mail,tg:tg?"@"+tg:"",idType:it,idNo,consent:true,at:serverTimestamp(),...(refX?(({ref,...o})=>o)(refX):{})};
+      const rec={uid:c.user.uid,name,mobile:m,wa,mail,tg:tg?"@"+tg:"",idType:it,idNo,consent:true,at:serverTimestamp(),src:srcOf(),...(refX?(({ref,...o})=>o)(refX):{})};
       try{ sessionStorage.setItem("tourNew","1"); }catch(_){}
       b.textContent="🎥 वीडियो भेजा जा रहा है…"; try{ const bl=await custRecFinish(); if(bl) await custVidUpload(c.user.uid,bl); }catch(_){}
-      try{ await setDoc(doc(db,"tCustomers",c.user.uid),refUid?{...rec,ref:refUid}:rec); }catch(e1){ if(!refUid) throw e1; const {refCode,refBy,refRaw,refKind,...r2}=rec; await setDoc(doc(db,"tCustomers",c.user.uid),r2); }
+      try{ await setDoc(doc(db,"tCustomers",c.user.uid),refUid?{...rec,ref:refUid}:rec); }catch(e1){ const {refCode,refBy,refRaw,refKind,src,...r2}=rec; if(!refUid && !src) throw e1; await setDoc(doc(db,"tCustomers",c.user.uid),r2); }
       try{ localStorage.setItem("tourLast",JSON.stringify({name,id:m,pw:$("#rS")&&$("#rS").checked?p:""})); }catch(_){}
       mailCopy("🧳 नया ग्राहक — "+name,{"नाम":name,"मोबाइल":m,"WhatsApp":wa,"Gmail":mail,"Telegram":tg?"@"+tg:"—","ID":it+": "+idNo,"दोस्त/वर्कर ID":refClean(rcTxt)||(refUid?"पुराना link":"—"),"समय":new Date().toLocaleString("hi-IN")},mail);
       toast("✅ रजिस्ट्रेशन हो गया");
