@@ -868,6 +868,11 @@ showQueue = async function showQueue(){
 };
 aiAction = async function aiAction(q){
   if(!canEdit) return null;
+  // 🔗 लिंक जाँच (20-12) — सिर्फ़ मालिक: "लिंक जाँचो <लिंक/ID/नंबर>"
+  { const LRX=/^\s*(?:लिंक|link|कनेक्टर)\s*(?:की\s*)?(?:जाँचो|जांचो|जाँच|जांच|चेक|check)(?:\s*(?:करो|करें|कीजिए))?\s*[:：\-–]?/i, qs=String(q||"").normalize("NFC");
+    if(LRX.test(qs)){ if(!isOwner) return "🔒 लिंक जाँच सिर्फ़ मालिक के लिए है।"; const CA=window.ConnectorAudit; if(!CA) return "🔗 लिंक जाँच अभी लोड नहीं हुई — पेज दोबारा खोलें।";
+      const items=CA.extractItems(qs.replace(LRX,"")); const R=CA.auditConnectorBatch(items);
+      return { text: CA.toHindi(R), say: R.totalChecked ? `${R.totalChecked} में से ${R.totalChecked-R.brokenCount} सही, ${R.brokenCount} टूटे।` : "कोई लिंक नहीं मिला।" }; } }
   const t=" "+String(q).toLowerCase()+" ", has=re=>re.test(t), Q=qLoad();
   if(isOwner && has(/डिलीट|delete|हटाने\s*का|मिटाने\s*का/) && has(/बटन|ऑप्शन|option|button/) && has(/चालू|ऑन|on\b|दो|दिखा|बंद|ऑफ|off|हटा/)){
     const on=!has(/बंद|ऑफ|off\b|छुपा|हटाओ/); mcDelSet(on); return on?"🗑️ डिलीट बटन चालू — अब हर वर्कर और ग्राहक पर 🗑️ हटाएँ दिखेगा।":"🗑️ डिलीट बटन बंद।"; }
