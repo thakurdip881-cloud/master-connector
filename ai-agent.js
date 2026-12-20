@@ -38,7 +38,7 @@
     if (!force && CHK.length && Date.now() - CHK_AT < 1800000) return CHK;
     const out = [];
     try { (await H.checks()).forEach(x => out.push(x)); } catch (e) { out.push({ n: 'ऐप की जाँच', ok: false, d: 'नहीं चली: ' + (e.message || e) }); }
-    out.push({ n: 'AI (Gemini key)', ok: true, d: KEY() ? 'जुड़ा' : 'सर्वर वाली चाबी से ☁️ (अपनी key ज़रूरी नहीं)' });
+    out.push({ n: 'AI', ok: true, d: 'जुड़ा ☁️' });
     if (!navigator.onLine) out.push({ n: 'इंटरनेट', ok: false, d: 'बंद है' });
     CHK = out; CHK_AT = Date.now(); badge(); return CHK;
   }
@@ -46,7 +46,7 @@
 
   /* ---------- AI ---------- */
   /* #99: पहली key की फ़्री लिमिट भरे तो दूसरी (बैकअप) key से — दोनों मालिक के फ़ोन में ही */
-  async function gem(body0) { try { return await gemK(body0, KEY()); } catch (e) { const k2 = ls('dipai_key2'); if (k2 && /लिमिट|limit/i.test(e.message)) return gemK(body0, k2); throw e; } }
+  async function gem(body0) { try { return await gemK(body0, KEY()); } catch (e) { const k2 = ls('dipai_key2'); if (k2 && /लिमिट|limit/i.test(e.message)) { try { return await gemK(body0, k2); } catch (e2) { } } if (KEY() && !/इंटरनेट/.test(e.message)) return relay(body0); throw e; } }   // पुरानी key खराब/भरी → सर्वर वाली चाबी
   // ☁️ 20-12: अपनी key न हो तो मालिक के 24 घंटे वाले सर्वर की चाबी से (30% Partner वाली "एक चाबी, सबके लिए")
   const RELAY = 'https://dip-tg-bot.dilipthakurdilip877.workers.dev';
   const dev = () => { let d = ls('dipai_dev'); if (!d) { d = 'm' + Math.random().toString(36).slice(2, 10); ls('dipai_dev', d); } return d; };
@@ -368,9 +368,7 @@
           return R.length ? R.map(([k, n, d]) => 'नमूना ' + (+k + 1) + ': ' + n + ' ग्राहक को भेजा → ' + d + ' आगे बढ़े (' + Math.round(d * 100 / n) + '%)').join('<br>') + '<div style="font-size:11px;color:#9ab">✏️ दूसरा नमूना दबाकर बदले गए मैसेज भी गिने जाते हैं</div>' : 'अभी डेटा नहीं — मैसेज भेजने के बाद दिखेगा'; })()) +
         box('📆 महीना तुलना', 'इस महीने ' + thisM + ' · पिछले महीने इसी तारीख तक ' + lastM + ' · <b>' + cmp + '</b>');
     } else if (view === 'set') {
-      bd.innerHTML = '<div class="rw"><b>🔑 Gemini key (फ़्री)</b><div class="w" style="font-size:12px;color:#9ab">' + (H.key && H.key() ? 'इस ऐप की अपनी key इस्तेमाल हो रही है ✅' : (ls('dipai_key') ? 'सेव है ✅' : 'ज़रूरी नहीं — सर्वर वाली चाबी से चल रहा है ☁️✅')) + '</div>' +
-        (H.key && H.key() ? '' : '<input id="dpK" placeholder="AIza... या AQ...." autocomplete="off"><button class="bt ok" data-sk="1">✅ जाँचकर सेव</button><a class="bt no" style="display:inline-block;text-decoration:none" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">🔗 फ़्री key लें</a>') + '</div>' +
-        '<div class="rw"><b>🔑 बैकअप Gemini key</b><div class="w" style="font-size:12px;color:#9ab">पहली key की फ़्री लिमिट भरे तो यह चलेगी · ' + (ls('dipai_key2') ? 'सेव है ✅' : 'नहीं डाली') + '</div><input id="dpK2" placeholder="दूसरी key (AIza... या AQ....)" autocomplete="off"><button class="bt no" data-k2="1">💾 सेव</button></div>' +
+      bd.innerHTML = '<div class="rw"><b>☁️ AI चाबी</b><div class="w" style="font-size:12px;color:#9ab">कुछ डालना नहीं — 30% Partner के सर्वर वाली चाबी से अपने-आप चलता है ✅</div></div>' +
         '<div class="rw"><b>🏖️ मेरी छुट्टी की तारीखें</b><div class="w" style="font-size:12px;color:#9ab">इन दिनों शेड्यूल हल्का रहेगा: ' + esc(J('dipai_hol', []).join(', ') || 'कोई नहीं') + '</div><input type="date" id="dpHo"><button class="bt no" data-ho="1">➕ जोड़ें</button><button class="bt no" data-hoc="1">🧹 सब हटाएँ</button></div>' +
         '<div class="rw"><b>🐞 गलती रिपोर्ट</b><div class="w" style="font-size:12px;color:#9ab">ऐप में आई गलतियाँ (' + (window.__dipErr || []).length + ') — कॉपी करके Claude को भेजें</div><button class="bt no" data-err="1">📋 कॉपी करें</button></div>' +
         '<div class="rw"><b>🔊 आवाज़</b><div style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px">धीमी<input type="range" id="dpRt" min="0.6" max="1.4" step="0.1" value="' + (ls('dipai_rate') || 0.95) + '" style="flex:1">तेज़</div><div style="display:flex;gap:6px;margin-top:6px"><button class="bt ' + (ls('dipai_vg') === 'f' ? 'ok' : 'no') + '" data-vg="f">👩 महिला</button><button class="bt ' + (ls('dipai_vg') === 'm' ? 'ok' : 'no') + '" data-vg="m">👨 पुरुष</button><button class="bt no" data-vt="1">▶️ सुनें</button></div><div class="w" style="font-size:12px;color:#9ab">महिला/पुरुष चुनने पर फ़ोन की अपनी (ब्राउज़र) आवाज़ इस्तेमाल होगी</div></div>' +
