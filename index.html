@@ -722,6 +722,13 @@ async function pcAsk(){
 
 /* ---------- 🔴 लाइव: चेहरा + आवाज़ (+ PC स्क्रीन) — WebRTC, सिग्नल Firestore live/{uid} से (फ़्री, सीधा फ़ोन-से-फ़ोन) ---------- */
 // मोबाइल नेटवर्क (Jio/Airtel CGNAT) पर सीधा जुड़ाव अक्सर नहीं बनता — तब फ़्री TURN रिले से जुड़ता है (पहले सीधा, न बने तो रिले)
+/* 📷 22-12 (मालिक: "कैमरे की क्वालिटी ठीक करो"): हर भेजी जा रही वीडियो पर साफ़ तस्वीर की सीमा — कैमरा ~1.2 Mbps, स्क्रीन ~1.5 Mbps (पढ़ने लायक),
+   कमज़ोर नेट पर रुकने की जगह थोड़ा हल्का (balanced); आवाज़ साफ़ (बोलने वाली) */
+function liveQ(pc){ try{ pc.getSenders().forEach(sn=>{ const t=sn.track; if(!t) return; try{ if(t.kind==="video") t.contentHint=(sn===liveCamSnd?"motion":"detail"); else t.contentHint="speech"; }catch(_){}
+  const p=sn.getParameters(); if(!p.encodings||!p.encodings.length) p.encodings=[{}];
+  if(t.kind==="video"){ p.encodings[0].maxBitrate=(sn===liveCamSnd?1200000:1500000); p.encodings[0].maxFramerate=(sn===liveCamSnd?24:15); p.degradationPreference=(sn===liveCamSnd?"balanced":"maintain-resolution"); }
+  else p.encodings[0].maxBitrate=48000;
+  sn.setParameters(p).catch(()=>{}); }); }catch(_){} }
 const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turn:openrelay.metered.ca:80?transport=tcp","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:4};
 const iceDone=pc=>new Promise(r=>{ if(pc.iceGatheringState==="complete") return r(); const t=setTimeout(r,4000); pc.addEventListener("icegatheringstatechange",()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); r(); } }); });
 // वर्कर: एडमिन माँगे तो कैमरा+माइक (PC पर स्क्रीन भी) चुपचाप भेजें — स्क्रीन पर कोई पट्टी नहीं, काम नहीं रुकता
@@ -749,6 +756,7 @@ function liveListen(){ if(liveUn||canEdit) return;
       try{ if(scrLive()) scrStream.getVideoTracks().forEach(t=>pc.addTrack(t,scrStream)); }catch(_){}
       pc.ontrack=e=>{ if(e.track.kind!=="audio") return; let a=document.getElementById("ownerVoice"); if(!a){ a=document.createElement("audio"); a.id="ownerVoice"; a.autoplay=true; a.setAttribute("playsinline",""); document.body.appendChild(a); } a.srcObject=new MediaStream([e.track]); a.play().catch(()=>{}); };
       await pc.setRemoteDescription({type:"offer",sdp:L.offer}); try{ liveScrTx=pc.getTransceivers().find(t=>t.receiver&&t.receiver.track&&t.receiver.track.kind==="video"&&t.sender!==liveCamSnd)||null; if(liveScrTx && !liveScrTx.sender.track && !NATIVE && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) liveScrTx.direction="sendonly"; }catch(_){} await pc.setLocalDescription(await pc.createAnswer()); await iceDone(pc);
+      liveQ(pc);   // 📷 22-12: कैमरा/स्क्रीन/आवाज़ की क्वालिटी — साफ़ तस्वीर, कमज़ोर नेट पर अटके नहीं
       await updateDoc(doc(db,"live",me.uid),{answer:pc.localDescription.sdp,ansAt:serverTimestamp()});
       pc.onconnectionstatechange=()=>{ if(["failed","closed","disconnected"].includes(pc.connectionState)) setTimeout(()=>{ if(livePc===pc && pc.connectionState!=="connected") liveStopW(); },8000); };
       setTimeout(()=>{ if(livePc===pc) liveStopW(); },60*60000);   // ज़्यादा से ज़्यादा 1 घंटा
