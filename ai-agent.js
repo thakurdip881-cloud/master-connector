@@ -4,7 +4,7 @@
    फ़्री Gemini key · सिर्फ़ आपके पूछने पर AI कॉल · जाँच 30 मिनट में एक बार (कम डेटा, कम बैटरी). */
 (function () {
   if (window.DipAgent) return;
-  const V = 'ai-20';
+  const V = 'ai-21';
   const MODELS = ['gemini-flash-lite-latest', 'gemini-flash-latest'];
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const J = (k, d) => { try { return JSON.parse(ls(k) || '') || d; } catch (e) { return d; } };
@@ -96,8 +96,21 @@
   async function gem1(m, url, body, k) {
     try { let code, txt; if (H.http) { const r = await H.http('POST', url, body); code = r.c; txt = r.b; } else { const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }); code = r.status; txt = await r.text(); }
       if (code === 200) return JSON.parse(txt).candidates[0].content.parts.map(p => p.text || '').join(''); } catch (e) { } return null; }
+  /* 📚 21-12: सोशल खाते बनाने का ज्ञान — साथी/सदस्य पूछें तो बिना नेट सीधा तरीका (30% Partner में "सीखो" पेज वाला ही) */
+  const GYAN = [
+    ['💼 WhatsApp Business', /(व्हाट्सएप|वॉट्सऐप|whats\s*app)\s*(बिज़नेस|बिजनेस|business)/i, ['Play Store से "WhatsApp Business" ऐप डालें', 'नंबर डालें, SMS वाला कोड डालें (किसी को न बताएँ)', 'बिज़नेस का नाम, कैटेगरी, लोगो', 'Settings → Business tools → Business profile: पता, समय, जानकारी', 'Business tools → Catalog: सेवा/सामान फ़ोटो-दाम के साथ', 'Greeting और Away message चालू करें; Quick replies बनाएँ']],
+    ['📘 Facebook पेज', /(फेसबुक|फ़ेसबुक|facebook)/i, ['Facebook ऐप → अपनी फ़ोटो या ☰ मेन्यू', 'Pages → Create / Create new Page', 'नाम, कैटेगरी, छोटा बायो → Create Page', 'प्रोफ़ाइल फ़ोटो (लोगो) और कवर फ़ोटो लगाएँ', 'फ़ोन/WhatsApp, ईमेल, समय भरें', 'पेज का लिंक कॉपी करके रखें']],
+    ['📺 YouTube चैनल', /(यूट्यूब|youtube)/i, ['YouTube ऐप → Gmail से अंदर आएँ', 'नीचे You → Create a channel (या फ़ोटो → Settings → Create a new channel)', 'फ़ोटो, नाम, हैंडल (@नाम) → Create channel', 'फ़ोन नंबर से Verify करें (लंबे वीडियो, थंबनेल के लिए)', 'YouTube Studio ऐप से जानकारी, लिंक, बैनर ठीक करें']],
+    ['📸 Instagram', /(इंस्टाग्राम|instagram|insta)/i, ['Instagram ऐप → Create new account → ईमेल/नंबर, कोड', 'नाम, यूज़रनेम; पासवर्ड खुद रखें', 'फ़ोटो और बायो', '☰ → Settings → Account type and tools → Switch to professional account', 'Edit profile → Page → Facebook पेज जोड़ें']]
+  ];
+  const HOWW = /(कैसे|तरीका|बनाएँ|बनाये|बनाऊँ|बनता|बनाना|बनाते|सेट\s*अप|setup|create)/i;
+  let GQ = '';
+  function gyan(q) { const g = GYAN.find(x => x[1].test(q)); return g && HOWW.test(q) ? g : null; }
+  function gyanText(g) { try { const k = { '💼 WhatsApp Business': 'wab', '📘 Facebook पेज': 'fb', '📺 YouTube चैनल': 'yt', '📸 Instagram': 'ig' }[g[0]]; if (window.DipSikho && DipSikho.how && k) return DipSikho.how(k); } catch (e) { }
+    return g[0] + ' ऐसे बनता है:\n' + g[2].map((s, i) => (i + 1) + '. ' + s).join('\n') + '\n\n🔒 पासवर्ड/OTP किसी को न बताएँ।'; }
   function sys() {
-    return (ABOUT_ON ? ABOUT + '\n' : '') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
+    const gy = gyan(GQ);
+    return (gy ? '[पक्का तरीका — ' + gy[0] + '] यही कदम बताओ: ' + gy[2].join(' | ') + '\n' : '') + (ABOUT_ON ? ABOUT + '\n' : '') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
       'शब्द: "ग्राहक" की जगह "सदस्य", "वर्कर" की जगह "साथी" लिखो।\n' +
       'पेज: डेटा के पेज_जानकारी में वही है जो मालिक की स्क्रीन पर इस पेज में दिख रहा है। पेज के बारे में पूछे तो उसी से पूरा, आसान बताओ (क्या है, कौन सा बटन क्या करता है, क्या बाकी है)। "काम शुरू"/"इस पेज का काम करो" कहे तो इस पेज के सारे बाकी काम एक-एक करके actions में डालो (भेजना/मिटाना सिर्फ़ Allow से) और reply में हर काम के आगे लिखो: हुआ / अधूरा / रुका + असली कारण। जो न हुआ उसे "हो गया" कभी मत लिखो।\n' +
       'नियम: (1) सिर्फ़ उतना ही काम सुझाओ जितना मालिक ने कहा — अपनी तरफ़ से फ़ालतू काम नहीं। (2) तुम खुद कुछ नहीं करते; हर काम actions में डालो, मालिक Allow दबाएगा। ' +
@@ -121,6 +134,8 @@
     if (busy || !text.trim()) return;
     busy = true; chat.push({ r: 'u', t: text.trim(), at: Date.now() }); saveChat(); draw();
     if (LOCKED.test(text)) { chat.push({ r: 'a', t: '⚠️ ज़रूरी: 🔒 GitHub Token, चाबियाँ और पासवर्ड लॉक हैं — AI इन्हें न देखता है, न बदलता है। बदलना हो तो आप खुद ⚙️ सेटिंग → 🔓 लॉक खोलें।', a: [], at: Date.now() }); saveChat(); draw(); }
+    GQ = text;
+    { const gy = gyan(text); if (gy && text.length < 90) { const t = gyanText(gy); chat.push({ r: 'a', t, a: [], at: Date.now() }); busy = false; saveChat(); draw(); if (VOICE || CAR) { VOICE = false; say(gy[0] + ' ऐसे बनता है। ' + gy[2].slice(0, 3).join('। ')); } carNext(); return; } }
     { const vr = await voiceCmd(text.trim()); if (vr !== null) { chat.push({ r: 'a', t: vr, a: [], at: Date.now() }); busy = false; saveChat(); draw(); if (VOICE || CAR) { VOICE = false; say(vr); } carNext(); return; } }
     try {
       const needCust = /ग्राहक|कस्टमर|सदस्य|साथी|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|लिस्ट/i.test(text);
