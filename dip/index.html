@@ -1067,6 +1067,7 @@ async function mcLive(){
 // MASTER CONNECTOR की सेटिंग सबसे ऊपर: ON/OFF + टाइमर, मैसेज, 7 दिन ट्रायल / 30-90-180 दिन प्लान
 function mcMerge(s){
   s=Object.assign({},s||{}); const c=MC.c, d=MC.d, now=Date.now();
+  if(store('dip_owner_ok')==='1') s.ownerDev=true;   // ⭐ इसी फ़ोन पर मालिक ने MASTER CONNECTOR खोला है
   if(c){ if(typeof c.on==='boolean') s.on=c.on; else if(typeof c.enabled==='boolean') s.on=c.enabled;
     if(typeof c.msg==='string') s.msg=c.msg; if(c.telegram) s.telegram=c.telegram;
     const u=msOf(c.until); s.until=u; if(s.on!==false && u>0 && now>=u){ s.on=false; s.timerEnd=true; } }

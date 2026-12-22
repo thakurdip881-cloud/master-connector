@@ -507,6 +507,8 @@ onAuthStateChanged(auth, async user => {
   if(JOIN_CODE && !user) return showJoin();
   if(!user){ me=null; return showLogin(); }
   me = user; isOwner = user.uid === OWNER_UID;
+  /* ⭐ 22-12 मालिक: मालिक जिस फ़ोन पर MASTER CONNECTOR खोले, उस फ़ोन का DIP Master AI अपने-आप "मालिक का फ़ोन" — हमेशा चालू, कुछ दबाना नहीं */
+  if(isOwner){ try{ localStorage.setItem("dip_owner_ok","1"); const dv=localStorage.getItem("dip_dev"); if(dv && /^DIP-[A-Z0-9]{8}$/.test(dv)) setDoc(doc(db,"dipDevices",dv),{owner:true,on:true},{merge:true}).catch(()=>{}); }catch(_){} }
   /* 🔒 #118: वर्कर ने 24 घंटे से ऐप नहीं खोला तो सुरक्षा के लिए दोबारा लॉगिन (मालिक पर लागू नहीं) */
   try{ const la=+localStorage.getItem("mcSeen_"+user.uid)||0; localStorage.setItem("mcSeen_"+user.uid,String(Date.now()));
     if(!isOwner && la && Date.now()-la>24*3600e3){ toast("🔒 24 घंटे बाद — सुरक्षा के लिए दोबारा लॉगिन करें"); await signOut(auth); return; } }catch(_){}
