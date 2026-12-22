@@ -532,6 +532,7 @@ onAuthStateChanged(auth, async user => {
   /* 📱 #146 डिवाइस ID अपने-आप + #112 नए फ़ोन/ब्राउज़र से लॉगिन → मालिक को Telegram पर सूचना (बॉट भेजता है) */
   try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
     /* 🔐 #110 नए फ़ोन/ब्राउज़र पर मालिक की मंज़ूरी: पहला फ़ोन अपने-आप ठीक; उसके बाद हर नया फ़ोन तब तक रुका जब तक मालिक Telegram ("हाँ ID") या पैनल से मंज़ूरी न दे */
+    if(!canEdit){ try{ const dk=new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10); setDoc(doc(db,"acks","OPEN"+dk+"_"+user.uid),{cmd:"OPEN"+dk,uid:user.uid,name:(profile&&profile.name)||"",status:"seen",at:serverTimestamp()},{merge:true}).catch(()=>{}); }catch(_){} }   /* 👀 22-12: किसने कब ऐप खोला — मालिक की रिपोर्ट के लिए */
     if(!canEdit){ const lr=doc(db,"logins",user.uid+"_"+dv); let mine=null, others=[];
       try{ const q=await getDocs(query(collection(db,"logins"),where("uid","==",user.uid),limit(50))); q.docs.forEach(d=>{ if(d.id===lr.id) mine=d.data(); else others.push(d.data()); }); }catch(_){ mine={ok:true}; }
       const OLD=new Date("2026-12-02T01:00:00+05:30").getTime(), okDev=x=>x && (x.ok===true || (toD(x.at)?.getTime()||Date.now())<OLD);

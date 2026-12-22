@@ -82,6 +82,7 @@ jobs:
           const dayReport=async()=>{
             const D=(await db.collection("duty").where("start",">=",TS.fromDate(day0)).get()).docs.map(d=>d.data());
             const C=(await db.collection("tCustomers").where("at",">=",TS.fromDate(day0)).get()).docs.map(d=>d.data());
+            let OPN=""; try{ const oq=(await db.collection("acks").where("cmd","==","OPEN"+dKey).get()).docs.map(d=>d.data()); const t=x=>{ const m=ms(x.at); return m?new Date(m+5.5*3600e3).toISOString().slice(11,16):""; }; OPN=oq.length?"👀 आज ऐप खोला ("+oq.length+"): "+oq.map(x=>(x.name||"—")+" "+t(x)).join(", "):"👀 आज किसी सारथी ने ऐप नहीं खोला"; }catch(_){}   // 22-12
             const F=(await db.collection("followups").where("at",">=",TS.fromDate(day0)).get()).docs.map(d=>d.data());
             const pc=(await db.collection("devReq").where("status","==","pending").get()).size;
             const L=["📊 आज की रिपोर्ट ("+dKey.split("-").reverse().join("-")+")",""];
@@ -92,6 +93,7 @@ jobs:
             if(Object.keys(SH).length) L.push("",await attToday());
             const nr=C.filter(c=>!c.ref).length; L.push("","🧳 कुल नए ग्राहक: "+C.length+(nr?" ("+nr+" बिना वर्कर)":""));
                       if(pc) L.push("💻 PC पर काम की अनुमति बाकी: "+pc);
+            if(OPN) L.push("",OPN);
             return L.join("\n"); };
           // (2)+(4) आने वाले संदेश
             // बॉट (@EarnReferIndiaBot) सिर्फ़ MC के लिए (user 30-11) — संदेश यहीं पढ़े जाते हैं। बंद करना हो: repo variable TG_POLL=0। webhook लगा हो तो अपने-आप बंद
