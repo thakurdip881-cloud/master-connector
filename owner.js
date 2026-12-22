@@ -739,15 +739,17 @@ pageDip = function pageDip(){
   psub(onSnapshot(query(collection(db,"dipDevices"),limit(500)), s => {
     const el=$("#dvl"); if(!el) return; const now=Date.now(), td=(ctl.trialDays||7)*864e5;
     const rows=s.docs.map(d=>{ const v=d.data(), ex=v.exp&&v.exp.toMillis?v.exp.toMillis():0, fs=v.firstSeen&&v.firstSeen.toMillis?v.firstSeen.toMillis():0;
-      const left = ex ? ex-now : (fs ? fs+td-now : 0); const st = v.on===false ? '<span class="pill bad">बंद किया</span>'
+      const left = ex ? ex-now : (fs ? fs+td-now : 0); const st = v.owner===true ? '<span class="pill ok">⭐ मालिक का फ़ोन — हमेशा चालू</span>' : v.on===false ? '<span class="pill bad">बंद किया</span>'
         : ex ? (left>0?`<span class="pill ok">प्लान · ${Math.ceil(left/864e5)} दिन बाकी</span>`:'<span class="pill bad">प्लान खत्म</span>')
         : (ctl.trial===false?'<span class="pill bad">ट्रायल बंद</span>':left>0?`<span class="pill warn">ट्रायल · ${Math.ceil(left/864e5)} दिन बाकी</span>`:'<span class="pill bad">ट्रायल खत्म</span>');
       return {left, html:`<div><div class="between"><span><b>${esc(d.id)}</b> ${v.name?esc(v.name):""}<br>${st}<span class="muted"> ${fs?"पहली बार: "+fmtD(v.firstSeen):""}${ex?" · तक: "+fmtD(v.exp):""}</span></span></div>
-        <div class="row" style="margin-top:6px"><button class="sec sm" data-g="${d.id}" data-d="30">+30</button><button class="sec sm" data-g="${d.id}" data-d="90">+90</button><button class="sec sm" data-g="${d.id}" data-d="180">+180</button><button class="sec sm" data-t="${d.id}" data-v="${v.on===false?1:0}">${v.on===false?"चालू":"बंद"}</button></div></div>`}; });
-    rows.sort((a,b)=>a.left-b.left);
+        <div class="row" style="margin-top:6px"><button class="sec sm" data-g="${d.id}" data-d="30">+30</button><button class="sec sm" data-g="${d.id}" data-d="90">+90</button><button class="sec sm" data-g="${d.id}" data-d="180">+180</button><button class="sec sm" data-t="${d.id}" data-v="${v.on===false?1:0}">${v.on===false?"चालू":"बंद"}</button><button class="sm" style="background:#b45309;color:#fff" data-own="${d.id}" data-v="${v.owner===true?0:1}">${v.owner===true?"⭐ हटाओ":"⭐ मेरा फ़ोन"}</button></div></div>`, own:v.owner===true}; });
+    rows.sort((a,b)=>(b.own?1:0)-(a.own?1:0) || a.left-b.left);
     el.innerHTML = rows.map(r=>r.html).join("") || `<p class="muted">अभी किसी ग्राहक ने ऐप नहीं खोला</p>`;
     el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>give(b.dataset.g,+b.dataset.d));
     el.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{ try{ await setDoc(doc(db,"dipDevices",b.dataset.t),{on:b.dataset.v==="1"},{merge:true}); }catch(e){ toast(errMsg(e)); } });
+    /* ⭐ 22-12 मालिक: अपना फ़ोन — ट्रायल/प्लान के बिना हमेशा चालू (अपने-आप लॉगिन) */
+    el.querySelectorAll("[data-own]").forEach(b=>b.onclick=async()=>{ try{ await setDoc(doc(db,"dipDevices",b.dataset.own),{owner:b.dataset.v==="1",on:true},{merge:true}); toast(b.dataset.v==="1"?"⭐ यह फ़ोन अब हमेशा चालू":"⭐ हटाया"); }catch(e){ toast(errMsg(e)); } });
   }, e=>toast(errMsg(e))));
 };
 startVoiceAlerts = function startVoiceAlerts(){

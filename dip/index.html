@@ -1072,7 +1072,8 @@ function mcMerge(s){
     const u=msOf(c.until); s.until=u; if(s.on!==false && u>0 && now>=u){ s.on=false; s.timerEnd=true; } }
   if(d){ const ex=msOf(d.exp), fs=msOf(d.firstSeen), td=(c&&+c.trialDays)||7, trial=!(c&&c.trial===false);
     let blk=d.on===false, tEnd=false;
-    if(ex>0) blk = blk || now>ex;
+    if(d.owner===true){ blk=false; s.ownerDev=true; }   // ⭐ मालिक का फ़ोन — हमेशा चालू (ट्रायल, प्लान, बंद — कुछ नहीं रोकता)
+    else if(ex>0) blk = blk || now>ex;
     else if(trial && fs>0 && now>fs+td*864e5){ blk=true; tEnd=true; }
     s.mc_blk=blk; s.trialEnd=tEnd; s.trialAt=(!ex&&trial&&fs)?fs+td*864e5:0; s.expAt=ex; }
   return s;
@@ -1092,8 +1093,8 @@ function cfgRender(s0){
     if(myUser(s) && $('reg').style.display==='block' && regData()){ closeReg(); hideRegUI(); if(REG_ON && !pinHas()) pinShow('create'); }
     const wasLic=LICENSE_ON; cfgApply(s);
     if(LICENSE_ON && !wasLic) afterReg(); else if(!LICENSE_ON && wasLic) $('lock').style.display='none';
-    const me=myUser(s), blk=(!!me && (me.b===true || (me.auto===true && me.exp && today()>me.exp))) || s.mc_blk===true;
-    const off=s.on===false || blk, en=RL()==='en';
+    const me=myUser(s), blk=s.ownerDev?false:((!!me && (me.b===true || (me.auto===true && me.exp && today()>me.exp))) || s.mc_blk===true);
+    const off=!s.ownerDev && (s.on===false || blk), en=RL()==='en';
     if(off){ try{ if(B.running) stopBot(); }catch(e){}
       if(blk && s.trialEnd){
         $('offTitle').textContent=en?'Your 7-day free trial has ended':'आपका 7 दिन का फ़्री ट्रायल खत्म हो गया';
