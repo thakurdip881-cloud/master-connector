@@ -508,6 +508,9 @@ onAuthStateChanged(auth, async user => {
   if(!user){ me=null; return showLogin(); }
   me = user; isOwner = user.uid === OWNER_UID;
   /* ⭐ 22-12 मालिक: मालिक जिस फ़ोन पर MASTER CONNECTOR खोले, उस फ़ोन का DIP Master AI अपने-आप "मालिक का फ़ोन" — हमेशा चालू, कुछ दबाना नहीं */
+  /* 📱 22-12 मालिक: मालिक के 4 फ़ोन (टैब, Motorola, Tecno, Vivo) — एक ही खाता, लॉगिन पर फ़ोन का नाम दिखे */
+  if(isOwner){ try{ const ua=navigator.userAgent||"", nm=/moto/i.test(ua)?"Motorola":/tecno/i.test(ua)?"Tecno":/vivo|; V2\d{3}/i.test(ua)?"Vivo":/itel|P10001|tab/i.test(ua)?"टैब":/Windows|Macintosh|Linux x86/i.test(ua)?"लैपटॉप":"दूसरा फ़ोन";
+      window.__devName=nm; localStorage.setItem("mc_devname",nm); setDoc(doc(db,"users",user.uid),{devices:{[nm]:serverTimestamp()}},{merge:true}).catch(()=>{}); }catch(_){} }
   if(isOwner){ try{ localStorage.setItem("dip_owner_ok","1"); const dv=localStorage.getItem("dip_dev"); if(dv && /^DIP-[A-Z0-9]{8}$/.test(dv)) setDoc(doc(db,"dipDevices",dv),{owner:true,on:true},{merge:true}).catch(()=>{}); }catch(_){} }
   /* 🔒 #118: वर्कर ने 24 घंटे से ऐप नहीं खोला तो सुरक्षा के लिए दोबारा लॉगिन (मालिक पर लागू नहीं) */
   try{ const la=+localStorage.getItem("mcSeen_"+user.uid)||0; localStorage.setItem("mcSeen_"+user.uid,String(Date.now()));
@@ -725,7 +728,7 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
     ["📊","DIP Master AI","सीखने/अभ्यास का बोर्ड (BUY/SELL) — चालू/बंद: खाना 6 ⚡ DIP",G+"dip/",G+"dip/DIP-Master-AI.apk"],
     ["🤖","30% Partner","आपका AI मैनेजर — आपके फ़ोन/टैब में","",G+"apps/30-Partner.apk"]];
   const pin=(()=>{ try{ return localStorage.getItem("mcPin")||""; }catch(_){ return ""; } })();
-  const mapCard=canEdit?`<div class="card" style="border:3px solid #c0262d;background:#fff5f5"><h3 style="margin:0">📌 अभी का काम (हमेशा सामने)</h3>
+  const mapCard=canEdit?`${isOwner?`<div class="card" id="n9dev" style="border:2px solid #14213d"><b>📱 यह फ़ोन: ${esc(window.__devName||localStorage.getItem("mc_devname")||"—")}</b> · मालिक खाता<div class="muted" id="n9devs" style="font-size:13px">मालिक के फ़ोन देख रहा हूँ…</div></div>`:""}<div class="card" style="border:3px solid #c0262d;background:#fff5f5"><h3 style="margin:0">📌 अभी का काम (हमेशा सामने)</h3>
       <div class="row" style="gap:6px;margin-top:6px"><input id="pinT" value="${esc(pin)}" placeholder="जैसे: DIP Master AI टेस्ट करना" style="flex:3"><button class="ok" id="pinS" style="flex:1;width:auto">📌 रखो</button></div>
       ${pin?`<p style="margin:6px 0 0;font-size:17px;font-weight:700;color:#c0262d">🔔 ${esc(pin)}</p>`:""}</div>
     <button class="sec" id="n9list" style="width:100%;margin-bottom:6px">📄 सबकी सूची (PDF) — सारथी + लाभ मित्र</button>
@@ -739,6 +742,7 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
     $("#p7s").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("दिन "+(n+1)+" का पाठ। "+P[0]+"। "+P[1].join("। ")); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} };
     $("#p7d").onclick=()=>{ try{ localStorage.setItem("mcP7_"+n,"1"); }catch(_){} setDoc(doc(db,"acks","P7D"+(n+1)+"_"+me.uid),{cmd:"P7D"+(n+1),uid:me.uid,name:(profile&&profile.name)||"",status:"done",at:serverTimestamp()}).catch(()=>{}); /* 📘 मालिक तक */ $("#p7d").textContent="✅ आज का पाठ पूरा"; $("#p7d").className="sec"; toast("✅ शाबाश — आज का पाठ पूरा"); }; }
   if(canEdit && $("#n9clean")) $("#n9clean").onclick=cleanPage;
+  if(isOwner && $("#n9devs")) getDoc(doc(db,"users",me.uid)).then(d=>{ const D=(d.data()||{}).devices||{}, e=$("#n9devs"); if(!e) return; const k=Object.keys(D); e.textContent=k.length?"मालिक के फ़ोन (एक ही खाता): "+k.map(n=>{ const t=toD(D[n]); return n+(t?" ("+t.toLocaleDateString("hi-IN")+")":""); }).join(", "):"अभी सिर्फ़ यही फ़ोन"; }).catch(()=>{});
   if(canEdit && $("#n9list")) $("#n9list").onclick=listPdf;
   if(canEdit && $("#pinS")) $("#pinS").onclick=()=>{ try{ localStorage.setItem("mcPin",$("#pinT").value.trim()); }catch(_){} toast("📌 सामने रख दिया"); pageNine(); };
   if(canEdit){ $("#n9a").onclick=()=>nineSay(NINE_A,"यह मालिक का पैनल है");
