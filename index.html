@@ -724,7 +724,7 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
   if(!canEdit && $("#n9id")) myRefCode().then(c=>{ const e=$("#n9id"); if(e) e.textContent=c||"—"; }).catch(()=>{ const e=$("#n9id"); if(e) e.textContent="—"; });
   if(!canEdit && $("#p7s")){ const n=dayN(profile&&profile.createdAt), P=PAATH7[Math.min(n,6)];
     $("#p7s").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("दिन "+(n+1)+" का पाठ। "+P[0]+"। "+P[1].join("। ")); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} };
-    $("#p7d").onclick=()=>{ try{ localStorage.setItem("mcP7_"+n,"1"); }catch(_){} setDoc(doc(db,"acks","P7D"+(n+1)+"_"+me.uid),{cmd:"P7D"+(n+1),uid:me.uid,name:(profile&&profile.name)||"",status:"done",at:serverTimestamp()}).catch(()=>{});   // 📘 मालिक तक $("#p7d").textContent="✅ आज का पाठ पूरा"; $("#p7d").className="sec"; toast("✅ शाबाश — आज का पाठ पूरा"); }; }
+    $("#p7d").onclick=()=>{ try{ localStorage.setItem("mcP7_"+n,"1"); }catch(_){} setDoc(doc(db,"acks","P7D"+(n+1)+"_"+me.uid),{cmd:"P7D"+(n+1),uid:me.uid,name:(profile&&profile.name)||"",status:"done",at:serverTimestamp()}).catch(()=>{}); /* 📘 मालिक तक */ $("#p7d").textContent="✅ आज का पाठ पूरा"; $("#p7d").className="sec"; toast("✅ शाबाश — आज का पाठ पूरा"); }; }
   if(canEdit && $("#n9clean")) $("#n9clean").onclick=cleanPage;
   if(canEdit && $("#pinS")) $("#pinS").onclick=()=>{ try{ localStorage.setItem("mcPin",$("#pinT").value.trim()); }catch(_){} toast("📌 सामने रख दिया"); pageNine(); };
   if(canEdit){ $("#n9a").onclick=()=>nineSay(NINE_A,"यह मालिक का पैनल है");
