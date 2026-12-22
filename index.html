@@ -576,8 +576,8 @@ async function workerFupNag(){ try{
   $("#fnGo").onclick=()=>{ p.classList.add("hidden"); go("tour"); }; $("#fnX").onclick=()=>p.classList.add("hidden");
 }catch(_){} }
 
-const TABS_ADMIN = [["home","🏠","होम"],["workers","👥","वर्कर"],["tour","🧳","ग्राहक"],["cmd","📢","कमांड"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
-const TABS_WORKER = [["duty","🕘","ड्यूटी"],["tour","🧳","मेरे ग्राहक"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // वर्कर: 3 पेज + 🤖 AI (सूचना ऊपर लाल पट्टी में आती है)   // वर्कर: DIP/लाइव/कॉल/स्क्रीन नहीं — वे सिर्फ़ मालिक के पास
+const TABS_ADMIN = [["nine","☷","9 खाने"],["home","🏠","होम"],["workers","👥","वर्कर"],["tour","🧳","ग्राहक"],["cmd","📢","कमांड"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
+const TABS_WORKER = [["nine","☷","9 खाने"],["duty","🕘","ड्यूटी"],["tour","🧳","मेरे ग्राहक"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // वर्कर: 3 पेज + 🤖 AI (सूचना ऊपर लाल पट्टी में आती है)   // वर्कर: DIP/लाइव/कॉल/स्क्रीन नहीं — वे सिर्फ़ मालिक के पास
 let pageSubs = [];
 const clearPage = () => { pageSubs.forEach(u=>{try{u()}catch(e){}}); pageSubs=[]; };
 const psub = u => pageSubs.push(u);
@@ -641,7 +641,28 @@ function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("bu
   let lb=$("#gLangBtn"); if(!lb){ lb=document.createElement("button"); lb.id="gLangBtn"; lb.className="sec"; lb.style.cssText="position:fixed;left:12px;bottom:198px;z-index:40;width:auto;padding:5px 10px;border-radius:16px;font-size:13px"; document.body.appendChild(lb); }
   lb.textContent=en?"🌐 हिंदी":"🌐 EN"; lb.classList.toggle("hidden",!txt||!canEdit); lb.onclick=()=>{ try{ localStorage.setItem("mcGLang",en?"hi":"en"); }catch(_){} guideBtn(k); toast(en?"गाइड अब हिंदी में":"Guide is now in English"); };
   g.onclick=()=>guideTour(txt,g); }
-function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
+/* ☷ 22-12 मालिक: "हर पेज 3-3-3 = 9 हिस्सों में" — पहला पेज 9 बड़े खाने (मालिक/वर्कर अलग) · हर खाने के नीचे एक लाइन समझ · 🔊 बोलकर समझाओ (फ़ोन की आवाज़, डेटा नहीं) */
+const NINE_A=[["home","🏠","होम","आज कौन ड्यूटी पर है"],["workers","👥","वर्कर","नाम, पासवर्ड, शिफ्ट, चालू/बंद"],["tour","🧳","ग्राहक","सारे ग्राहक, किसका कौन"],
+  ["cmd","📢","कमांड","सबको एक साथ हुक्म/संदेश"],["files","📁","फ़ाइलें","सबको फ़ाइल भेजें"],["dip","⚡","DIP","बोर्ड चालू/बंद, समय"],
+  ["@links.html","🔗","मेरे लिंक","सारे लिंक एक जगह, कॉपी"],["@recover.html","💾","बैकअप","पीछे रखी कॉपी से वापस लाएँ"],["#wpanel","👀","वर्कर पैनल समझो","वर्कर के फ़ोन में क्या दिखता है"]];
+const NINE_W=[["duty","🕘","ड्यूटी","काम शुरू/खत्म दबाएँ, रिपोर्ट भरें"],["tour","🧳","मेरे ग्राहक","अपना लिंक भेजें, अपने ग्राहक देखें"],["files","📁","फ़ाइलें","मालिक की भेजी फ़ाइलें"],
+  ["ai","🤖","AI से बात","कुछ भी पूछें, बोलकर"],["#wa","🟢","मालिक WhatsApp","सीधे मालिक को संदेश"],["#tg","✈️","मालिक Telegram","Telegram पर संदेश"],
+  ["#say","🔊","यह पेज समझाओ","बोलकर पूरा पैनल समझाए"],["#ref","🔄","ऐप ताज़ा करो","नया अपडेट/अटका ठीक"],["#lang","🌐","हिंदी / EN","भाषा बदलें"]];
+function nineGrid(list,hint){ return `<div class="card"><h3 style="margin:0 0 8px">${hint}</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">`+
+  list.map(([k,i,t,d],n)=>`<button class="sec" data-n9="${esc(k)}" style="min-height:104px;padding:8px 4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2"><b style="font-size:28px;font-weight:400">${i}</b><span style="font-weight:700;font-size:14px">${n+1}. ${esc(t)}</span><small style="font-size:11px;opacity:.75">${esc(d)}</small></button>`).join("")+`</div></div>`; }
+function nineSay(list,who){ try{ speechSynthesis.cancel(); const t=who+"। इसमें नौ खाने हैं। "+list.map(([k,i,t,d],n)=>(n+1)+", "+t+" — "+d).join("। ")+"।"; const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){ toast("फ़ोन की आवाज़ नहीं चली"); } }
+function pageNine(){ const L=canEdit?NINE_A:NINE_W;
+  app.innerHTML=nineGrid(L,canEdit?"☷ मालिक पैनल — 9 खाने":"☷ मेरा पैनल — 9 खाने")+`<div id="n9x"></div>`;
+  app.querySelectorAll("[data-n9]").forEach(b=>b.onclick=()=>{ const k=b.dataset.n9;
+    if(k[0]==="@") return void window.open(k.slice(1),"_blank");
+    if(k==="#wpanel"){ $("#n9x").innerHTML=nineGrid(NINE_W,"👀 वर्कर के फ़ोन में यही 9 खाने दिखते हैं")+`<button class="ok" id="n9s" style="width:100%">🔊 वर्कर पैनल बोलकर समझाओ</button>`; $("#n9s").onclick=()=>nineSay(NINE_W,"यह वर्कर का पैनल है"); $("#n9x").querySelectorAll("[data-n9]").forEach(x=>x.disabled=true); $("#n9x").scrollIntoView({behavior:"smooth"}); return; }
+    if(k==="#wa") return void window.open("https://wa.me/919136063435?text="+encodeURIComponent("राम राम 🙏 — "+((profile&&profile.name)||"")),"_blank");
+    if(k==="#tg") return void window.open("https://t.me/WorkforhomeIndia","_blank");
+    if(k==="#say") return nineSay(L,"यह आपका पैनल है");
+    if(k==="#ref") return location.reload();
+    if(k==="#lang"){ try{ localStorage.setItem("mcGLang",gLang()==="en"?"hi":"en"); }catch(_){} return toast(gLang()==="en"?"Guide: English":"गाइड: हिंदी"); }
+    go(k); }); }
+function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
 
 /* ---------- 🖥️ स्क्रीन + 🙂 चेहरा — PC/लैपटॉप: ब्राउज़र स्क्रीन-शेयर · फ़ोन ऐप: native (MainActivity) ---------- */
 let scrStream = null, scrStopIv = null, scrStopLive = null, scrReqUnsub = null, scrFor = null, scrNativeAsked = false;
