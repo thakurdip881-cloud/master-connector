@@ -298,7 +298,16 @@ async function showHome(user){
     g.querySelectorAll("[data-n9]").forEach(b=>b.onclick=()=>{ const k=b.dataset.n9;
       if(k==="#wa") return void window.open("https://wa.me/91"+cfg.wa+"?text="+encodeURIComponent("राम राम 🙏 — "+me.name),"_blank");
       if(k==="#tg") return void window.open("https://t.me/"+tgA(cfg.tg1),"_blank");
-      if(k==="#learn") return toast("📈 सीखो ऐप जल्द आएगा — तब तक सपोर्ट AI से पूछें");
+      if(k==="#learn"){ let c=document.getElementById("learnBox"); if(c){ c.scrollIntoView({behavior:"smooth"}); return; }   // 📈 22-12: सीखो — आसान भाषा में पाठ, 🔊 सुनाओ (कोई डेटा/चाबी नहीं)
+        const LS=[["शेयर क्या है","किसी कंपनी का छोटा-सा हिस्सा शेयर कहलाता है। शेयर खरीदने वाला उस कंपनी का छोटा हिस्सेदार बन जाता है।"],
+          ["शेयर बाज़ार","जहाँ शेयर खरीदे-बेचे जाते हैं। भारत में दो बड़े बाज़ार हैं — NSE और BSE। सौदे ब्रोकर के ऐप से होते हैं।"],
+          ["NIFTY और SENSEX","NIFTY 50 में NSE की 50 बड़ी कंपनियाँ हैं, SENSEX में BSE की 30। ये बताते हैं कि आज बाज़ार कुल मिलाकर ऊपर गया या नीचे।"],
+          ["BUY और SELL","BUY मतलब खरीदना, SELL मतलब बेचना। कम दाम पर खरीदकर ज़्यादा पर बेचें तो फ़ायदा, उल्टा हो तो नुकसान।"],
+          ["जोखिम","बाज़ार ऊपर-नीचे होता रहता है। उतना ही पैसा लगाएँ जितना डूबने पर भी घर न रुके। उधार लेकर कभी न लगाएँ।"],
+          ["धोखे से बचें","'पक्का मुनाफ़ा', 'पैसा दोगुना' जैसे वादे धोखा होते हैं। किसी को OTP, पासवर्ड या पैसे न भेजें।"],
+          ["कैसे सीखें","पहले रोज़ 15 मिनट NIFTY का हाल देखें और सवाल 🤖 सपोर्ट AI से पूछें। समझ आने के बाद ही आगे बढ़ें।"]];
+        c=document.createElement("div"); c.id="learnBox"; c.className="card"; c.innerHTML=`<h3 style="margin:0 0 6px">📈 सीखो — आसान भाषा में</h3>`+LS.map(([t,d],i)=>`<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="font-weight:700;cursor:pointer">${i+1}. ${esc(t)}</summary><p style="margin:6px 0">${esc(d)}</p><button class="sec" data-ls="${i}" style="width:auto;padding:6px 12px">🔊 सुनाओ</button></details>`).join("")+`<p class="muted" style="margin:6px 0 0">यह सिर्फ़ सीखने के लिए है — किसी शेयर को खरीदने-बेचने की सलाह नहीं।</p>`;
+        g.after(c); c.querySelectorAll("[data-ls]").forEach(b=>b.onclick=()=>{ try{ speechSynthesis.cancel(); const [t,d]=LS[+b.dataset.ls]; const u=new SpeechSynthesisUtterance(t+"। "+d); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} }); c.scrollIntoView({behavior:"smooth"}); return; }
       if(k==="#say"){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("यह आपका पैनल है। इसमें तीन खाने हैं। "+N9.map(([i,t],n)=>(n+1)+", "+t).join("। ")+"। जो खाना दबाएँगे, वही हिस्सा खुल जाएगा।"); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} return; }
       const h=[...app.querySelectorAll("h3")].find(x=>x.textContent.includes(k)); if(h) h.closest(".card").scrollIntoView({behavior:"smooth",block:"start"}); else toast("यह हिस्सा अभी नहीं है"); }); }catch(_){}
   refHook();
