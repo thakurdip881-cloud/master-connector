@@ -257,6 +257,14 @@ jobs:
               if((ms(x.at)||Infinity)!==first[x.uid] && !x.ok){ const wc=tgDocs[x.uid]&&tgDocs[x.uid].chat; if(wc) await send(wc,"🔔 आपके खाते से नए फ़ोन/ब्राउज़र से लॉगिन हुआ — मालिक की मंज़ूरी तक वह रुका है।\nयह आप नहीं हैं तो तुरंत मालिक को बताएँ।"); }
               if((ms(x.at)||Infinity)!==first[x.uid] && !x.ok && ownerChat){ const ua=String(x.ua||""), dv=(ua.match(/\(([^)]+)\)/)||[])[1]||"";
                 await send(ownerChat,"🔔 "+wName(x.uid)+" नए फ़ोन/ब्राउज़र से लॉगिन करना चाहते हैं — मंज़ूरी तक ऐप रुका है।\nडिवाइस: "+(dv.split(";").slice(-1)[0].trim()||"पता नहीं")+"\n\nमंज़ूरी के लिए लिखें:\nहाँ "+(x.dev||"")+"\nमना करने के लिए:\nना "+(x.dev||"")); n.dev=(n.dev||0)+1; } } }
+          // (7) 🧪 22-12 मालिक ने हाँ कहा: "3 महीने टेस्टिंग का ट्रायल — प्लान की अर्ज़ी अपने-आप मंज़ूर, मुझे सिर्फ़ रिपोर्ट"
+          //     22-03-2027 तक (या dip/control.autoPlanUntil) · बंद: dip/control.autoPlan=false
+          try{ const ctl=(await db.doc("dip/control").get()).data()||{}, till=ms(ctl.autoPlanUntil)||Date.parse("2027-03-22T23:59:00+05:30");
+            if(ctl.autoPlan!==false && Date.now()<till){ const rq=await db.collection("dipPlanReq").limit(20).get();
+              for(const d of rq.docs){ if(!/^DIP-[A-Z0-9]{8}$/.test(d.id)) continue; const r=d.data()||{}, days=[30,90,180].includes(+r.plan)?+r.plan:30, ref=db.doc("dipDevices/"+d.id), cur=(await ref.get()).data()||{}, base=Math.max(Date.now(),ms(cur.exp));
+                await ref.set({exp:TS.fromMillis(base+days*864e5),on:true,plan:days,...(r.name?{name:String(r.name).slice(0,60)}:{}),paidAt:NOW,by:"auto-test"},{merge:true}); await d.ref.delete();
+                const oc=(tgDocs[OWNER]||{}).chat; if(oc) await send(oc,"✅ अपने-आप प्लान दिया (टेस्टिंग के 3 महीने): "+(r.name||"—")+" · "+(r.mobile||"—")+" · "+days+" दिन · "+d.id);
+                n.plan=(n.plan||0)+1; } } }catch(e){ console.log("AUTO_PLAN_ERR"); }
           await metaRef.set({bot:me.result.username,offset,lastCmd:last,at:NOW,linked:Object.values(tgDocs).filter(t=>t.chat).length,...upd},{merge:true});
             console.log("TG_OK codes:",n.codes,"linked:",n.linked,"updates:",n.upd,"cmds:",n.cmds,"replies:",n.replies,"pw:",n.pw,"rep:",n.rep,"fup:",n.fup,"pay:",n.pay,"idle:",n.idle,"dev:",n.dev||0,"login:",n.lg||0,"shift:",n.sh||0,"att:",n.att||0);
           })().catch(e=>{ console.log("ERR",e.code||e.name||""); process.exit(1); });
@@ -268,6 +276,7 @@ jobs:
           const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
           (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{};             const lr=await db.collection("loginReq").where("st","==","new").limit(1).get(); if(!lr.empty){ console.log("1"); return; }
             const pa=await db.collection("pAlert").limit(1).get(); if(!pa.empty){ console.log("1"); return; }
+            { const pr=await db.collection("dipPlanReq").limit(1).get(); if(!pr.empty && Date.now()<Date.parse("2027-03-22T23:59:00+05:30")){ console.log("1"); return; } }   // 🧪 प्लान अर्ज़ी → 1 मिनट में
             { const I=new Date(Date.now()+5.5*3600e3), dk=I.toISOString().slice(0,10), nm=I.getUTCHours()*60+I.getUTCMinutes(), S=m.shifts||{}, SS=m.shiftSent||{}, SA=m.shiftAlert||{};
               for(const [id,t] of Object.entries(S)){ const x=String(t).match(/^(\d{1,2}):(\d{2})$/); if(!x) continue; const d=nm-((+x[1])*60+(+x[2])); if(d>=0&&d<180&&(SS[id]!==dk||(d>=15&&SA[id]!==dk))){ console.log("1"); return; } } }
             if(!m.lastCmd){ console.log("0"); return; }
