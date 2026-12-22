@@ -225,7 +225,8 @@ jobs:
             else { const NL=(await db.collection("tCustomers").where("at",">",la).orderBy("at").limit(15).get()).docs; let mx=la;
               for(const d of NL){ const x=d.data(); mx=x.at||mx; const w=x.ref&&uMap[x.ref]?uMap[x.ref].name:"";
                 const al="🆕 नया सदस्य जुड़ा: "+(x.name||"(नाम नहीं)")+(w?" · साथी: "+w:"")+(x.src?" · कहाँ से: "+x.src:"")+(x.tg?" · "+x.tg:"");
-                if(ownerChat) await send(ownerChat,al); await waBoss(al); n.alert=(n.alert||0)+1; }
+                if(ownerChat) await send(ownerChat,al); await waBoss(al); n.alert=(n.alert||0)+1;
+                if(x.ref && x.ref!==OWNER && tgDocs[x.ref] && tgDocs[x.ref].chat){ try{ await send(tgDocs[x.ref].chat,"🆕 राम राम! आपका नया लाभ मित्र जुड़ा: "+(x.name||"(नाम नहीं)")+"\n👉 ऐप में 🧳 मेरे सदस्य खोलकर आज ही बात करें।"); }catch(_){} } }
               if(NL.length) await metaRef.set({leadAt:mx},{merge:true}); } }
           if(ownerChat && hr>=21 && meta.lastDaily!==dKey){ await send(ownerChat,await dayReport()); upd.lastDaily=dKey; n.rep++; }
           if(hr>=9 && meta.lastFup!==dKey){
