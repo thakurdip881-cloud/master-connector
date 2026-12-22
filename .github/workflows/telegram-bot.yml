@@ -107,13 +107,14 @@ jobs:
                 if(!id||!uMap[id]){ await send(chat,"❌ यह लिंक पुराना या गलत है — एडमिन से नया लिंक माँगें।"); continue; }
                 if(uMap[id].active===false && uMap[id].status!=="pending"){ await send(chat,"⛔ आपका खाता बंद है — एडमिन से बात करें।"); continue; }
                 const old=tgDocs[id].chat; if(old&&old!==chat) delete byChat[old];
-                await db.doc("secrets/tg_"+id).set({chat,linkedAt:NOW},{merge:true}); tgDocs[id].chat=chat; byChat[chat]=id; n.linked++;
+                await db.doc("secrets/tg_"+id).set({chat,linkedAt:NOW,un:String((m.from&&m.from.username)||"").toLowerCase()},{merge:true}); tgDocs[id].chat=chat; tgDocs[id].un=String((m.from&&m.from.username)||"").toLowerCase(); byChat[chat]=id; n.linked++;
                 await db.doc("users/"+id).set({tgLinked:true},{merge:true});
                 const s=await pwOf(id);
                 await send(chat,"✅ नमस्ते "+(uMap[id].name||"")+"! आप MASTER CONNECTOR से जुड़ गए।\nअब आदेश यहाँ भी आएँगे।"+(s.pw?"\n\n🔑 आपका लॉगिन पासवर्ड: "+s.pw:"")+"\n\n"+HELP);
                 if(s.pw){ await db.doc("secrets/tg_"+id).set({pwSentAt:ms(s.at)||Date.now()},{merge:true}); tgDocs[id].pwSentAt=ms(s.at)||Date.now(); n.pw++; }
                 continue; }
               const id=byChat[chat];
+              { const un=String((m.from&&m.from.username)||"").toLowerCase(); if(id && un && tgDocs[id] && tgDocs[id].un!==un){ tgDocs[id].un=un; await db.doc("secrets/tg_"+id).set({un},{merge:true}); } }   // ✈️ 22-12: @username याद — "Telegram ID से लॉगिन"
               if(!id){ await send(chat,"🙏 राम राम! आपका संदेश मिल गया — मालिक तक पहुँचा दिया है। 5–10 मिनट में जवाब मिलेगा, कृपया इंतज़ार करें।\n(टीम में जुड़ने के लिए मालिक से मिला ✈️ लिंक खोलें।)");
                 { const oc=(tgDocs[OWNER]||{}).chat; if(oc && oc!==chat){ const fr=m.from||{}; await send(oc,"📩 नया संदेश (बिना जुड़े): "+((fr.first_name||"")+" "+(fr.last_name||"")).trim()+(fr.username?" @"+fr.username:"")+"\n"+text.slice(0,500)+(fr.username?"\n👉 जवाब: https://t.me/"+fr.username:"")); } }
                 continue; }
@@ -191,6 +192,7 @@ jobs:
               const w=String(x.who||"").trim().replace(/^@/,""), dg=w.replace(/\D/g,""); let uid=null;
               if(/^[6-9]\d{9}$/.test(l10(dg)) && dg.length<=12) uid=Object.keys(uMap).find(i=>l10(uMap[i].mobile)===l10(dg))||null;
               if(!uid && /^\d{5,15}$/.test(w)) uid=byChat[w]||null;
+              if(!uid && /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(w)){ const un=w.toLowerCase(); uid=Object.keys(tgDocs).find(i=>tgDocs[i].un===un && uMap[i])||null; }   // ✈️ @username से भी
               if(!uid){ await d.ref.update({st:"err",err:"यह नंबर / Telegram ID किसी वर्कर का नहीं मिला"}); continue; }
               if(uMap[uid].active===false && uMap[uid].status!=="pending"){ await d.ref.update({st:"err",err:"खाता बंद है — मालिक से बात करें"}); continue; }
               const ch=tgDocs[uid]&&tgDocs[uid].chat;
