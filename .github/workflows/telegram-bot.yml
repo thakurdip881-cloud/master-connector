@@ -110,7 +110,8 @@ jobs:
                 await db.doc("secrets/tg_"+id).set({chat,linkedAt:NOW,un:String((m.from&&m.from.username)||"").toLowerCase()},{merge:true}); tgDocs[id].chat=chat; tgDocs[id].un=String((m.from&&m.from.username)||"").toLowerCase(); byChat[chat]=id; n.linked++;
                 await db.doc("users/"+id).set({tgLinked:true},{merge:true});
                 const s=await pwOf(id);
-                await send(chat,"✅ नमस्ते "+(uMap[id].name||"")+"! आप MASTER CONNECTOR से जुड़ गए।\nअब आदेश यहाँ भी आएँगे।"+(s.pw?"\n\n🔑 आपका लॉगिन पासवर्ड: "+s.pw:"")+"\n\n"+HELP);
+                let rid=""; try{ const rc=(await db.collection("refCodes").where("uid","==",id).limit(1).get()).docs[0]; rid=rc?rc.id:""; }catch(_){}   // 🪪 22-12: स्वागत में ID + पद + कंपनी
+                await send(chat,"🙏 राम राम "+(uMap[id].name||"")+" जी! 30% Partner टीम में आपका स्वागत है।\n🪪 आपकी ID: "+(rid||"ऐप में देखें")+"\n🚗 पद: सारथी\n📋 काम: ड्यूटी · लाभ मित्र जोड़ना · follow-up · रोज़ रिपोर्ट\nअब आदेश यहाँ भी आएँगे।"+(s.pw?"\n\n🔑 आपका लॉगिन पासवर्ड: "+s.pw:"")+"\n\n"+HELP);
                 if(s.pw){ await db.doc("secrets/tg_"+id).set({pwSentAt:ms(s.at)||Date.now()},{merge:true}); tgDocs[id].pwSentAt=ms(s.at)||Date.now(); n.pw++; }
                 continue; }
               const id=byChat[chat];

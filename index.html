@@ -718,7 +718,10 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
       ${pin?`<p style="margin:6px 0 0;font-size:17px;font-weight:700;color:#c0262d">🔔 ${esc(pin)}</p>`:""}</div>
     <button class="sec" id="n9clean" style="width:100%;margin-bottom:10px">🧹 सफ़ाई — किसे रखना, किसे हटाना (सारथी + लाभ मित्र)</button>
     <div class="card"><h3 style="margin:0 0 6px">🗺️ कौन सा ऐप किसके लिए</h3>${MAP.map(([i,n,d,u,a])=>`<div style="border-bottom:1px solid #e5e7eb;padding:6px 0"><b>${i} ${esc(n)}</b><div class="muted" style="font-size:13px">${esc(d)}</div><div class="row" style="gap:6px;margin-top:4px">${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">🌐 खोलो</button></a>`:""}${a?`<a href="${esc(a)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">📲 APK</button></a>`:""}</div></div>`).join("")}</div>`:"";
-  app.innerHTML=mapCard+ladder+nineGrid(L,canEdit?"☷ मालिक पैनल — 9 खाने":"☷ मेरा पैनल — 6 खाने")+(canEdit?`<button class="ok" id="n9a" style="width:100%;margin-bottom:10px">🔊 मालिक पैनल बोलकर समझाओ</button>`:"")+`<div id="n9x"></div>`;
+  /* 🪪 22-12 मालिक: सबसे पहले अपनी ID — नाम, ID, पद, काम (कंपनी: 30% Partner) */
+  const idCard=canEdit?"":`<div class="card" style="border:3px solid #14213d;background:linear-gradient(135deg,#14213d,#1f3b73);color:#fff"><div style="font-size:12px;opacity:.85">30% Partner</div><div style="font-size:20px;font-weight:700">🪪 ${esc((profile&&profile.name)||"")}</div><div style="margin-top:4px">ID: <b id="n9id" style="font-size:18px;letter-spacing:1px">…</b></div><div>पद: <b>🚗 सारथी</b></div><div style="font-size:13px;opacity:.9">काम: ड्यूटी · लाभ मित्र जोड़ना · follow-up · रोज़ रिपोर्ट</div></div>`;
+  app.innerHTML=idCard+mapCard+ladder+nineGrid(L,canEdit?"☷ मालिक पैनल — 9 खाने":"☷ मेरा पैनल — 6 खाने")+(canEdit?`<button class="ok" id="n9a" style="width:100%;margin-bottom:10px">🔊 मालिक पैनल बोलकर समझाओ</button>`:"")+`<div id="n9x"></div>`;
+  if(!canEdit && $("#n9id")) myRefCode().then(c=>{ const e=$("#n9id"); if(e) e.textContent=c||"—"; }).catch(()=>{ const e=$("#n9id"); if(e) e.textContent="—"; });
   if(!canEdit && $("#p7s")){ const n=dayN(profile&&profile.createdAt), P=PAATH7[Math.min(n,6)];
     $("#p7s").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("दिन "+(n+1)+" का पाठ। "+P[0]+"। "+P[1].join("। ")); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} };
     $("#p7d").onclick=()=>{ try{ localStorage.setItem("mcP7_"+n,"1"); }catch(_){} $("#p7d").textContent="✅ आज का पाठ पूरा"; $("#p7d").className="sec"; toast("✅ शाबाश — आज का पाठ पूरा"); }; }
@@ -866,7 +869,7 @@ function liveListen(){ if(liveUn||canEdit) return;
 function showMsgBox(uid,name){ const p=$("#popup"); p.classList.remove("hidden");
   p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">💬 ${esc(name)} को मैसेज</h3><button class="sec sm" id="mbX">बंद</button></div><textarea id="mbT" rows="3" style="width:100%;margin-top:8px" placeholder="मैसेज लिखें…"></textarea><button id="mbS" style="width:100%;margin-top:8px">📤 भेजें</button><p class="muted">वर्कर के ऐप में घंटी के साथ आएगा (Telegram जुड़ा हो तो वहाँ भी)।</p></div>`;
   $("#mbX").onclick=()=>p.classList.add("hidden");
-  $("#mbS").onclick=async()=>{ const t=$("#mbT").value.trim(); if(!t) return toast("मैसेज लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); toast("✅ मैसेज भेजा"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
+  $("#mbS").onclick=async()=>{ const t=$("#mbT").value.trim(); if(!t) return toast("मैसेज लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ मैसेज भेजा"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
 }
 
 /* ---------- WORKER: DUTY ---------- */
@@ -1251,7 +1254,7 @@ function markSeen(id){ const seen=JSON.parse(localStorage.getItem("mc_seen")||"[
 function replyTo(uid,name){
   const p=$("#popup"); p.innerHTML=`<div class="card"><h3 style="margin:0">↩️ ${esc(name)} को जवाब</h3><textarea id="rtT" rows="3" maxlength="1000" style="width:100%;margin-top:8px" placeholder="जवाब लिखें"></textarea><div class="row" style="margin-top:8px"><button class="ok" id="rtGo">📨 भेजें</button><button class="sec" id="rtX">बंद</button></div></div>`;
   p.classList.remove("hidden"); $("#rtX").onclick=()=>p.classList.add("hidden");
-  $("#rtGo").onclick=async()=>{ const t=$("#rtT").value.trim(); if(!t) return toast("जवाब लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); p.classList.add("hidden"); toast("📨 "+name+" के ऐप में चला गया (घंटी के साथ)"); }catch(e){ toast(errMsg(e)); } };
+  $("#rtGo").onclick=async()=>{ const t=$("#rtT").value.trim(); if(!t) return toast("जवाब लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); p.classList.add("hidden"); toast("📨 "+name+" के ऐप में चला गया (घंटी के साथ)"); }catch(e){ toast(errMsg(e)); } };
 }
 // 🔴 ऊपर लाल पट्टी — सिर्फ़ एडमिन का मैसेज या हाज़िरी OK के लिए (घंटी के साथ)। लाइव/स्क्रीन जाँच में कुछ नहीं दिखता
 function showRedBar(text, okLabel, onOk, onReply){ let b=$("#redBar"); if(b) b.remove(); b=document.createElement("div"); b.id="redBar";
@@ -1468,7 +1471,7 @@ const waTo = (m,t) => `https://wa.me/91${m}?text=${encodeURIComponent(t)}`;
 /* 🔁 नया पासवर्ड: pwreset/{uid} → GitHub का सुरक्षित काम (हर 30 मिनट, :07 और :37 पर) असली लॉगिन पासवर्ड बदलकर secrets में रखता है */
 async function pwReset(u){
   await setDoc(doc(db,"pwreset",u.id),{at:serverTimestamp(),by:me.uid});
-  try{ await addDoc(collection(db,"audit"),{at:serverTimestamp(),by:me.uid,byName:profile?.name||"Admin",uid:u.id,name:u.name||"",act:"🔁 नया पासवर्ड माँगा",before:{},after:{}}); }catch(_){}
+  try{ await addDoc(collection(db,"audit"),{at:serverTimestamp(),by:me.uid,byName:"30% Partner",uid:u.id,name:u.name||"",act:"🔁 नया पासवर्ड माँगा",before:{},after:{}}); }catch(_){}
   delete kycPw[u.id];
   const m=new Date().getMinutes(), wait=m<7?7-m:m<37?37-m:67-m;
   toast(`🔁 ${u.name} का नया पासवर्ड ~${wait+2} मिनट में बनेगा — फिर 🔑 में दिखेगा / "उसका पासवर्ड भेजो"`);
@@ -1642,7 +1645,7 @@ async function updUser(id, data){
   let old = {}; try{ old = (await getDoc(doc(db,"users",id))).data() || {}; }catch(_){}
   await updateDoc(doc(db,"users",id), data);
   const before = {}, after = {}; Object.keys(data).forEach(k => { if(k==="autoAt") return; before[k] = old[k] ?? null; after[k] = data[k]; });
-  try{ await addDoc(collection(db,"audit"),{at:serverTimestamp(), by:me.uid, byName:profile?.name||"Admin", uid:id, name:old.name||"", act:ACT_NAME(data), before, after:JSON.parse(JSON.stringify(after))}); }catch(_){}
+  try{ await addDoc(collection(db,"audit"),{at:serverTimestamp(), by:me.uid, byName:"30% Partner", uid:id, name:old.name||"", act:ACT_NAME(data), before, after:JSON.parse(JSON.stringify(after))}); }catch(_){}
 }
 async function auditList(hours=24){
   const s = await getDocs(query(collection(db,"audit"),orderBy("at","desc"),limit(100)));

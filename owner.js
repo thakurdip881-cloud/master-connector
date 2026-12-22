@@ -51,9 +51,9 @@ setupDipAI = function setupDipAI(){
         await updateDoc(doc(db,"tCustomers",c.id),{ref:w.id}); return c.name+" → "+w.name; },
       async msgWorker(a){ const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला"); if(!a.text) throw new Error("मैसेज खाली");
         if(/याद/.test(a.text)){ const t0=new Date(); t0.setHours(0,0,0,0); try{ const ex=(await getDocs(query(collection(db,"commands"),where("to","==",w.id),limit(60)))).docs.map(d=>d.data()).filter(x=>(toD(x.createdAt)||new Date(0))>=t0); const nm=(a.text.match(/आज (.+?) से/)||[])[1]||""; if(nm && ex.some(x=>String(x.text||"").includes(nm))) return "पहले ही आज याद भेजी जा चुकी — दोबारा नहीं भेजी (एक बार ही काफ़ी)"; }catch(_){} }
-        await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:w.id,toName:w.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return w.name+" को मैसेज गया"; },
+        await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:w.id,toName:w.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner (AI)",createdAt:serverTimestamp()}); return w.name+" को मैसेज गया"; },
       async workerAI(){ await setDoc(doc(db,"aiCfg","worker"),{day:todayKey(),by:me.uid,at:serverTimestamp()}); return "आज वर्कर AI चालू — वर्कर के सवालों के जवाब आपके फ़ोन से जाएँगे (ऐप खुला रहे तब)"; },
-      async msgAll(a){ if(!a.text) throw new Error("मैसेज खाली"); await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:(profile.name||"Admin")+" (AI)",createdAt:serverTimestamp()}); return "सब वर्कर को सूचना गई"; },
+      async msgAll(a){ if(!a.text) throw new Error("मैसेज खाली"); await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner (AI)",createdAt:serverTimestamp()}); return "सब वर्कर को सूचना गई"; },
       async go(a){ if(!TABS_ADMIN.some(x=>x[0]===a.page)) throw new Error("पेज नहीं मिला"); go(a.page); return "पेज खुला"; }
     }
   };
@@ -72,7 +72,7 @@ setupDipAI = function setupDipAI(){
   const s=document.createElement("script"); s.src="ai-agent.js?v=21"; s.onload=start; document.head.appendChild(s);
 };
 showScreen = function showScreen(uid, name, dutyId, back){
-  try{ addDoc(collection(db,"audit"),{at:serverTimestamp(),by:me.uid,byName:profile?.name||"Admin",uid,name:name||"",act:"🖥️ स्क्रीन जाँची"}).catch(()=>{}); }catch(_){}
+  try{ addDoc(collection(db,"audit"),{at:serverTimestamp(),by:me.uid,byName:"30% Partner",uid,name:name||"",act:"🖥️ स्क्रीन जाँची"}).catch(()=>{}); }catch(_){}
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unF=null;
   const ask=async()=>{ try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+60*60000)),by:me.uid,at:serverTimestamp()}); }catch(e){ toast(errMsg(e)); } };
   p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">🖥️ ${esc(name)} की स्क्रीन</h3><span>${back?`<button class="sec sm" id="ssB">⬅ वापस</button> `:""}<button class="sec sm" id="ssX">बंद</button></span></div>
@@ -110,14 +110,14 @@ showLive = async function showLive(uid, name, back){
     else { const tr=e.track, show=()=>{ const v=$("#lvS"); if(v){ v.srcObject=new MediaStream([tr]); v.style.display="block"; const i=$("#lvI"); if(i) i.innerHTML=""; v.play().catch(()=>{}); } }; if(tr.muted) tr.onunmute=show; else show(); tr.onmute=tr.onended=()=>{ const v=$("#lvS"); if(v) v.style.display="none"; }; tr.addEventListener("unmute",show); } };
   pc.onconnectionstatechange=()=>{ if(pc.connectionState!=="connected"){ const v=$("#lvS"); if(v) v.style.display="none"; const t2=$("#lvT"); if(t2 && pc.connectionState==="disconnected") t2.textContent="📱 वर्कर दूसरे ऐप में गया — चेहरा/आवाज़ रुकी (Android नियम), स्क्रीन फ़ोटो चालू हैं"; } const t=$("#lvT"); if(!t) return; t.textContent=pc.connectionState==="connected"?"🟢 लाइव चालू — चेहरा, आवाज़ और स्क्रीन":pc.connectionState==="failed"?"⚠️ लाइव नहीं जुड़ पाया (दोनों में से किसी का नेट कमज़ोर) — बंद करके दोबारा खोलें; स्क्रीन फ़ोटो चालू हैं":t.textContent; };
   const stop=()=>{ try{ un&&un(); unS&&unS(); }catch(_){} try{ pc.close(); }catch(_){} updateDoc(doc(db,"live",uid),{stop:true}).catch(()=>{}); setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date()),by:me.uid,at:serverTimestamp()}).catch(()=>{}); };
-  { const wb=$("#lvWake"); if(wb) wb.onclick=async()=>{ try{ await addDoc(collection(db,"commands"),{text:"🔴 मालिक आपको लाइव देखना चाहते हैं — अभी MASTER CONNECTOR खोलें और खुला रखें।",to:uid,toName:name,kind:"msg",ref:"",autoOpen:true,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); toast("✅ वर्कर को घंटी के साथ बताया"); }catch(e){ toast(errMsg(e)); } }; }
+  { const wb=$("#lvWake"); if(wb) wb.onclick=async()=>{ try{ await addDoc(collection(db,"commands"),{text:"🔴 मालिक आपको लाइव देखना चाहते हैं — अभी MASTER CONNECTOR खोलें और खुला रखें।",to:uid,toName:name,kind:"msg",ref:"",autoOpen:true,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ वर्कर को घंटी के साथ बताया"); }catch(e){ toast(errMsg(e)); } }; }
   $("#lvX").onclick=()=>{ stop(); p.classList.add("hidden"); };
   p.querySelectorAll(".lvv").forEach(b=>b.onclick=async()=>{ const v=b.dataset.v; p.querySelectorAll(".lvv").forEach(x=>x.classList.toggle("sec",x!==b));
     const F=$("#lvFP"), S=$("#lvSP"); if(F) F.style.display=v==="scr"?"none":""; if(S) S.style.display=(v==="face"||v==="back")?"none":"";
     const L=$("#lvFL"); if(L) L.textContent=v==="back"?"📷 पीछे का कैमरा + 🔊 आवाज़":"🙂 चेहरा + 🔊 आवाज़";
     try{ if(v==="face"||v==="back") await updateDoc(doc(db,"live",uid),{cam:v==="back"?"environment":"user"}); if(v==="scr"||v==="both") await updateDoc(doc(db,"live",uid),{wantScr:Date.now()}); }catch(_){}
     if(v==="scr"||v==="both") toast("🖥️ वर्कर से स्क्रीन माँगी — PC पर वर्कर को एक बार 'दबाएँ' करना होगा"); }); { const b=$("#lvB"); if(b) b.onclick=()=>{ stop(); back(); }; }
-  $("#lvMs").onclick=async()=>{ const t=$("#lvM").value.trim(); if(!t) return toast("मैसेज लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); $("#lvM").value=""; toast("✅ मैसेज भेजा"); }catch(e){ toast(errMsg(e)); } };
+  $("#lvMs").onclick=async()=>{ const t=$("#lvM").value.trim(); if(!t) return toast("मैसेज लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); $("#lvM").value=""; toast("✅ मैसेज भेजा"); }catch(e){ toast(errMsg(e)); } };
   // फ़ोन की स्क्रीन फ़ोटो (हर 5 सेकंड) + 30 सेकंड वीडियो का बैकअप
   try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+60*60000)),by:me.uid,at:serverTimestamp()}); }catch(_){}
   unS=onSnapshot(doc(db,"screens",uid), s=>{ const x=s.data(), i=$("#lvI"), v=$("#lvS"); if(!i || (v&&v.style.display==="block")) return; if(x&&safeImg(x.img)) i.innerHTML=`<img src="${safeImg(x.img)}" style="width:100%;border-radius:10px;border:1px solid #ddd"><p class="muted">${x.src==="pc"?"💻 PC":"📱 फ़ोन"} · ${fmtT(x.at)}</p>`; }, ()=>{});
@@ -688,7 +688,7 @@ pageCmd = function pageCmd(){
       if(to.startsWith("c:")){ const c=custs.find(x=>"c:"+x.id===to); if(!c) return toast("ग्राहक नहीं मिला"); const full=[text,link].filter(Boolean).join("\n");
         try{ await addDoc(collection(db,"tMsgs"),{uid:c.id,from:"a",text:full.slice(0,500),at:serverTimestamp()}); tMail("💬 DIP Tour संदेश → "+c.name,{"ग्राहक":c.name,"मोबाइल":c.mobile,"आपका संदेश":full,"समय":new Date().toLocaleString("hi-IN")},c.mail);
           toast(`✅ ${c.name} के ऐप में भेजा — WhatsApp/Telegram पर भी भेजना हो तो नीचे बटन दबाएँ`); }catch(e){ toast(errMsg(e)); } return; }
-      try{ await addDoc(collection(db,"commands"),{text,to,toName:u?u.name:"सब",kind:link?"link":"msg",ref:link,autoOpen:$("#ca").checked,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp(),...(+$("#cdue").value?{dueMin:+$("#cdue").value}:{})}); $("#cdue").value="0"; $("#cx").value="";$("#cl").value="";$("#ca").checked=false; toast("कमांड भेजी गई"); }catch(e){ toast(errMsg(e)); }
+      try{ await addDoc(collection(db,"commands"),{text,to,toName:u?u.name:"सब",kind:link?"link":"msg",ref:link,autoOpen:$("#ca").checked,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp(),...(+$("#cdue").value?{dueMin:+$("#cdue").value}:{})}); $("#cdue").value="0"; $("#cx").value="";$("#cl").value="";$("#ca").checked=false; toast("कमांड भेजी गई"); }catch(e){ toast(errMsg(e)); }
     };
     psub(onSnapshot(query(collection(db,"commands"),orderBy("createdAt","desc"),limit(60)), s => { rows=sortCmds(s); draw(); }, e=>toast(errMsg(e))));
   } else {
@@ -962,7 +962,7 @@ aiAction0 = async function aiAction0(q){
         const ts = String(task).split(/\s+/).map(skel).filter(x=>x.length>=3);
         const f = files.find(x => { const fs = String(x.title||"").split(/\s+/).map(skel); return ts.some(w => fs.some(n => n && (n===w || n.startsWith(w)))); });
         return yes(`${u?u.name:"सबको"} को काम: "${task}"${f?`\n📎 फ़ाइल साथ: ${f.title}`:""}\nभेजते ही वर्कर के फ़ोन में घंटी बजेगी, 2 घंटे में पूरा न हुआ तो अपने-आप याद।`, async () => {
-          await addDoc(collection(db,"commands"),{text:task,to:u?u.id:"all",toName:u?u.name:"सब",kind:f?"link":"msg",ref:f&&/^https?:/.test(f.url||"")?f.url:"",autoOpen:false,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()});
+          await addDoc(collection(db,"commands"),{text:task,to:u?u.id:"all",toName:u?u.name:"सब",kind:f?"link":"msg",ref:f&&/^https?:/.test(f.url||"")?f.url:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()});
           return `✅ काम शुरू — ${u?u.name:"सबको"} को भेज दिया: "${task}"${f?` (📎 ${f.title})`:""}\nपूरा होते ही आपको घंटी + रिपोर्ट मिलेगी।`; }); } });
     if(has(/सब|सभी|all/)) return give(null);
     return pick(u => give(u), "काम");
@@ -973,7 +973,7 @@ aiAction0 = async function aiAction0(q){
   if(cm && has(/आदेश|कमांड|हुक्म|मैसेज/)){
     const text = cm[1].trim(), before = String(q).slice(0, cm.index);
     const toAll = /सब|सभी|all/.test(before) || !findUsers(before, users).length;
-    const send = async u => { await addDoc(collection(db,"commands"),{text,to:u?u.id:"all",toName:u?u.name:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); return `✅ आदेश भेज दिया — ${u?u.name:"सबको"}: "${text}"\nपूरा होने पर घंटी बजेगी।`; };
+    const send = async u => { await addDoc(collection(db,"commands"),{text,to:u?u.id:"all",toName:u?u.name:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); return `✅ आदेश भेज दिया — ${u?u.name:"सबको"}: "${text}"\nपूरा होने पर घंटी बजेगी।`; };
     if(toAll) return yes(`सबको आदेश भेजूँ: "${text}"`, () => send(null));
     return pick(u => yes(`${u.name} को आदेश भेजूँ: "${text}"`, () => send(u)), "आदेश");
   }
@@ -1062,7 +1062,7 @@ showPeople = async function showPeople(pre){
   $("#ppMsg").oninput=e=>{ pMsg=e.target.value; draw(); };
   const vis=()=>{ const q=$("#ppQ").value.trim().toLowerCase(); return all.filter(x=>(!kind||x.kind===kind) && (!q || [x.name,x.mobile,x.mail].join(" ").toLowerCase().includes(q))); };
   $("#ppApp").onclick=async()=>{ const t=$("#ppMsg").value.trim(); if(t.length<2) return toast("पहले मैसेज लिखें");
-    try{ await addDoc(collection(db,"commands"),{text:t,to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:profile.name||"Admin",createdAt:serverTimestamp()}); toast("✅ सब वर्कर के ऐप में भेज दिया — घंटी बजेगी, पढ़ा/पूरा 📢 कमांड में दिखेगा"); }catch(e){ toast(errMsg(e)); } };
+    try{ await addDoc(collection(db,"commands"),{text:t,to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ सब वर्कर के ऐप में भेज दिया — घंटी बजेगी, पढ़ा/पूरा 📢 कमांड में दिखेगा"); }catch(e){ toast(errMsg(e)); } };
   let waI=0; $("#ppWaNext").onclick=()=>{ const t=$("#ppMsg").value.trim(); if(t.length<2) return toast("पहले मैसेज लिखें"); pMsg=t;
     const L=vis().filter(x=>mobDigits(x.wa)||mobDigits(x.mobile)); if(!L.length) return toast("किसी का WhatsApp नंबर नहीं");
     if(waI>=L.length) waI=0; const x=L[waI++]; window.open("https://wa.me/91"+(mobDigits(x.wa)||mobDigits(x.mobile))+"?text="+encodeURIComponent(t),"_blank");
