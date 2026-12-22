@@ -53,7 +53,8 @@
   /* ---------- AI ---------- */
   /* #99: पहली key की फ़्री लिमिट भरे तो दूसरी (बैकअप) key से — दोनों मालिक के फ़ोन में ही */
   /* 📱 21-12: पहले लोकल (फ़ोन/लैपटॉप वाला 30% Partner) — मेज़बान दे तभी; न बने तो Gemini */
-  async function gem(body0) { if (H && H.localAsk) { try { const sy = ((body0.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'), us = (body0.contents || []).map(c => (c.parts || []).map(p => p.text || '').join(' ')).join('\n').slice(-4000); const a = await H.localAsk(sy.slice(0, 2500) + '\n\n' + us); if (a) return a; } catch (e) { } } return gem0(body0); }
+  async function gem(body0) { if (H && H.cloudFirst && H.cloudFirst()) { try { return await gem0(body0); } catch (e) { } }   // ⚡ 22-12: नेट हो तो पहले तेज़ वाला, सीमा भरे तो फ़ोन वाला
+    if (H && H.localAsk) { try { const sy = ((body0.systemInstruction || {}).parts || []).map(p => p.text || '').join('\n'), us = (body0.contents || []).map(c => (c.parts || []).map(p => p.text || '').join(' ')).join('\n').slice(-4000); const a = await H.localAsk(sy.slice(0, 2500) + '\n\n' + us); if (a) return a; } catch (e) { } } return gem0(body0); }
   async function gem0(body0) { try { return await gemK(body0, KEY()); } catch (e) { const k2 = ls('dipai_key2'); if (k2 && /लिमिट|limit/i.test(e.message)) { try { return await gemK(body0, k2); } catch (e2) { } } if (KEY() && !/इंटरनेट/.test(e.message)) return relay(body0); throw e; } }   // पुरानी key खराब/भरी → सर्वर वाली चाबी
   // ☁️ 20-12: अपनी key न हो तो मालिक के 24 घंटे वाले सर्वर की चाबी से (30% Partner वाली "एक चाबी, सबके लिए")
   const RELAY = 'https://dip-tg-bot.dilipthakurdilip877.workers.dev';
@@ -90,7 +91,7 @@
     }
     throw new Error(last || 'AI से जवाब नहीं');
   }
-  let ABOUT_ON = false, VOICE = false;
+  let ABOUT_ON = false, VOICE = false, TALK = false;
   const say = t => { try { if (ls('dipai_vweb') !== '1' && H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = +(ls('dipai_rate') || 0.95); { const vs = speechSynthesis.getVoices().filter(v => /hi/i.test(v.lang)), g = ls('dipai_vg'); const v = vs.find(v => g === 'f' ? /female|swara|lekha|f$/i.test(v.name) : g === 'm' ? /male|madhur|hemant|m$/i.test(v.name) && !/female/i.test(v.name) : 0) || (g ? vs[g === 'f' ? 0 : vs.length - 1] : null); if (v) u.voice = v; } speechSynthesis.speak(u); } catch (e) { } };
   const ABOUT = 'तुम्हारे बारे में (मालिक पूछे तो यही बताओ, अपनी तरफ़ से कुछ मत जोड़ो): तुम "कंपनी AI सहायक" हो, मालिक के लिए, 30% Partner और MASTER CONNECTOR दोनों में। अभी चालू: 💬 बात (लिखकर/बोलकर), हर काम का कार्ड + ✅ Allow, 📅 आज का शेड्यूल (पहले वर्कर को याद, फिर ग्राहक को मैसेज), ⏰ बाद में याद, ✏️ मैसेज नमूने, 🔴 7 दिन से चुप ग्राहक, 👥 ग्राहक लिस्ट (टैग 🔥🧊⭐, 👯 डुप्लीकेट, 📥 Excel, 👷 वर्कर-वार, आँकड़े, पूरा इतिहास), 🔍 सिस्टम जाँच हर 30 मिनट + दिक्कत पर हर 3 मिनट, 📋 मालिक के काम (तारीख, रोज़/हफ़्ते दोहराना), 📜 हिस्ट्री (Allow/No, खोज, आज का सार), दोपहर 2/शाम 6/रात 9 बजे सार, सोमवार हफ़्ता और 1 तारीख महीना सार, 🔊 सुनें, 📣 सब वर्कर को सूचना, वर्कर ऐप में 🤖 AI गाइड टूर। सुरक्षा: बिना Allow कुछ नहीं, WhatsApp/Telegram में भेजें मालिक दबाता है, Token/चाबी/पासवर्ड लॉक (AI न देखे न बदले), AI सिर्फ़ वर्कर-मैसेज और follow-up लिख सकता है, ग्राहक/वर्कर हटाने का कोई काम नहीं। मालिक ने 150 फ़ीचर Allow किए हैं — 24 बने, बाकी बैच में आएँगे: काम की रिकॉर्डिंग, रिपोर्ट और हिसाब, वर्कर ट्रेनिंग (क्विज़, पाठ), आवाज़/हाथ-मुक्त, रेफ़र लिंक और मार्केटिंग, और ज़्यादा सुरक्षा। काम करने का तरीका: मालिक जो कहे सिर्फ़ उतना, हर कदम का कार्ड, Allow के बाद ही काम, हर काम 📜 हिस्ट्री में दर्ज।';
   async function gem1(m, url, body, k) {
@@ -110,7 +111,7 @@
     return g[0] + ' ऐसे बनता है:\n' + g[2].map((s, i) => (i + 1) + '. ' + s).join('\n') + '\n\n🔒 पासवर्ड/OTP किसी को न बताएँ।'; }
   function sys() {
     const gy = gyan(GQ);
-    return (gy ? '[पक्का तरीका — ' + gy[0] + '] यही कदम बताओ: ' + gy[2].join(' | ') + '\n' : '') + (ABOUT_ON ? ABOUT + '\n' : '') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\n' +
+    return (gy ? '[पक्का तरीका — ' + gy[0] + '] यही कदम बताओ: ' + gy[2].join(' | ') + '\n' : '') + (ABOUT_ON ? ABOUT + '\n' : '') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\nलहजा: हमेशा अपनापन, सम्मान और हौसले वाला। पहले बताओ क्या हो सकता है, फिर अगला आसान कदम। डाँट, ताना, डर या दोष वाले शब्द कभी नहीं। दिक्कत हो तो सच साफ़ कहो, पर शांति से और हल के साथ। सदस्यों/साथियों के मैसेज भी इसी लहजे में, बिना झूठे वादे के।\n' +
       'शब्द: "ग्राहक" की जगह "सदस्य", "वर्कर" की जगह "साथी" लिखो।\n' +
       'पेज: डेटा के पेज_जानकारी में वही है जो मालिक की स्क्रीन पर इस पेज में दिख रहा है। पेज के बारे में पूछे तो उसी से पूरा, आसान बताओ (क्या है, कौन सा बटन क्या करता है, क्या बाकी है)। "काम शुरू"/"इस पेज का काम करो" कहे तो इस पेज के सारे बाकी काम एक-एक करके actions में डालो (भेजना/मिटाना सिर्फ़ Allow से) और reply में हर काम के आगे लिखो: हुआ / अधूरा / रुका + असली कारण। जो न हुआ उसे "हो गया" कभी मत लिखो।\n' +
       'नियम: (1) सिर्फ़ उतना ही काम सुझाओ जितना मालिक ने कहा — अपनी तरफ़ से फ़ालतू काम नहीं। (2) तुम खुद कुछ नहीं करते; हर काम actions में डालो, मालिक Allow दबाएगा। ' +
@@ -137,6 +138,9 @@
     GQ = text;
     { const gy = gyan(text); if (gy && text.length < 90) { const t = gyanText(gy); chat.push({ r: 'a', t, a: [], at: Date.now() }); busy = false; saveChat(); draw(); if (VOICE || CAR) { VOICE = false; say(gy[0] + ' ऐसे बनता है। ' + gy[2].slice(0, 3).join('। ')); } carNext(); return; } }
     { const vr = await voiceCmd(text.trim()); if (vr !== null) { chat.push({ r: 'a', t: vr, a: [], at: Date.now() }); busy = false; saveChat(); draw(); if (VOICE || CAR) { VOICE = false; say(vr); } carNext(); return; } }
+    // 🎤 22-12 मालिक: "आवाज़ से सब ऑटो" — 30% Partner का कोई भी हुक्म किसी भी पेज से बोलकर चले
+    if (H.cmd && !/^इस पेज/.test(text) && text.trim().length > 3) { let cr = null; try { cr = await H.cmd(text.trim()); } catch (e) { }
+      if (cr) { chat.push({ r: 'a', t: cr.t, a: [], at: Date.now() }); busy = false; saveChat(); draw(); if (cr.close) { TALK = false; root.style.display = 'none'; document.body.classList.remove('dipai-open'); } if (VOICE || CAR) { VOICE = false; say(cr.t); } carNext(); return; } }
     try {
       const needCust = /ग्राहक|कस्टमर|सदस्य|साथी|customer|follow|फ़ॉलो|फॉलो|मैसेज|वर्कर|लिंक|device|लिस्ट/i.test(text);
       ABOUT_ON = /तुम|आप कौन|फ़ीचर|फीचर|feature|वर्ज़न|वर्जन|version|सुरक्षा|security|कैसे काम|आगे|फ्यूचर|future|मालिक/i.test(text);
@@ -147,7 +151,7 @@
       let j; try { j = JSON.parse(out.replace(/^```json|```$/g, '').trim()); } catch (e) { j = { reply: out, actions: [] }; }
       const acts = (j.actions || []).filter(a => TYPES[a.type]).slice(0, 12).map((a, i) => ({ ...a, id: Date.now() + '_' + i, st: 'wait' }));
       chat.push({ r: 'a', t: String(j.reply || '').slice(0, 1500), a: acts, at: Date.now() });
-    } catch (e) { chat.push({ r: 'a', t: '⚠️ ' + e.message, a: [], at: Date.now() }); }
+    } catch (e) { let f = ''; try { f = H.offline ? H.offline(text, e.message) : ''; } catch (x) { } chat.push({ r: 'a', t: f || ('⚠️ ' + e.message), a: [], at: Date.now() }); }
     busy = false; saveChat(); draw(); carNext();
     if (VOICE || CAR) { VOICE = false; const m = chat[chat.length - 1]; if (m && m.r === 'a') say(String(m.t).replace(/[*#•]/g, '') + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड बने हैं, Allow दबाएँ।' : '')); }
   }
@@ -414,7 +418,7 @@
     document.body.appendChild(root); root.classList.toggle('car', CAR);
     root.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if (d.cl) { root.style.display = 'none'; document.body.classList.remove('dipai-open'); return; }
+      if (d.cl) { TALK = false; try { H.stopListen && H.stopListen(); } catch (x) { } root.style.display = 'none'; document.body.classList.remove('dipai-open'); return; }
       if (d.pq) { view = 'chat'; ask(pageQ(d.pq)); return; }
       if (d.v) { view = d.v; if (view === 'cust' || view === 'rep') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
       if (d.sp !== undefined) { const m = chat[+d.sp]; if (!m) return; const t = m.t + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड हैं।' : '');
@@ -495,7 +499,7 @@
   function mic(auto) {
     const S = window.SpeechRecognition || window.webkitSpeechRecognition;
     const empty = () => { if (CAR && auto && ++CARQ >= 2) { setCar(false); say('दो बार आवाज़ नहीं मिली — गाड़ी मोड बंद'); draw(); } else if (CAR && auto) carNext(); };
-    if (H.listen) return H.listen(t => { if (t) { CARQ = 0; view = 'chat'; VOICE = true; ask(t); } else empty(); });
+    if (H.listen) return H.listen(t => { if (t) { CARQ = 0; view = 'chat'; VOICE = true; ask(t); } else { TALK = false; empty(); } });
     if (!S) return alert('इस फ़ोन/ब्राउज़र में बोलकर लिखना नहीं चलता — टाइप करें');
     const r = new S(); r.lang = 'hi-IN'; let got = 0; r.onresult = e => { got = 1; CARQ = 0; VOICE = true; ask(e.results[0][0].transcript); }; r.onend = () => { if (!got) empty(); }; r.start();
   }
@@ -504,6 +508,9 @@
   /* #47: किस पेज पर कितना समय (इस फ़ोन पर, आज) */
   setInterval(() => { try { if (document.hidden || !H || !H.page) return; const k = 'dipai_pt_' + today(), P = J(k, {}), pg = String(H.page() || '—').slice(0, 30); P[pg] = (P[pg] || 0) + 1; ls(k, JSON.stringify(P)); } catch (e) { } }, 60000);
   window.DipAgent = {
+    // 🎤 एक बार छूते ही सुनना शुरू → बात पूरी होते ही खुद भेजे → जवाब बोलकर → फिर सुने; चुप रहें तो अपने-आप बंद
+    talk() { open(); view = 'chat'; draw(); TALK = true; mic(); },
+    talkNext() { if (TALK && !CAR && !busy && root && root.style.display !== 'none') mic(); },
     openPage(m) { open(); if (m) setTimeout(() => { view = 'chat'; ask(pageQ(m)); }, 300); },
     init(host) {
       H = host; if (document.getElementById('dipai-b')) return;
