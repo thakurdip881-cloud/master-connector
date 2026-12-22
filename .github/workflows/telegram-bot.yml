@@ -12,7 +12,7 @@ name: Telegram bot
 on:
   workflow_dispatch:
   schedule:
-    - cron: '3,18,33,48 * * * *'
+    - cron: '*/5 * * * *'   # 22-12: हर 5 मिनट + अंदर 4 मिनट तक लगातार सुनता है → जवाब सेकंडों में
 permissions:
   contents: read
   actions: write
@@ -95,8 +95,10 @@ jobs:
             // बॉट (@EarnReferIndiaBot) सिर्फ़ MC के लिए (user 30-11) — संदेश यहीं पढ़े जाते हैं। बंद करना हो: repo variable TG_POLL=0। webhook लगा हो तो अपने-आप बंद
             const wh=await tg("getWebhookInfo"); const canPoll=process.env.TG_POLL!=="0" && !(wh.ok&&wh.result&&wh.result.url);
             if(!canPoll) console.log("TG_POLL_OFF (दूसरी जगह से चलता है)");
-            const up=canPoll?await tg("getUpdates",{offset:(meta.offset||0),timeout:0,allowed_updates:["message"]}):{ok:false,result:[]};
-            let offset=meta.offset||0;
+            let offset=meta.offset||0; const T0=Date.now(); let first=true;
+            while(true){   // 👂 22-12 मालिक: "जवाब तुरंत आए" — ~4 मिनट तक लगातार सुनो (हर बार 25 सेकंड इंतज़ार), फिर अगला चक्कर
+            const up=canPoll?await tg("getUpdates",{offset,timeout:first?0:25,allowed_updates:["message"]}):{ok:false,result:[]}; first=false;
+            const o0=offset;
             for(const u of (up.ok?up.result:[])){ offset=u.update_id+1; n.upd++;
               const m=u.message; if(!m||!m.text||!m.chat||m.chat.type!=="private") continue;
               const chat=String(m.chat.id), text=m.text.trim();
@@ -114,7 +116,9 @@ jobs:
                 if(s.pw){ await db.doc("secrets/tg_"+id).set({pwSentAt:ms(s.at)||Date.now()},{merge:true}); tgDocs[id].pwSentAt=ms(s.at)||Date.now(); n.pw++; }
                 continue; }
               const id=byChat[chat];
-              if(!id){ await send(chat,"👋 जुड़ने के लिए एडमिन से मिला ✈️ Telegram लिंक खोलें।"); continue; }
+              if(!id){ await send(chat,"🙏 राम राम! आपका संदेश मिल गया — मालिक तक पहुँचा दिया है। 5–10 मिनट में जवाब मिलेगा, कृपया इंतज़ार करें।\n(टीम में जुड़ने के लिए मालिक से मिला ✈️ लिंक खोलें।)");
+                { const oc=(tgDocs[OWNER]||{}).chat; if(oc && oc!==chat){ const fr=m.from||{}; await send(oc,"📩 नया संदेश (बिना जुड़े): "+((fr.first_name||"")+" "+(fr.last_name||"")).trim()+(fr.username?" @"+fr.username:"")+"\n"+text.slice(0,500)+(fr.username?"\n👉 जवाब: https://t.me/"+fr.username:"")); } }
+                n.unk=(n.unk||0)+1; continue; }
               if(id===OWNER){ const am=String(text).trim().match(/^(हाँ|हां|ha|haan|ok|yes|ना|नहीं|no)\s+([A-Za-z0-9]{4,16})$/i);
                 if(am){ const yes=!/^(ना|नहीं|no)$/i.test(am[1]); const q=(await db.collection("logins").where("dev","==",am[2]).limit(5).get()).docs;
                   if(!q.length){ await send(chat,"❓ यह डिवाइस ID नहीं मिली: "+am[2]); n.rep++; continue; }
@@ -156,6 +160,9 @@ jobs:
               await ref.set({cmd:c.id,uid:id,name,status:old.status||"seen",reply:text.slice(0,1000),at:NOW,via:"telegram"},{merge:true});
               await send(chat,"📨 जवाब एडमिन को भेजा (आदेश: ‘"+String(c.data().text).slice(0,50)+"’)"); n.replies++;
               { const oc=(tgDocs[OWNER]||{}).chat, al="🔔 "+(name||"साथी")+" का जवाब: "+text.slice(0,300)+"\n(आदेश: ‘"+String(c.data().text).slice(0,60)+"’)"; if(oc && oc!==chat) await send(oc,al); await waBoss(al); n.alert=(n.alert||0)+1; }
+            }
+            if(offset!==o0) await metaRef.set({offset},{merge:true});
+            if(!canPoll || Date.now()-T0>235e3) break;
             }
             // (3) नए आदेश
             let last=meta.lastCmd||TS.now();
