@@ -947,6 +947,8 @@ function unlock(exp){ $('lock').style.display='none'; $('supValid').innerHTML='D
 /* ---------- Registration (ADD-9) ---------- */
 // रजिस्ट्रेशन बंद करना हो तो true को false कर दें
 let REG_ON=true;
+/* 📊 22-12: सारथी/लाभ मित्र के लिंक से आए तो उनका ID (?ref=) रजिस्ट्रेशन संदेश में — मालिक को पता चले किसके ज़रिए आया */
+const BREF=(()=>{ let r=''; try{ r=(new URLSearchParams(location.search).get('ref')||localStorage.getItem('dip_ref')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,30); if(r) localStorage.setItem('dip_ref',r); }catch(e){} return r; })();
 function openTG(text){
   // पहले सीधे Telegram ऐप खोलें (tg://) — इससे काली स्क्रीन नहीं आती; ऐप न हो तो t.me लिंक
   const user=SUPPORT.telegram, web='https://t.me/'+user+(text?'?text='+encodeURIComponent(text):'');
@@ -982,7 +984,7 @@ function showReg(){
     const msg='🙏 DIP Master AI में आपका स्वागत है!\n🎁 आपका 7 दिन का फ़्री ट्रायल शुरू हो गया है।\n━━━━━━━━━━━━━━━━━━\n🆕 नया रजिस्ट्रेशन\n📊 DIP Master AI\n━━━━━━━━━━━━━━━━━━\n'+
       '👤 नाम: '+d.name+'\n⚧ Gender: '+d.gender+'\n📱 मोबाइल: '+d.mobile+'\n✈️ Telegram: '+d.tg+
       '\n🎮 App: '+d.app+'\n🆔 UID: '+d.uid+'\n📍 शहर: '+d.city+
-      '\n━━━━━━━━━━━━━━━━━━\n🔑 Device ID: '+d.device+'\n🕒 समय: '+d.date+'\n━━━━━━━━━━━━━━━━━━';
+      '\n━━━━━━━━━━━━━━━━━━\n🔑 Device ID: '+d.device+'\n🕒 समय: '+d.date+(BREF?'\n🔗 किसके ज़रिए (ID): '+BREF:'')+'\n━━━━━━━━━━━━━━━━━━';
     pinSet($('rPin').value); $('rPin').value=$('rPin2').value='';
     store('dip_reg',JSON.stringify(d)); store('dip_uid',d.uid); if(d.app) store('dip_app',d.app); uidShow(); apLabel();
     afterReg(); closeReg(); hideRegUI();
