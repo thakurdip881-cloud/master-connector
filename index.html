@@ -1319,7 +1319,7 @@ async function vaPending(speakIt){
     parts.push(`${ds.length} वर्कर अभी ड्यूटी पर`); if(idle.length) parts.push(`${idle.length} ने हाज़िरी फ़ोटो नहीं दी — ${idle.map(d=>d.name).slice(0,3).join(", ")}`); }catch(_){}
   if(isOwner) try{ const n = (await getDocs(query(collection(db,"dipPlanReq"),limit(200)))).size; if(n) parts.push(`${n} DIP प्लान अर्ज़ियाँ बाकी`); }catch(_){}
   try{ const hs=(await getDocs(collection(db,"help"))).docs.map(d=>d.data()).filter(h=>!h.done); if(hs.length) parts.push(`${hs.length} वर्कर अर्ज़ी (पासवर्ड/नंबर) बाकी`); }catch(_){}
-  try{ const st=await stuckCmds(); if(st.length) parts.push(`${st.length} आदेश 2 घंटे से अधूरे — ${st.slice(0,2).map(x=>x.left.slice(0,2).join(", ")).join("; ")}`); }catch(_){}
+  try{ const st=await stuckCmds(); if(st.length) parts.push(`${st.length} आदेश समय से अधूरे (टाइमर या 2 घंटे) — ${st.slice(0,2).map(x=>x.left.slice(0,2).join(", ")).join("; ")}`); }catch(_){}
   const msg = parts.length ? "पेंडिंग काम: " + parts.join("। ") : "कोई पेंडिंग काम नहीं";
   if(speakIt) vaSay(msg); return msg;
 }
@@ -1469,23 +1469,24 @@ async function stuckCmds(){
   const now=Date.now(), [cs,as,us]=await Promise.all([getDocs(query(collection(db,"commands"),orderBy("createdAt","desc"),limit(40))),getDocs(query(collection(db,"acks"),orderBy("at","desc"),limit(1500))),getDocs(collection(db,"users"))]);
   const acks=as.docs.map(d=>d.data()), act=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.active!==false && u.id!==OWNER_UID && u.role!=="admin" && !u.canEdit);
   const out=[];
-  cs.docs.forEach(d=>{ const c=d.data(), t=toD(c.createdAt)?.getTime()||now, age=now-t; if(age<2*3600e3 || age>3*86400e3) return;
+  cs.docs.forEach(d=>{ const c=d.data(), t=toD(c.createdAt)?.getTime()||now, age=now-t; if(age<(c.dueMin?c.dueMin*60e3:2*3600e3) || age>3*86400e3) return;   // ⏱️ टाइमर वाला काम: समय निकलते ही
     const who = c.to==="all" ? act : act.filter(u=>u.id===c.to); const left = who.filter(u=>!acks.some(a=>a.cmd===d.id && a.uid===u.id && a.status==="done"));
     if(left.length) out.push({text:c.text, left:left.map(u=>u.name), hrs:Math.round(age/3600e3)}); });
   return out;
 }
 let vaStuckN = -1;
 function watchStuck(){
-  const chk = async () => { try{ const st=await stuckCmds(); if(st.length > vaStuckN && vaStuckN >= 0) vaPush(`${st.length} आदेश 2 घंटे से अधूरे — ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,30)}" (${x.left.slice(0,3).join(", ")})`).join("; ")}। वर्कर को अपने-आप याद दिलाया जा रहा है`, ()=>go("cmd")); vaStuckN=st.length; }catch(_){} };
+  const chk = async () => { try{ const st=await stuckCmds(); if(st.length > vaStuckN && vaStuckN >= 0) vaPush(`${st.length} आदेश समय से अधूरे (टाइमर या 2 घंटे) — ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,30)}" (${x.left.slice(0,3).join(", ")})`).join("; ")}। वर्कर को अपने-आप याद दिलाया जा रहा है`, ()=>go("cmd")); vaStuckN=st.length; }catch(_){} };
   setTimeout(()=>{ vaStuckN=0; chk(); }, 60e3); sub((()=>{ const iv=setInterval(chk, 30*60e3); return ()=>clearInterval(iv); })());
 }
 /* वर्कर के फ़ोन में: 2 घंटे से अधूरा आदेश हो तो हर 30 मिनट घंटी + बोलकर याद */
 function workerReminder(getCmds){   // 📞 1 घंटे तक जवाब/OK नहीं → एक बार कॉल जैसी स्क्रीन (बार-बार नहीं)
   const chk = () => { if(canEdit || $("#callAlert")) return; const now=Date.now();
-    const c=getCmds().find(c=>{ const t=toD(c.createdAt)?.getTime(); return t && now-t>3600e3 && now-t<86400e3 && c.to===me.uid && !myAcks[c.id] && !localStorage.getItem("mc_call_"+c.id); });
+    const c=getCmds().find(c=>{ const t=toD(c.createdAt)?.getTime(); const due=c.dueMin?c.dueMin*60e3:3600e3;   // ⏱️ 22-12 मालिक: टाइमर — समय निकले और काम "हो गया" न हो तो एक बार ट्रिगर
+      return t && now-t>due && now-t<86400e3 && (c.dueMin ? ((c.to===me.uid||c.to==="all") && myAcks[c.id]!=="done") : (c.to===me.uid && !myAcks[c.id])) && !localStorage.getItem("mc_call_"+c.id); });
     if(!c) return; localStorage.setItem("mc_call_"+c.id,"1");
     const v=document.createElement("div"); v.id="callAlert"; v.style.cssText="position:fixed;inset:0;z-index:10000;background:#0b1f17;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center";
-    v.innerHTML=`<div style="width:110px;height:110px;border-radius:50%;background:#1f7a52;display:flex;align-items:center;justify-content:center;font-size:56px;animation:wai 1.2s ease-out infinite">📞</div><div style="font-size:22px;font-weight:700">${esc(c.byName||"मालिक")} का ज़रूरी मैसेज</div><div style="font-size:17px;opacity:.9;max-width:420px;white-space:pre-wrap">${esc(String(c.text||"").slice(0,200))}</div><div style="font-size:13px;opacity:.7">1 घंटे से जवाब नहीं आया</div>
+    v.innerHTML=`<div style="width:110px;height:110px;border-radius:50%;background:#1f7a52;display:flex;align-items:center;justify-content:center;font-size:56px;animation:wai 1.2s ease-out infinite">📞</div><div style="font-size:22px;font-weight:700">${c.dueMin?"⏱️ काम का समय निकल गया — ":""}${esc(c.byName||"मालिक")} का ज़रूरी मैसेज</div>${c.dueMin?`<div style="font-size:15px;opacity:.85">काम हो गया तो "✅ OK" दबाएँ, नहीं हुआ तो वजह लिखकर जवाब भेजें — मालिक तक तुरंत जाएगा</div>`:""}<div style="font-size:17px;opacity:.9;max-width:420px;white-space:pre-wrap">${esc(String(c.text||"").slice(0,200))}</div><div style="font-size:13px;opacity:.7">1 घंटे से जवाब नहीं आया</div>
       <div style="display:flex;gap:16px;margin-top:10px"><button id="caNo" style="width:auto;padding:14px 22px;border-radius:30px;background:#c0262d;color:#fff;font-size:17px">बाद में</button><button id="caYes" style="width:auto;padding:14px 22px;border-radius:30px;background:#2e9d5a;color:#fff;font-size:17px">📞 उठाएँ</button></div>`;
     document.body.appendChild(v); let n=0; const ring=()=>{ if(!$("#callAlert")||n++>12) return; try{ vaRing(); }catch(_){} setTimeout(ring,3200); }; ring();
     const close=()=>{ v.remove(); }; $("#caNo").onclick=close; $("#caYes").onclick=()=>{ close(); showCommandPopup(c.id,c); }; setTimeout(()=>{ if($("#callAlert")) close(); },45000); };
@@ -1596,7 +1597,7 @@ async function sysCheck(){
   const pend = us.filter(u=>u.status==="pending");
   if(pend.length) I.push({sev:"⚠️", text:`${pend.length} नई जॉइनिंग की मंज़ूरी बाकी: ${pend.map(u=>u.name).join(", ")}`, fix: isOwner ? {label:"✅ KYC पूरी वालों को मंज़ूरी", run: async()=>{ await autoApprove(); return "✅ KYC पूरी वालों को मंज़ूरी दे दी। बाकी की KYC अधूरी — 👥 वर्कर में 🪪 देखें।"; }} : null});
   try{ const hs=(await getDocs(collection(db,"help"))).docs.map(d=>d.data()).filter(h=>!h.done); if(hs.length) I.push({sev:"🆘", text:`${hs.length} वर्कर अर्ज़ी बाकी (पासवर्ड/नंबर): ${hs.map(h=>h.name).slice(0,3).join(", ")}`, fix:{label:"🆘 अर्ज़ियाँ खोलें", run: async()=>{ setTimeout(showHelpList,200); return "🆘 अर्ज़ियाँ खोल दीं।"; }}}); }catch(_){}
-  try{ const st=await stuckCmds(); if(st.length) I.push({sev:"⏰", text:`${st.length} आदेश 2 घंटे से अधूरे: ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,25)}" (${x.left.slice(0,2).join(", ")})`).join("; ")}`, fix:{label:"🔁 सबको याद भेजो", run: async()=>{ let n=0; for(const c of st) for(const name of c.left){ const u=us.find(x=>x.name===name); if(!u) continue; await addDoc(collection(db,"commands"),{text:`🔁 याद: ${c.text}\n(${c.hrs} घंटे से अधूरा — काम करके ✅ हो गया दबाएँ)`,to:u.id,toName:u.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"🤖 AI",createdAt:serverTimestamp()}); n++; } return `🔁 ${n} वर्कर को याद भेज दी।`; }}}); }catch(_){}
+  try{ const st=await stuckCmds(); if(st.length) I.push({sev:"⏰", text:`${st.length} आदेश समय से अधूरे: ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,25)}" (${x.left.slice(0,2).join(", ")})`).join("; ")}`, fix:{label:"🔁 सबको याद भेजो", run: async()=>{ let n=0; for(const c of st) for(const name of c.left){ const u=us.find(x=>x.name===name); if(!u) continue; await addDoc(collection(db,"commands"),{text:`🔁 याद: ${c.text}\n(${c.hrs} घंटे से अधूरा — काम करके ✅ हो गया दबाएँ)`,to:u.id,toName:u.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"🤖 AI",createdAt:serverTimestamp()}); n++; } return `🔁 ${n} वर्कर को याद भेज दी।`; }}}); }catch(_){}
   let duty=[]; try{ duty=(await getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(200)))).docs.map(d=>({id:d.id,...d.data()})); }catch(_){}
   const open = duty.filter(d=>!d.end), idle = open.filter(d=>d.idleAlert), far = open.filter(d=>d.awayKm>LIMIT_KM);
   if(idle.length) I.push({sev:"📸", text:`${idle.length} वर्कर ने हाज़िरी फ़ोटो नहीं दी: ${idle.map(d=>d.name).join(", ")}`, fix:{label:"📞 पहले वाले को कॉल", run: async()=>{ const u=us.find(x=>x.id===idle[0].uid); if(u&&u.mobile) window.open("tel:+91"+u.mobile); return `📞 ${idle[0].name} को कॉल खोल दी।`; }}});
