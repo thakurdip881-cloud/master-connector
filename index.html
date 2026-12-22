@@ -645,6 +645,14 @@ function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("bu
 const NINE_A=[["home","🏠","होम","आज कौन ड्यूटी पर है"],["workers","👥","वर्कर","नाम, पासवर्ड, शिफ्ट, चालू/बंद"],["tour","🧳","ग्राहक","सारे ग्राहक, किसका कौन"],
   ["cmd","📢","कमांड","सबको एक साथ हुक्म/संदेश"],["files","📁","फ़ाइलें","सबको फ़ाइल भेजें"],["dip","⚡","DIP","बोर्ड चालू/बंद, समय"],
   ["@links.html","🔗","मेरे लिंक","सारे लिंक एक जगह, कॉपी"],["@recover.html","💾","बैकअप","पीछे रखी कॉपी से वापस लाएँ"],["#wpanel","👀","वर्कर पैनल समझो","वर्कर के फ़ोन में क्या दिखता है"]];
+/* 📘 22-12 मालिक: 7 दिन, रोज़ एक छोटा पाठ (ऐप में जो सच में है वही) */
+const PAATH7=[["ऐप को पहचानें",["ऊपर के 6 खाने एक-एक दबाकर देखें।","🕘 ड्यूटी खोलें — काम शुरू करते समय 'ड्यूटी शुरू' दबाएँ।","काम खत्म हो तो 'ड्यूटी खत्म' दबाकर रिपोर्ट भरें।"]],
+  ["अपना ID और लिंक",["🧳 मेरे सदस्य खोलें — ऊपर आपका 8 अंक का ID है।","WhatsApp या Telegram बटन से ऐप (APK) और PDF भेजें।","जो आपके ID से जुड़ेंगे, वे आपकी सूची में दिखेंगे।"]],
+  ["सदस्य से बात",["नाम लेकर, आदर से बात शुरू करें।","एक दिन में एक ही बार याद दिलाएँ — बार-बार नहीं।","हर बात के बाद follow-up लिख दें।"]],
+  ["मालिक के संदेश और फ़ाइलें",["संदेश आए तो पढ़कर '✅ OK' दबाएँ।","टाइमर वाला काम समय में पूरा करें; न हो पाए तो वजह लिखकर जवाब भेजें।","📁 फ़ाइलें खोलकर मालिक की भेजी चीज़ें देखें।"]],
+  ["AI से सीखें",["🤖 AI से बात दबाएँ और बोलकर सवाल पूछें।","काम की कोई भी बात समझ न आए तो AI से पूछें।","पैसे या पासवर्ड की बात खुद तय न करें — मालिक से पूछें।"]],
+  ["Telegram से जुड़ें",["✈️ मालिक से बात दबाकर Telegram खोलें।","अपना Telegram ID प्रोफ़ाइल में सही रखें।","ज़रूरी बात Telegram पर ही भेजें।"]],
+  ["पूरा दिन खुद करें",["ड्यूटी शुरू से रिपोर्ट तक पूरा दिन खुद करें।","आज के सारे सदस्यों से बात पूरी करें।","7 दिन पूरे — मालिक आगे का काम (Google ID) देंगे।"]]];
 const NINE_W=[["duty","🕘","ड्यूटी","काम शुरू/खत्म दबाएँ, रिपोर्ट भरें"],["tour","🧳","मेरे सदस्य","अपना लिंक भेजें, अपने सदस्य देखें"],["files","📁","फ़ाइलें","मालिक की भेजी फ़ाइलें"],
   ["ai","🤖","AI से बात","कुछ भी पूछें, बोलकर"],["#tg","✈️","मालिक से बात","Telegram पर सीधा संदेश"],["#say","🔊","यह पेज समझाओ","बोलकर पूरा पैनल समझाए"]];   // 22-12 मालिक: टीम साथी के 6 खाने
 function nineGrid(list,hint){ return `<div class="card"><h3 style="margin:0 0 8px">${hint}</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">`+
@@ -654,8 +662,14 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
   /* 🪜 22-12 मालिक: जुड़ते समय Google ID नहीं — पहले 7 दिन AI से ट्रेनिंग/रिपोर्ट; 7 दिन अच्छा काम = तब Google ID */
   const dayN=t=>{ const d=toD(t); return d?Math.floor((Date.now()-d.getTime())/864e5):0; };
   const ladder=canEdit?`<div class="card" id="n9lad" style="border:2px solid #b45309"><h3 style="margin:0">🪜 7 दिन की सीढ़ी</h3><p class="muted" style="margin:4px 0 0">देख रहा हूँ…</p></div>`
-    :(()=>{ const n=dayN(profile&&profile.createdAt); return n<7?`<div class="card" style="border:2px solid #b45309;background:#fff7e6"><h3 style="margin:0">🪜 ट्रेनिंग — दिन ${n+1} / 7</h3><p style="margin:6px 0 0">रोज़ ड्यूटी शुरू करें, 🤖 AI से सीखें, शाम को रिपोर्ट भरें। 7 दिन अच्छा काम होने पर मालिक आपको आगे का काम (Google ID) देंगे।</p></div>`:`<div class="card" style="border:2px solid #2e9d5a"><b>✅ 7 दिन की ट्रेनिंग पूरी</b></div>`; })();
+    :(()=>{ const n=dayN(profile&&profile.createdAt), P=PAATH7[Math.min(n,6)], dn=(()=>{ try{ return localStorage.getItem("mcP7_"+n)==="1"; }catch(_){ return false; } })();
+      return n<7?`<div class="card" style="border:2px solid #b45309;background:#fff7e6"><h3 style="margin:0">🪜 ट्रेनिंग — दिन ${n+1} / 7</h3><p style="margin:6px 0 0"><b>📘 आज का पाठ: ${esc(P[0])}</b></p><ol style="margin:4px 0 0;padding-left:20px">${P[1].map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+        <div class="row" style="gap:6px;margin-top:8px"><button class="sec" id="p7s" style="flex:1">🔊 पाठ सुनाओ</button><button class="${dn?"sec":"ok"}" id="p7d" style="flex:1">${dn?"✅ आज का पाठ पूरा":"✅ पाठ पूरा किया"}</button></div>
+        <p class="muted" style="margin:6px 0 0">7 दिन अच्छा काम होने पर मालिक आपको आगे का काम (Google ID) देंगे।</p></div>`:`<div class="card" style="border:2px solid #2e9d5a"><b>✅ 7 दिन की ट्रेनिंग पूरी</b></div>`; })();
   app.innerHTML=ladder+nineGrid(L,canEdit?"☷ मालिक पैनल — 9 खाने":"☷ मेरा पैनल — 6 खाने")+(canEdit?`<button class="ok" id="n9a" style="width:100%;margin-bottom:10px">🔊 मालिक पैनल बोलकर समझाओ</button>`:"")+`<div id="n9x"></div>`;
+  if(!canEdit && $("#p7s")){ const n=dayN(profile&&profile.createdAt), P=PAATH7[Math.min(n,6)];
+    $("#p7s").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("दिन "+(n+1)+" का पाठ। "+P[0]+"। "+P[1].join("। ")); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} };
+    $("#p7d").onclick=()=>{ try{ localStorage.setItem("mcP7_"+n,"1"); }catch(_){} $("#p7d").textContent="✅ आज का पाठ पूरा"; $("#p7d").className="sec"; toast("✅ शाबाश — आज का पाठ पूरा"); }; }
   if(canEdit){ $("#n9a").onclick=()=>nineSay(NINE_A,"यह मालिक का पैनल है");
     getDocs(collection(db,"users")).then(s=>{ const el=$("#n9lad"); if(!el) return; const U=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.active!==false && u.role!=="admin" && !u.canEdit);
       const tr=U.filter(u=>dayN(u.createdAt)<7), ok=U.filter(u=>dayN(u.createdAt)>=7 && (dayN(u.createdAt)<30));
