@@ -926,6 +926,10 @@ async function checkKey(dev,key){
 }
 function fmtExp(e){return e==='99991231'?'Lifetime':e.slice(6,8)+'-'+e.slice(4,6)+'-'+e.slice(0,4);}
 async function initLock(){
+  /* 🔓 22-12 मालिक: "ट्रायल/प्लान वाला सिस्टम ही ताला है — Key माँगकर अटकाओ मत, अपने-आप चालू हो" — मालिक का फ़ोन या MASTER CONNECTOR (7 दिन ट्रायल → प्लान) चालू हो तो Key वाला ताला नहीं */
+  if(store('dip_owner_ok')==='1'){ $('lock').style.display='none'; return; }
+  await new Promise(r=>setTimeout(r,0));   // पूरी स्क्रिप्ट लोड होने दो (MC तैयार)
+  try{ await mcRest(); if(MC.c){ $('lock').style.display='none'; return; } }catch(e){}
   $('lock').style.display='flex';
   const dev=deviceId(); $('devId').textContent=dev;
   $('copyDev').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(dev);$('lockMsg').textContent='Device ID कॉपी हो गई';};
