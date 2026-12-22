@@ -1111,6 +1111,7 @@ function cfgRender(s0){
     $('offTg').style.display=(blk && SUPPORT.telegram)?'block':'none';
     pfShow(off && blk && s.trialEnd);
     $('offScr').style.display=off?'block':'none';
+    clearInterval(window.__offPoll); window.__offPoll=null; if(off) window.__offPoll=setInterval(()=>{ if(!document.hidden) adminCheck(); },30000);   // 🔓 22-12: बंद हो तो हर 30 सेकंड देखो — मंज़ूरी मिलते ही अपने-आप खुले (दोबारा खोलना नहीं)
     const m=Math.max(1,Math.min(1440,Math.round(+s0.check_min)||1440));
     if(m!==chkMin){ chkMin=m; clearInterval(chkT); chkT=setInterval(adminCheck,chkMin*60000); }
     // टाइमर / ट्रायल खत्म होने के ठीक समय पर अपने-आप बंद
