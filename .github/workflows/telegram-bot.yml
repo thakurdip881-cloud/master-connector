@@ -190,6 +190,15 @@ jobs:
               if(s.pw && ms(s.at) && ms(s.at)>(t.pwSentAt||0)){ await send(t.chat,"🔁 आपका नया लॉगिन पासवर्ड: "+s.pw); await db.doc("secrets/tg_"+id).set({pwSentAt:ms(s.at)},{merge:true}); n.pw++; } }
             // (6) मालिक/वर्कर को रिपोर्ट और याद
           const ownerChat=tgDocs[OWNER]&&tgDocs[OWNER].chat, upd={};
+          // 🚪 22-12 मालिक: "नई जॉइनिंग को सीधा लॉगिन दो — मंज़ूरी/वेरीफ़ाई का इंतज़ार नहीं; 7 दिन ट्रायल, फिर पूरा काम अपने-आप"
+          for(const [id,u] of Object.entries(uMap)){ if(u.status!=="pending") continue;
+            try{ await db.doc("users/"+id).update({active:true,status:"trial",trialFrom:NOW}); u.active=true; u.status="trial";
+              const t1="🚪 नया सारथी सीधे जुड़ गया (7 दिन ट्रायल): "+(u.name||"")+(u.mobile?" · "+u.mobile:""); if(ownerChat) await send(ownerChat,t1); n.join=(n.join||0)+1;
+              if(tgDocs[id]&&tgDocs[id].chat) await send(tgDocs[id].chat,"🙏 राम राम! आपका खाता चालू है — अपने मोबाइल नंबर और पासवर्ड से सीधे लॉगिन करें। पहले 7 दिन रोज़ एक पाठ, फिर पूरा काम।"); }catch(_){} }
+          // 🎓 7 दिन पूरे → सारथी और मालिक को अपने-आप सूचना (एक बार)
+          for(const [id,u] of Object.entries(uMap)){ if(u.status!=="trial"||u.trialDone) continue; const t0=ms(u.trialFrom)||ms(u.createdAt); if(!t0||Date.now()-t0<7*864e5) continue;
+            try{ await db.doc("users/"+id).update({status:"auto",trialDone:true}); const t2="🎓 "+(u.name||"सारथी")+" के 7 दिन पूरे — अब पूरा काम चालू।";
+              if(ownerChat) await send(ownerChat,t2); if(tgDocs[id]&&tgDocs[id].chat) await send(tgDocs[id].chat,"🎓 राम राम! आपके 7 दिन पूरे हुए — अब आपका पूरा काम चालू है।"); }catch(_){} }
           // ⏰ शिफ्ट का समय हुआ → वर्कर को संदेश + बटन; 15 मिनट में जवाब नहीं → मालिक को (और वर्कर को याद)
           { upd.shiftSent={}; upd.shiftAlert={};
             for(const [id,t] of Object.entries(SH)){ if(!uMap[id]||uMap[id].active===false) continue; const tm=tMin(t); if(tm<0) continue; const since=nowMin-tm; if(since<0||since>=180) continue;
@@ -303,6 +312,7 @@ jobs:
           const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
           (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{};             const lr=await db.collection("loginReq").where("st","==","new").limit(1).get(); if(!lr.empty){ console.log("1"); return; }
             const pa=await db.collection("pAlert").limit(1).get(); if(!pa.empty){ console.log("1"); return; }
+            { const pu=await db.collection("users").where("status","==","pending").limit(1).get(); if(!pu.empty){ console.log("1"); return; } }   // 🚪 नई जॉइनिंग → तुरंत चालू
             if(m.lastTMsg){ const tq=await db.collection("tMsgs").where("at",">",m.lastTMsg).limit(5).get(); if(tq.docs.some(d=>{ const f=d.data().from; return f==="a"||f==="w"; })){ console.log("1"); return; } }   // 🤝 जवाब → 1 मिनट में Telegram
             { const pr=await db.collection("dipPlanReq").limit(1).get(); if(!pr.empty && Date.now()<Date.parse("2027-03-22T23:59:00+05:30")){ console.log("1"); return; } }   // 🧪 प्लान अर्ज़ी → 1 मिनट में
             { const I=new Date(Date.now()+5.5*3600e3), dk=I.toISOString().slice(0,10), nm=I.getUTCHours()*60+I.getUTCMinutes(), S=m.shifts||{}, SS=m.shiftSent||{}, SA=m.shiftAlert||{};
