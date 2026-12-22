@@ -666,10 +666,23 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
       return n<7?`<div class="card" style="border:2px solid #b45309;background:#fff7e6"><h3 style="margin:0">🪜 ट्रेनिंग — दिन ${n+1} / 7</h3><p style="margin:6px 0 0"><b>📘 आज का पाठ: ${esc(P[0])}</b></p><ol style="margin:4px 0 0;padding-left:20px">${P[1].map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
         <div class="row" style="gap:6px;margin-top:8px"><button class="sec" id="p7s" style="flex:1">🔊 पाठ सुनाओ</button><button class="${dn?"sec":"ok"}" id="p7d" style="flex:1">${dn?"✅ आज का पाठ पूरा":"✅ पाठ पूरा किया"}</button></div>
         <p class="muted" style="margin:6px 0 0">7 दिन अच्छा काम होने पर मालिक आपको आगे का काम (Google ID) देंगे।</p></div>`:`<div class="card" style="border:2px solid #2e9d5a"><b>✅ 7 दिन की ट्रेनिंग पूरी</b></div>`; })();
-  app.innerHTML=ladder+nineGrid(L,canEdit?"☷ मालिक पैनल — 9 खाने":"☷ मेरा पैनल — 6 खाने")+(canEdit?`<button class="ok" id="n9a" style="width:100%;margin-bottom:10px">🔊 मालिक पैनल बोलकर समझाओ</button>`:"")+`<div id="n9x"></div>`;
+  /* 📌 22-12 मालिक: "कौन सा ऐप किसके लिए — कन्फ्यूज़न न हो; हर काम का रिमाइंडर + ट्रिगर इसी पेज पर सामने" */
+  const G="https://thakurdip881-cloud.github.io/master-connector/", MAP=[
+    ["🧑‍💼","मालिक पैनल (यही ऐप)","सिर्फ़ आप: सारथी, लाभ मित्र, कमांड, टाइमर, बैकअप",G,""],
+    ["🚗","सारथी पैनल","यही MASTER CONNECTOR ऐप — सारथी के फ़ोन में 6 खाने (ड्यूटी, लाभ मित्र, AI)","","https://github.com/thakurdip881-cloud/master-connector/releases/latest/download/MasterConnector.apk"],
+    ["🤝","लाभ मित्र पैनल","DIP Tour ऐप — लाभ मित्र के फ़ोन में 3 खाने",G+"tour/","https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk"],
+    ["📊","DIP Master AI","सीखने/अभ्यास का बोर्ड (BUY/SELL) — चालू/बंद: खाना 6 ⚡ DIP",G+"dip/",G+"dip/DIP-Master-AI.apk"],
+    ["🤖","30% Partner","आपका AI मैनेजर — आपके फ़ोन/टैब में","",G+"apps/30-Partner.apk"]];
+  const pin=(()=>{ try{ return localStorage.getItem("mcPin")||""; }catch(_){ return ""; } })();
+  const mapCard=canEdit?`<div class="card" style="border:3px solid #c0262d;background:#fff5f5"><h3 style="margin:0">📌 अभी का काम (हमेशा सामने)</h3>
+      <div class="row" style="gap:6px;margin-top:6px"><input id="pinT" value="${esc(pin)}" placeholder="जैसे: DIP Master AI टेस्ट करना" style="flex:3"><button class="ok" id="pinS" style="flex:1;width:auto">📌 रखो</button></div>
+      ${pin?`<p style="margin:6px 0 0;font-size:17px;font-weight:700;color:#c0262d">🔔 ${esc(pin)}</p>`:""}</div>
+    <div class="card"><h3 style="margin:0 0 6px">🗺️ कौन सा ऐप किसके लिए</h3>${MAP.map(([i,n,d,u,a])=>`<div style="border-bottom:1px solid #e5e7eb;padding:6px 0"><b>${i} ${esc(n)}</b><div class="muted" style="font-size:13px">${esc(d)}</div><div class="row" style="gap:6px;margin-top:4px">${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">🌐 खोलो</button></a>`:""}${a?`<a href="${esc(a)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">📲 APK</button></a>`:""}</div></div>`).join("")}</div>`:"";
+  app.innerHTML=mapCard+ladder+nineGrid(L,canEdit?"☷ मालिक पैनल — 9 खाने":"☷ मेरा पैनल — 6 खाने")+(canEdit?`<button class="ok" id="n9a" style="width:100%;margin-bottom:10px">🔊 मालिक पैनल बोलकर समझाओ</button>`:"")+`<div id="n9x"></div>`;
   if(!canEdit && $("#p7s")){ const n=dayN(profile&&profile.createdAt), P=PAATH7[Math.min(n,6)];
     $("#p7s").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("दिन "+(n+1)+" का पाठ। "+P[0]+"। "+P[1].join("। ")); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} };
     $("#p7d").onclick=()=>{ try{ localStorage.setItem("mcP7_"+n,"1"); }catch(_){} $("#p7d").textContent="✅ आज का पाठ पूरा"; $("#p7d").className="sec"; toast("✅ शाबाश — आज का पाठ पूरा"); }; }
+  if(canEdit && $("#pinS")) $("#pinS").onclick=()=>{ try{ localStorage.setItem("mcPin",$("#pinT").value.trim()); }catch(_){} toast("📌 सामने रख दिया"); pageNine(); };
   if(canEdit){ $("#n9a").onclick=()=>nineSay(NINE_A,"यह मालिक का पैनल है");
     getDocs(collection(db,"users")).then(s=>{ const el=$("#n9lad"); if(!el) return; const U=s.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.active!==false && u.role!=="admin" && !u.canEdit);
       const tr=U.filter(u=>dayN(u.createdAt)<7), ok=U.filter(u=>dayN(u.createdAt)>=7 && (dayN(u.createdAt)<30));
@@ -1701,5 +1714,6 @@ function startVoiceAI(){
 </script>
 <script src="connector-audit.js" defer></script>
 <script src="voice-ai.js" defer></script>
+<script src="naam.js" defer></script>
 </body>
 </html>

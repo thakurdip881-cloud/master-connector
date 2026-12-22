@@ -29,7 +29,7 @@
   /* 📄 20-12: इस पेज पर जो दिख रहा है (पासवर्ड/चाबी वाले पेज कभी नहीं) — AI को पेज की पूरी जानकारी */
   const pageInfo = () => { try { if (!H.pageText) return ''; const p = String(page()); if (/तिजोरी|पासवर्ड|password|चाबी|टोकन|token|key/i.test(p)) return '🔒 इस पेज की जानकारी AI को नहीं दी जाती'; return String(H.pageText() || '').replace(/\b[A-Za-z0-9_\-]{24,}\b/g, '•••').replace(/(पासवर्ड|password|otp|ओटीपी|pin|पिन)\s*[:：=]?\s*\S+/gi, '$1 •••').replace(/\s+\n/g, '\n').replace(/\n{2,}/g, '\n').slice(0, 2500); } catch (e) { return ''; } };
   /* 🙏 20-12: "वर्कर/ग्राहक" नहीं — "साथी/सदस्य" (मालिक की पसंद) — सिर्फ़ दिखने वाले शब्द */
-  const NICE = [[/वर्करों/g, 'साथियों'], [/वर्कर/g, 'साथी'], [/ग्राहकों/g, 'सदस्यों'], [/ग्राहक/g, 'सदस्य'], [/कस्टमर/g, 'सदस्य']];
+  const NICE = [[/वर्करों/g, 'सारथियों'], [/वर्कर/g, 'सारथी'], [/ग्राहकों/g, 'लाभ मित्रों'], [/ग्राहक/g, 'लाभ मित्र'], [/कस्टमर/g, 'लाभ मित्र']];   // 22-12: शुभ नाम
   const niceT = t => NICE.reduce((x, [a, b]) => x.replace(a, b), String(t));
   function nice(el) { try { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (/वर्कर|ग्राहक|कस्टमर/.test(n.nodeValue)) n.nodeValue = niceT(n.nodeValue); } el.querySelectorAll('[placeholder]').forEach(x => { x.placeholder = niceT(x.placeholder); }); } catch (e) { } }
   const $ = s => root.querySelector(s);

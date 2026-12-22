@@ -1,0 +1,22 @@
+/* 🪔 22-12 मालिक: शुभ नाम — टीम = "सारथी", सदस्य/ग्राहक = "लाभ मित्र", उनका लिंक = "शुभ-लाभ लिंक"
+   सिर्फ़ दिखने और बोलने वाले शब्द बदलते हैं (कोड/डेटा वही) — हल्का: सिर्फ़ नए/बदले हिस्से देखता है */
+(function(){
+  if (window.__naam) return; window.__naam = 1;
+  const R = [[/(?:ग्राहक|कस्टमर|सदस्य|रेफ़र|रेफर)\s*(?:link|लिंक)/g, "शुभ-लाभ लिंक"],
+    [/टीम\s*साथियों/g, "सारथियों"], [/टीम\s*साथी/g, "सारथी"], [/वर्करों/g, "सारथियों"], [/वर्कर/g, "सारथी"], [/Workers?\b/g, "Sarathi"],
+    [/ग्राहकों/g, "लाभ मित्रों"], [/ग्राहक/g, "लाभ मित्र"], [/कस्टमरों/g, "लाभ मित्रों"], [/कस्टमर/g, "लाभ मित्र"], [/सदस्यों/g, "लाभ मित्रों"], [/सदस्य/g, "लाभ मित्र"]];
+  const T = /ग्राहक|कस्टमर|सदस्य|वर्कर|टीम\s*साथ|Worker|रेफ़?र\s*(?:link|लिंक)/;
+  const fix = t => R.reduce((x, [a, b]) => x.replace(a, b), String(t));
+  window.__naamFix = fix;
+  const doNode = n => { try {
+      if (n.nodeType === 3){ if (T.test(n.nodeValue) && !(n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName))) n.nodeValue = fix(n.nodeValue); return; }
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.nodeName)) return;
+      const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT); let x; while ((x = w.nextNode())) if (T.test(x.nodeValue) && !/^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode.nodeName)) x.nodeValue = fix(x.nodeValue);
+      if (n.querySelectorAll) [n, ...n.querySelectorAll("[placeholder],[title]")].forEach(e => { if (e.placeholder && T.test(e.placeholder)) e.placeholder = fix(e.placeholder); if (e.title && T.test(e.title)) e.title = fix(e.title); });
+    } catch(e) {} };
+  const go = () => { doNode(document.body); new MutationObserver(ms => ms.forEach(m => { if (m.type === "characterData") doNode(m.target); else m.addedNodes.forEach(doNode); })).observe(document.body, {childList: true, subtree: true, characterData: true}); };
+  if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+  // 🔊 बोलने में भी वही शुभ नाम
+  try { const U = window.SpeechSynthesisUtterance; if (U){ const N = function(t){ return new U(fix(t || "")); }; N.prototype = U.prototype; window.SpeechSynthesisUtterance = N; } } catch(e) {}
+  try { const tt = document.title; if (T.test(tt)) document.title = fix(tt); } catch(e) {}
+})();

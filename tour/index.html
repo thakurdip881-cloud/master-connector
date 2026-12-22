@@ -335,4 +335,5 @@ async function showHome(user){
     }catch(e){ toast(errM(e)); } b.disabled=false; b.textContent="📨 टीम को भेजें"; };
 }
 onAuthStateChanged(auth,u=>{ if(!u) return showAuth(false); if(!String(u.email||"").endsWith("@"+DOM)){ app.innerHTML=`<div class="card">यह ग्राहक ऐप है। वर्कर/एडमिन MASTER CONNECTOR इस्तेमाल करें। <button class="sec sm" id="o2">लॉग आउट</button></div>`; $("#o2").onclick=()=>signOut(auth); return; } showHome(u); });
-</script></body></html>
+</script><script src="../naam.js" defer></script>
+</body></html>
