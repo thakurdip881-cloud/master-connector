@@ -1,0 +1,31 @@
+# 👔 30% Partner मैनेजर की बात → सिर्फ़ मालिक के Telegram पर (pAlert से; भेजता वही Telegram बॉट है). साथियों/ग्राहकों को कुछ नहीं.
+# repo public है — log में संदेश नहीं छपता. संदेश env में नहीं, event फ़ाइल से पढ़ा जाता है.
+name: Manager message
+on:
+  repository_dispatch: { types: [manager-msg] }
+permissions: { contents: read }
+jobs:
+  msg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: मालिक को
+        env:
+          SA: '${{ secrets.FIREBASE_SA }}'
+        run: |
+          [ -z "$SA" ] && { echo "सेवा खाता नहीं — रुका"; exit 0; }
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1
+          export NODE_PATH="$PWD/node_modules"
+          cat > "$RUNNER_TEMP/m.js" <<'JS'
+          const a=require("firebase-admin"), fs=require("fs"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
+          (async()=>{ const db=a.firestore(), p=(JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,"utf8")).client_payload)||{};
+            const id=String(p.id||""), t=String(p.text||"").slice(0,3500); if(!/^\d{4}-\d\d-\d\d-(subah|din|raat)$/.test(id)||!t){ console.log("खाली"); return; }
+            const o=(await db.doc("secrets/tg_Y7u25ODNNLOFBiiePyM7oR7Ts6n2").get()).data()||{};
+            if(!o.chat){ console.log("OWNER_CHAT_NO"); return; }
+            await db.collection("pAlert").doc("mgr-"+id).set({text:"👔 30% Partner मैनेजर\n\n"+t}); console.log("QUEUED"); })().catch(e=>{ console.log("ERR",e.code||e.name||""); process.exit(1); });
+          JS
+          node "$RUNNER_TEMP/m.js"; r=$?; rm -f "$RUNNER_TEMP/sa.json"; exit $r
