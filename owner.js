@@ -493,9 +493,11 @@ pageWorkers = function pageWorkers(){
     <label>शिफ्ट</label><select id="ws"><option value="morning">सुबह</option><option value="evening">शाम</option></select>
     <div style="margin-top:12px"><button id="addW" style="width:100%">वर्कर जोड़ें</button></div>
     <p class="muted">पासवर्ड आपके रिकॉर्ड में सेव रहेगा (वर्कर लिस्ट में 🔑)। ये मोबाइल नंबर और पासवर्ड वर्कर को दे दें।</p></div>
-    <div class="card"><h3>📱 WhatsApp से वर्कर बुलाएँ</h3><p class="muted">सिर्फ़ मोबाइल नंबर डालें। वर्कर को WhatsApp पर फ़ॉर्म का लिंक जाएगा — वो फ़ॉर्म भरेगा, पासवर्ड अपने-आप बनेगा, और फ़ॉर्म जमा होते ही उसे ऐप डाउनलोड का बटन मिलेगा। (लिंक 7 दिन चलेगा, एक बार ही।)</p>
-    <label>वर्कर का मोबाइल नंबर</label><input id="im" inputmode="numeric" placeholder="10 अंक">
-    <label>शिफ्ट</label><select id="is"><option value="morning">सुबह</option><option value="evening">शाम</option></select>
+    <div class="card" style="border:2px solid #16a34a"><h3>➕ नंबर डालिए, सही ऐप खुद जाएगा</h3>
+    <div class="row" style="gap:8px"><button id="kS" class="ok" style="flex:1">🚗 सारथी</button><button id="kM" class="sec" style="flex:1">🤝 लाभ मित्र</button></div>
+    <p class="muted" id="kH" style="margin:8px 0">सारथी को मास्टर कनेक्टर ऐप (APK) और एक बार वाला कोड जाएगा।</p>
+    <label>मोबाइल नंबर</label><input id="im" inputmode="numeric" placeholder="10 अंक"><div id="kSh">
+    <label>शिफ्ट</label><select id="is"><option value="morning">सुबह</option><option value="evening">शाम</option></select></div>
     <div class="row" style="margin-top:12px"><button class="ok" id="inv" style="flex:1">📲 WhatsApp पर भेजें</button><button class="sec" id="invSms" style="flex:1">💬 SMS से भेजें</button></div>
     <div class="list" id="invList" style="margin-top:10px"></div></div>`:""}
     ${isOwner?`<button id="swOpen" style="width:100%;margin-bottom:10px;background:#1c7ed6">💻 सॉफ़्टवेयर टीम: काम दें, हाल देखें</button>`:""}<div class="card"><div class="between"><h3 style="margin:0">सभी लोग</h3>${delSwBtn()}</div><div class="list" id="wl" style="margin-top:8px"></div></div>
@@ -510,8 +512,10 @@ pageWorkers = function pageWorkers(){
   if($("#swOpen")) $("#swOpen").onclick=()=>go("swb");
   if(isOwner){
     const joinMsg_=c=>window.__tm.joinMsg(c,""), joinSend_=(m,t,v)=>window.__tm.joinSend(m,t,v);
+    let kS=true; const kaun=v=>{ kS=v; $("#kS").className=v?"ok":"sec"; $("#kM").className=v?"sec":"ok"; $("#kSh").style.display=v?"":"none"; $("#kH").textContent=v?"सारथी को मास्टर कनेक्टर ऐप (APK) और एक बार वाला कोड जाएगा।":"लाभ मित्र को उनका अपना ऐप (APK) और आपकी ID जाएगी। वे सीधे आपके नाम जुड़ेंगे।"; }; $("#kS").onclick=()=>kaun(true); $("#kM").onclick=()=>kaun(false);
     const sendInvite = async (via) => {
       const m=mobDigits($("#im").value); if(!m) return toast("सही 10 अंक का मोबाइल नंबर डालें");
+      if(!kS){ try{ await teamLoad(); let c=""; try{ c=await myRefCode(me.uid); }catch(_){} joinSend_(m,"राम राम 🙏 30% Partner में आपका स्वागत है।\n\n1️⃣ यह ऐप डाउनलोड करके खोलें:\n"+TOUR_APK+(c?"\n\n2️⃣ रजिस्टर करते समय यह ID भरें: "+c:""),via); $("#im").value=""; toast((via==="sms"?"SMS":"WhatsApp")+" खुल रहा है, वहाँ Send दबाएँ"); }catch(e){ toast(errMsg(e)); } return; }
       const code=newCode(); try{ await teamLoad(); }catch(_){ return toast("नेट देखें, फिर दबाएँ"); }
       const b=via==="sms"?$("#invSms"):$("#inv"); b.disabled=true;
       try{
