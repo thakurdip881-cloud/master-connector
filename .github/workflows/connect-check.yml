@@ -25,6 +25,7 @@ jobs:
           (async()=>{
             const us=(await db.collection("users").get()).docs.map(d=>({id:d.id,...d.data()}));
             console.log("USERS:",us.length,"| worker:",us.filter(u=>u.role!=="admin").length,"| pending:",us.filter(u=>u.status==="pending").length,"| active:",us.filter(u=>u.active!==false).length,"| pay set:",us.filter(u=>u.pay).length);
+            { const m=(await db.doc("meta/telegram").get()).data()||{}, sc=(await db.collection("secrets").get()).docs.filter(d=>d.data().chat).map(d=>d.id), O="Y7u25ODNNLOFBiiePyM7oR7Ts6n2"; console.log("BOT: @"+(m.bot||"-"),"| last run min ago:",m.at?Math.round((Date.now()-m.at.toMillis())/60000):"-","| owner linked:",sc.includes("tg_"+O),"| sarthi linked:",sc.filter(x=>x.startsWith("tg_")&&x!=="tg_"+O).length,"| mitra linked:",sc.filter(x=>x.startsWith("tc_")).length,"| lastReport:",m.lastRep||m.rep||m.repDay||"-","| pub:",((await db.doc("tour/config").get()).data()||{}).bot||"-"); }
             console.log("KYC:",(await db.collection("kyc").count().get()).data().count,"| video:",(await db.collection("kycVideo").count().get()).data().count);
             const iv=(await db.collection("invites").get()).docs.map(d=>d.data()); console.log("INVITES:",iv.length,"| used:",iv.filter(i=>i.used).length);
             const du=(await db.collection("duty").orderBy("start","desc").limit(20).get()).docs.map(d=>d.data()); console.log("DUTY:",du.length,"| open:",du.filter(d=>!d.end).length,"| latest:",du[0]?ago(du[0].start):"-");
