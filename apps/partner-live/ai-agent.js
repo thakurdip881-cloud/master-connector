@@ -104,6 +104,7 @@
       hist[hist.length - 1].parts[0].text = 'डेटा: ' + JSON.stringify(await ctx(needCust)) + '\n\nमालिक: ' + text.trim();
       const out = await gem({ systemInstruction: { parts: [{ text: sys() }] }, contents: hist, generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 900, temperature: 0.3 } });
       let j; try { j = JSON.parse(out.replace(/^```json|```$/g, '').trim()); } catch (e) { j = { reply: out, actions: [] }; }
+      if(!(j && String(j.reply||"").trim())){ let fb=""; try{ const ww=(text||"").toLowerCase().split(/\s+/).filter(x=>x.length>1); String((typeof window!=="undefined"&&window.__YAAD)||"").split(/\n+/).forEach(l=>{ if(l.trim()&&!fb&&ww.some(x=>l.toLowerCase().includes(x))) fb=l.trim(); }); }catch(x){} j = { reply: fb || "अभी AI व्यस्त या लिमिट पर है, गुरु — थोड़ी देर में फिर पूछिए।", actions: [] }; }
       const acts = (j.actions || []).filter(a => TYPES[a.type]).slice(0, 12).map((a, i) => ({ ...a, id: Date.now() + '_' + i, st: 'wait' }));
       chat.push({ r: 'a', t: String(j.reply || '').slice(0, 1500), a: acts, at: Date.now() });
     } catch (e) { chat.push({ r: 'a', t: '⚠️ ' + e.message, a: [], at: Date.now() }); }
