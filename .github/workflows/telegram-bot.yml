@@ -76,7 +76,7 @@ jobs:
             // (6) के लिए: भारत का समय और रिपोर्टें
           const IST=new Date(Date.now()+5.5*3600e3), dKey=IST.toISOString().slice(0,10), hr=IST.getUTCHours();
           const day0=new Date(Date.UTC(IST.getUTCFullYear(),IST.getUTCMonth(),IST.getUTCDate())-5.5*3600e3);
-          const wName=id=>(uMap[id]&&uMap[id].name)||"वर्कर";
+          const wName=id=>(uMap[id]&&uMap[id].name)||"सारथी";
           const mins=d=>Math.max(0,((d.end?ms(d.end):Date.now())-ms(d.start))/60000);
           const hm=m=>Math.floor(m/60)+" घं "+Math.round(m%60)+" मि";
           // ⏰ बॉस 6-12: हर वर्कर की अपनी शिफ्ट (24 घंटे) — समय पर Telegram संदेश + "आ गया / नहीं आऊँगा" जवाब, 15 मिनट में जवाब नहीं तो मालिक को
@@ -140,7 +140,7 @@ jobs:
                 { const oc=(tgDocs[OWNER]||{}).chat; if(oc) await send(oc,"🤝 लाभ मित्र Telegram से जुड़े: "+(cd.name||"")+" · "+(cd.mobile||"")); }
                 n.clink=(n.clink||0)+1; continue; }
               if(id===OWNER){ const old=tgDocs[id].chat; if(old&&old!==chat) delete byChat[old]; await db.doc("secrets/tg_"+id).set({chat,linkedAt:NOW},{merge:true}); tgDocs[id].chat=chat; byChat[chat]=id; n.linked++;
-                await send(chat,"✅ नमस्ते मालिक! आप जुड़ गए।\n• रोज़ रात 8 बजे दिन की रिपोर्ट और PDF\n• सुबह 9 बजे आज की follow-up\n• वर्कर 2 घंटे खाली → alert\n• 1 तारीख को सैलरी + कमीशन\n\nअभी का हिसाब चाहिए तो लिखें: रिपोर्ट"); continue; }
+                await send(chat,"✅ नमस्ते मालिक! आप जुड़ गए।\n• रोज़ रात 8 बजे दिन की रिपोर्ट और PDF\n• सुबह 9 बजे आज की follow-up\n• सारथी 2 घंटे खाली → alert\n• 1 तारीख को सैलरी + कमीशन\n\nअभी का हिसाब चाहिए तो लिखें: रिपोर्ट"); continue; }
                 if(!id||!uMap[id]){ await send(chat,"❌ यह लिंक पुराना या गलत है — एडमिन से नया लिंक माँगें।"); continue; }
                 if(uMap[id].active===false && uMap[id].status!=="pending"){ await send(chat,"⛔ आपका खाता बंद है — एडमिन से बात करें।"); continue; }
                 const old=tgDocs[id].chat; if(old&&old!==chat) delete byChat[old];
@@ -169,14 +169,14 @@ jobs:
                   await send(chat,(yes?"✅ मंज़ूरी दी: ":"❌ मना किया: ")+wName(q[0].data().uid)+" · "+am[2]); n.rep++; continue; }
                 { let sm;
                   if((sm=text.match(/^शिफ्ट\s+लिस्ट$/))||/^शिफ्ट$/.test(text)){ const L=Object.entries(SH).filter(([i])=>uMap[i]).sort((a,b)=>tMin(a[1])-tMin(b[1])).map(([i,t])=>"• "+t+" — "+wName(i)+(uMap[i].dutyText?" ✍️":"")); await send(chat,L.length?"⏰ शिफ्ट:\n"+L.join("\n")+"\n\nबदलें: शिफ्ट राजू 21:00 · हटाएँ: शिफ्ट राजू हटाओ · काम: ड्यूटी काम राजू: …":"⏰ अभी कोई शिफ्ट नहीं।\nलिखें: शिफ्ट <नाम या नंबर> <समय>\nजैसे: शिफ्ट राजू 9:00 · शिफ्ट 9876543210 रात 10"); n.rep++; continue; }
-                  if((sm=text.match(/^शिफ्ट\s+(.+?)\s+(हटाओ|हटा दो|बंद)$/))){ const w=findW(sm[1]); if(!w){ await send(chat,"❓ वर्कर नहीं मिला: "+sm[1]); continue; } delete SH[w]; await metaRef.set({shifts:{[w]:a.firestore.FieldValue.delete()}},{merge:true}); await db.doc("users/"+w).set({shift:a.firestore.FieldValue.delete()},{merge:true}); await send(chat,"🗑️ "+wName(w)+" की शिफ्ट हटाई"); n.rep++; continue; }
-                  if((sm=text.match(/^शिफ्ट\s+(.+?)\s+((?:सुबह|दोपहर|शाम|रात)?\s*\d{1,2}(?:[:.]\d{2})?\s*(?:बजे|am|pm)?)$/i))){ const w=findW(sm[1]), t=parseT(sm[2]); if(!w){ await send(chat,"❓ वर्कर नहीं मिला: "+sm[1]+"\nनाम या 10 अंक का नंबर लिखें"); continue; } if(!t){ await send(chat,"❓ समय समझ नहीं आया — जैसे 9:00, 21:30, रात 10"); continue; }
+                  if((sm=text.match(/^शिफ्ट\s+(.+?)\s+(हटाओ|हटा दो|बंद)$/))){ const w=findW(sm[1]); if(!w){ await send(chat,"❓ सारथी नहीं मिला: "+sm[1]); continue; } delete SH[w]; await metaRef.set({shifts:{[w]:a.firestore.FieldValue.delete()}},{merge:true}); await db.doc("users/"+w).set({shift:a.firestore.FieldValue.delete()},{merge:true}); await send(chat,"🗑️ "+wName(w)+" की शिफ्ट हटाई"); n.rep++; continue; }
+                  if((sm=text.match(/^शिफ्ट\s+(.+?)\s+((?:सुबह|दोपहर|शाम|रात)?\s*\d{1,2}(?:[:.]\d{2})?\s*(?:बजे|am|pm)?)$/i))){ const w=findW(sm[1]), t=parseT(sm[2]); if(!w){ await send(chat,"❓ सारथी नहीं मिला: "+sm[1]+"\nनाम या 10 अंक का नंबर लिखें"); continue; } if(!t){ await send(chat,"❓ समय समझ नहीं आया — जैसे 9:00, 21:30, रात 10"); continue; }
                     SH[w]=t; await metaRef.set({shifts:{[w]:t}},{merge:true}); await db.doc("users/"+w).set({shift:t},{merge:true}); const lk=tgDocs[w]&&tgDocs[w].chat; await send(chat,"✅ "+wName(w)+" की शिफ्ट रोज़ "+t+" बजे।\nउसी समय Telegram पर संदेश + ✅/❌ बटन जाएगा; 15 मिनट में जवाब नहीं तो आपको बताऊँगा."+(lk?"":"\n⚠️ इनका Telegram अभी नहीं जुड़ा — इन्हें लिंक भेजें: https://t.me/"+me.result.username+"?start="+tgDocs[w].code)); n.rep++; continue; }
-                  if((sm=text.match(/^ड्यूटी\s*(?:का)?\s*काम\s+(.+?)\s*[:：-]\s*([\s\S]{3,})$/))){ const w=findW(sm[1]); if(!w){ await send(chat,"❓ वर्कर नहीं मिला: "+sm[1]); continue; } await db.doc("users/"+w).set({dutyText:sm[2].slice(0,1500)},{merge:true}); uMap[w].dutyText=sm[2]; await send(chat,"✍️ "+wName(w)+" को रोज़ शिफ्ट पर यह काम समझाया जाएगा:\n"+sm[2].slice(0,300)); n.rep++; continue; }
+                  if((sm=text.match(/^ड्यूटी\s*(?:का)?\s*काम\s+(.+?)\s*[:：-]\s*([\s\S]{3,})$/))){ const w=findW(sm[1]); if(!w){ await send(chat,"❓ सारथी नहीं मिला: "+sm[1]); continue; } await db.doc("users/"+w).set({dutyText:sm[2].slice(0,1500)},{merge:true}); uMap[w].dutyText=sm[2]; await send(chat,"✍️ "+wName(w)+" को रोज़ शिफ्ट पर यह काम समझाया जाएगा:\n"+sm[2].slice(0,300)); n.rep++; continue; }
                   if(/^(हाज़िरी|हाजिरी|अटेंडेंस|attendance)$/i.test(text)){ await send(chat,await attToday()); n.rep++; continue; }
                 }
                 if(/रिपोर्ट|report/i.test(text)){ const t=await dayReport(); await send(chat,t); await dayPdf(t,chat); continue; } await send(chat,"✈️ लिखें: रिपोर्ट · हाज़िरी · शिफ्ट लिस्ट · शिफ्ट राजू 9:00 · ड्यूटी काम राजू: … — बाकी सब अपने-आप आएगा।"); n.rep++; continue; }
-            const name=uMap[id]?.name||"वर्कर";
+            const name=uMap[id]?.name||"सारथी";
               // ✈️ बॉस 5-12: नंबर से लॉगिन — वर्कर ने "✅ हाँ लॉगिन CODE" दबाया → उसी फ़ोन में अपने-आप लॉगिन
               { const lm=text.match(/हाँ\s*लॉगिन\s+([A-Z0-9]{6})/i);
                 if(lm){ const q=(await db.collection("loginReq").where("k","==",lm[1].toUpperCase()).limit(3).get()).docs.filter(d=>d.data().uid===id);
@@ -236,7 +236,7 @@ jobs:
               const ch=tgDocs[id]&&tgDocs[id].chat;
               if(SHS[id]!==dKey){ upd.shiftSent[id]=dKey; SHS[id]=dKey;
                 await attRef(id).set({uid:id,name:wName(id),day:dKey,shift:t,status:"sent",sentAt:NOW},{merge:true});
-                if(ch){ await tg("sendMessage",{chat_id:ch,text:"⏰ नमस्ते "+wName(id)+"! आपकी ड्यूटी का समय हो गया ("+t+").\n\n"+(uMap[id].dutyText?"📋 आज का काम:\n"+String(uMap[id].dutyText).slice(0,1500)+"\n\n":"📋 MASTER CONNECTOR खोलकर ड्यूटी शुरू करें, ग्राहकों के follow-up और काम की रिपोर्ट लिखें।\n\n")+"नीचे एक बटन दबाकर बताएँ:",reply_markup:{keyboard:[[{text:"✅ ड्यूटी पर आ गया"}],[{text:"❌ आज नहीं आ पाऊँगा"}]],one_time_keyboard:true,resize_keyboard:true}}); n.sh=(n.sh||0)+1; }
+                if(ch){ await tg("sendMessage",{chat_id:ch,text:"⏰ नमस्ते "+wName(id)+"! आपकी ड्यूटी का समय हो गया ("+t+").\n\n"+(uMap[id].dutyText?"📋 आज का काम:\n"+String(uMap[id].dutyText).slice(0,1500)+"\n\n":"📋 MASTER CONNECTOR खोलकर ड्यूटी शुरू करें, लाभ मित्रों के follow-up और काम की रिपोर्ट लिखें।\n\n")+"नीचे एक बटन दबाकर बताएँ:",reply_markup:{keyboard:[[{text:"✅ ड्यूटी पर आ गया"}],[{text:"❌ आज नहीं आ पाऊँगा"}]],one_time_keyboard:true,resize_keyboard:true}}); n.sh=(n.sh||0)+1; }
                 else { upd.shiftAlert[id]=dKey; SHA[id]=dKey; if(ownerChat) await send(ownerChat,"⏰ "+wName(id)+" की शिफ्ट ("+t+") — पर इनका Telegram नहीं जुड़ा, संदेश नहीं गया।\nइन्हें लिंक भेजें: https://t.me/"+me.result.username+"?start="+tgDocs[id].code); }
                 continue; }
               if(since>=15 && SHA[id]!==dKey && ch){ const a2=(await attRef(id).get()).data()||{}; if(a2.status==="sent"){ upd.shiftAlert[id]=dKey; SHA[id]=dKey;
@@ -251,7 +251,7 @@ jobs:
               if(/^[6-9]\d{9}$/.test(l10(dg)) && dg.length<=12) uid=Object.keys(uMap).find(i=>l10(uMap[i].mobile)===l10(dg))||null;
               if(!uid && /^\d{5,15}$/.test(w)) uid=byChat[w]||null;
               if(!uid && /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(w)){ const un=w.toLowerCase(); uid=Object.keys(tgDocs).find(i=>tgDocs[i].un===un && uMap[i])||null; }   // ✈️ @username से भी
-              if(!uid){ await d.ref.update({st:"err",err:"यह नंबर / Telegram ID किसी वर्कर का नहीं मिला"}); continue; }
+              if(!uid){ await d.ref.update({st:"err",err:"यह नंबर / Telegram ID किसी सारथी का नहीं मिला"}); continue; }
               if(uMap[uid].active===false && uMap[uid].status!=="pending"){ await d.ref.update({st:"err",err:"खाता बंद है — मालिक से बात करें"}); continue; }
               const ch=tgDocs[uid]&&tgDocs[uid].chat;
               if(!ch){ await d.ref.update({st:"err",err:"एक बार Telegram से जुड़ना है: नीचे का बटन दबाकर बॉट खोलें, Start दबाएँ, फिर \"📱 मेरा नंबर भेजो\" दबाएँ। उसके बाद यहाँ दोबारा दबाएँ।",bot:me.result.username});
@@ -274,22 +274,22 @@ jobs:
             const ref={}; (await db.collection("tCustomers").get()).docs.forEach(d=>{ ref[d.id]=d.data().ref||""; });
             const seen={}, due=[]; for(const f of F){ if(seen[f.cust]) continue; seen[f.cust]=1; const st=(F.find(x=>x.cust===f.cust&&x.stage)||{}).stage; if(f.next&&f.next<=dKey&&st!=="done") due.push(f); }
             if(due.length){
-              if(ownerChat) await send(ownerChat,"⏰ आज की follow-up ("+due.length+"):\n"+due.slice(0,25).map(f=>"• "+f.cname+" — 👷 "+(ref[f.cust]?wName(ref[f.cust]):"बिना वर्कर")+(f.note?": "+String(f.note).slice(0,40):"")).join("\n"));
+              if(ownerChat) await send(ownerChat,"⏰ आज की follow-up ("+due.length+"):\n"+due.slice(0,25).map(f=>"• "+f.cname+" — 👷 "+(ref[f.cust]?wName(ref[f.cust]):"बिना सारथी")+(f.note?": "+String(f.note).slice(0,40):"")).join("\n"));
               const byW={}; due.forEach(f=>{ const w=ref[f.cust]; if(w) (byW[w]=byW[w]||[]).push(f); });
-              if(false) for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,"⏰ आज इन ग्राहकों से बात करनी है:\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक"); } }
+              if(false) for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,"⏰ आज इन लाभ मित्रों से बात करनी है:\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 लाभ मित्र"); } }
             upd.lastFup=dKey; n.fup++; }
           // (7) 🤖 कंपनी AI शेड्यूल: शाम 4 बजे "अभी तक बाकी" (आज की बची follow-up), शाम 7 बजे "कल की तैयारी" (कल वाली) — मालिक + उसी ग्राहक का वर्कर; पहले याद, फिर ग्राहक से बात
           const dueBy=async(test)=>{ const F=(await db.collection("followups").orderBy("at","desc").limit(2000).get()).docs.map(d=>d.data());
             const ref={}; (await db.collection("tCustomers").get()).docs.forEach(d=>{ ref[d.id]=d.data().ref||""; });
             const seen={}, out=[]; for(const f of F){ if(seen[f.cust]) continue; seen[f.cust]=1; const st=(F.find(x=>x.cust===f.cust&&x.stage)||{}).stage; if(f.next&&test(f.next)&&st!=="done") out.push({...f,w:ref[f.cust]||""}); } return out; };
           const remind=async(list,headO,headW)=>{ if(!list.length) return 0;
-            if(ownerChat) await send(ownerChat,headO+" ("+list.length+"):\n"+list.slice(0,25).map(f=>"• "+f.cname+" — 👷 "+(f.w?wName(f.w):"बिना वर्कर")).join("\n")+"\n\n🤖 30% Partner / MASTER CONNECTOR → 🤖 AI सहायक → 📅 आज (Allow दबाकर मैसेज भेजें)");
+            if(ownerChat) await send(ownerChat,headO+" ("+list.length+"):\n"+list.slice(0,25).map(f=>"• "+f.cname+" — 👷 "+(f.w?wName(f.w):"बिना सारथी")).join("\n")+"\n\n🤖 30% Partner / MASTER CONNECTOR → 🤖 AI सहायक → 📅 आज (Allow दबाकर मैसेज भेजें)");
             const byW={}; list.forEach(f=>{ if(f.w) (byW[f.w]=byW[f.w]||[]).push(f); });
-            if(false) for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,headW+"\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 ग्राहक → बात करके follow-up लिखें"); }
+            if(false) for(const [id,fs] of Object.entries(byW)){ const ch=tgDocs[id]&&tgDocs[id].chat; if(ch&&uMap[id]) await send(ch,headW+"\n"+fs.slice(0,20).map(f=>"• "+f.cname+(f.note?" — "+String(f.note).slice(0,40):"")).join("\n")+"\n\nMASTER CONNECTOR → 🧳 लाभ मित्र → बात करके follow-up लिखें"); }
             return list.length; };
-          if(hr>=16 && hr<19 && meta.lastPend!==dKey){ n.fup+=await remind(await dueBy(x=>x<=dKey),"⏳ आज की follow-up अभी तक बाकी","⏳ ये ग्राहक आज अभी तक बाकी हैं — शाम तक बात कर लें:"); upd.lastPend=dKey; }
+          if(hr>=16 && hr<19 && meta.lastPend!==dKey){ n.fup+=await remind(await dueBy(x=>x<=dKey),"⏳ आज की follow-up अभी तक बाकी","⏳ ये लाभ मित्र आज अभी तक बाकी हैं — शाम तक बात कर लें:"); upd.lastPend=dKey; }
           if(hr>=19 && meta.lastPre!==dKey){ const tm=new Date(IST.getTime()+864e5).toISOString().slice(0,10);
-            n.fup+=await remind(await dueBy(x=>x===tm),"🔔 कल की follow-up (पहले से याद)","🔔 कल इन ग्राहकों से बात करनी है — आज ही तैयारी कर लें:"); upd.lastPre=dKey; }
+            n.fup+=await remind(await dueBy(x=>x===tm),"🔔 कल की follow-up (पहले से याद)","🔔 कल इन लाभ मित्रों से बात करनी है — आज ही तैयारी कर लें:"); upd.lastPre=dKey; }
           const mKey=dKey.slice(0,7);
           if(ownerChat && IST.getUTCDate()===1 && hr>=9 && meta.lastPay!==mKey){
             const y=IST.getUTCFullYear(), mo=IST.getUTCMonth(), s0=Date.UTC(y,mo-1,1)-5.5*3600e3, e0=Date.UTC(y,mo,1)-5.5*3600e3, inM=t=>{ const v=ms(t); return v>=s0&&v<e0; };
@@ -301,7 +301,7 @@ jobs:
             for(const [id,u] of Object.entries(uMap)){ if(u.status==="pending") continue; const p=u.pay||{}, my=D.filter(d=>d.uid===id), days=new Set(my.map(d=>new Date(ms(d.start)+5.5*3600e3).toISOString().slice(0,10))).size;
               const kaam=R.filter(r=>r.uid===id).reduce((t,r)=>t+(+r.cnt||0),0);
               const sale=R.filter(r=>r.uid===id).reduce((t,r)=>t+(+r.amt||0),0), sal=+p.amt?(p.per==="day"?(+p.amt)*days:+p.amt):0, com=+p.comm?(p.ct==="pct"?Math.round(sale*(+p.comm)/100):kaam*(+p.comm)):0;
-              tot+=sal+com; L.push("👷 "+(u.name||"वर्कर")+": ₹"+(sal+com).toLocaleString("en-IN")+" (सैलरी ₹"+sal+" + कमीशन ₹"+com+") · "+days+" दिन · काम "+kaam); }
+              tot+=sal+com; L.push("👷 "+(u.name||"सारथी")+": ₹"+(sal+com).toLocaleString("en-IN")+" (सैलरी ₹"+sal+" + कमीशन ₹"+com+") · "+days+" दिन · काम "+kaam); }
             L.push("","कुल: ₹"+tot.toLocaleString("en-IN"),"Excel: MASTER CONNECTOR → होम → 💰 सैलरी + कमीशन");
             await send(ownerChat,L.join("\n")); upd.lastPay=mKey; n.pay++; }
           // 2 घंटे से ड्यूटी पर, पर कोई follow-up/रिपोर्ट नहीं → मालिक + वर्कर को
@@ -311,7 +311,7 @@ jobs:
             const nw=ms(x.noWorkAt), gap=Date.now()-lw;
             if(gap>2*3600e3 && (nw<lw || Date.now()-nw>2*3600e3)){ await d.ref.update({noWorkAt:NOW}); n.idle++;
               if(ownerChat) await send(ownerChat,"⚠️ "+wName(x.uid)+" ड्यूटी पर हैं पर "+Math.floor(gap/3600e3)+" घंटे से कोई follow-up या रिपोर्ट दर्ज नहीं।\nदेखें: MASTER CONNECTOR → होम → 👁️ स्क्रीन + चेहरा देखें");
-              const ch=tgDocs[x.uid]&&tgDocs[x.uid].chat; if(ch) await send(ch,"⏰ 2 घंटे से कोई काम दर्ज नहीं हुआ। कृपया ग्राहक का follow-up या काम की रिपोर्ट MASTER CONNECTOR में लिखें।"); } }
+              const ch=tgDocs[x.uid]&&tgDocs[x.uid].chat; if(ch) await send(ch,"⏰ 2 घंटे से कोई काम दर्ज नहीं हुआ। कृपया लाभ मित्र का follow-up या काम की रिपोर्ट MASTER CONNECTOR में लिखें।"); } }
           // 📱 नए फ़ोन/ब्राउज़र से लॉगिन (पहला फ़ोन छोड़कर) → मालिक को एक बार सूचना
           { const LG=(await db.collection("logins").limit(500).get()).docs; const first={}; LG.forEach(d=>{ const x=d.data(), t=ms(x.at)||Infinity; if(!(x.uid in first) || t<first[x.uid]) first[x.uid]=t; });
             for(const d of LG){ const x=d.data(); if(x.sent) continue; await d.ref.update({sent:true});

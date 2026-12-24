@@ -54,3 +54,6 @@ function hisabKholo(u,L,phir){ const p=$("#popup"), T={kamaya:["➕","बना"
   const band=()=>{ p.classList.add("hidden"); phir(); }; $("#hkX").onclick=band; p.querySelectorAll("[data-hk]").forEach(b=>b.onclick=()=>{ ty=b.dataset.hk; p.querySelectorAll("[data-hk]").forEach(y=>y.className=y===b?"ok":"sec"); });
   $("#hkG").onclick=async()=>{ const a=+$("#hkA").value.replace(/[^\d]/g,""); if(!a) return toast("रकम लिखिए"); const b=$("#hkG"); b.disabled=true; try{ await addDoc(collection(db,"hisab"),{uid:u.id,type:ty,amt:a,note:$("#hkN").value.trim(),at:serverTimestamp(),by:me.uid}); toast("✅ लिख दिया"); band(); }catch(e){ toast(errMsg(e)); b.disabled=false; } };
   p.querySelectorAll("[data-hd]").forEach(b=>b.onclick=async()=>{ if(!confirm("यह लिखा हुआ हटाएँ?")) return; try{ await deleteDoc(doc(db,"hisab",b.dataset.hd)); toast("हटा दिया"); band(); }catch(e){ toast(errMsg(e)); } }); }
+
+async function hisabU(u){ let L=[]; try{ L=(await getDocs(query(collection(db,"hisab"),where("uid","==",u.id)))).docs.map(d=>({id:d.id,...d.data()})); }catch(e){ return toast(errMsg(e)); } hisabKholo(u,L,()=>{ const e=$("#hbB"); if(e&&e.innerHTML) hisabCard(e); }); }
+async function kagazU(u){ const J={}; try{ const s=await getDoc(doc(db,"jaanch",u.id)); if(s.exists()) J[u.id]=s.data(); }catch(_){} kagazKholo(u,J,()=>{ const e=$("#kgB"); if(e&&e.innerHTML) kagazCard(e); }); }

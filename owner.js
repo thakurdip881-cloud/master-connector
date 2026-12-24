@@ -11,12 +11,12 @@ setupDipAI = function setupDipAI(){
     onRemind:()=>{ const b=$("#aiBtn"); if(b){ b.style.boxShadow="0 0 0 3px #e8c46a"; } try{ navigator.vibrate?.([200,100,200]); }catch(_){} toast("🤖 AI सहायक में नई याद/सार"); },
     async onAutoDay(on){ await setDoc(doc(db,"aiCfg","auto"),{day:on?todayKey():"",by:me.uid,at:serverTimestamp()}); },
     async workerAIToday(){ const d=await getDoc(doc(db,"aiCfg","worker")); return d.exists() && d.data().day===todayKey(); },
-    async workers(){ return (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending"&&u.active!==false).map(u=>({id:u.id,name:u.name||u.mobile||"वर्कर"})); },
+    async workers(){ return (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending"&&u.active!==false).map(u=>({id:u.id,name:u.name||u.mobile||"सारथी"})); },
     async customers(){
       const [cs,fs,us]=await Promise.all([getDocs(collection(db,"tCustomers")),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(500))),getDocs(collection(db,"users"))]);
       const F=fs.docs.map(d=>d.data()), U={}; us.docs.forEach(d=>U[d.id]=d.data().name||"");
       return cs.docs.map(d=>({id:d.id,...d.data()})).map(c=>{ const f=F.filter(x=>x.cust===c.id), nx=f.find(x=>x.next);
-        const lt=toD(f[0]?f[0].at:c.at); return {id:c.id,name:c.name||"",phone:c.wa||c.mobile||"",tg:c.tg||"",wid:c.ref||"",worker:c.ref?(U[c.ref]||"(हटाया वर्कर)"):"",stage:stName(stOf(f)),next:nx?nx.next:"",note:f[0]?f[0].note:"",last:lt?lt.getTime():0,src:"वर्कर/टूर ग्राहक",refCode:c.refCode||"",at:(toD(c.at)||{getTime:()=>0}).getTime()}; });
+        const lt=toD(f[0]?f[0].at:c.at); return {id:c.id,name:c.name||"",phone:c.wa||c.mobile||"",tg:c.tg||"",wid:c.ref||"",worker:c.ref?(U[c.ref]||"(हटाया सारथी)"):"",stage:stName(stOf(f)),next:nx?nx.next:"",note:f[0]?f[0].note:"",last:lt?lt.getTime():0,src:"सारथी/टूर लाभ मित्र",refCode:c.refCode||"",at:(toD(c.at)||{getTime:()=>0}).getTime()}; });
     },
     async checks(){
       const out=[], ok=(n,g,d)=>out.push({n,ok:!!g,d});
@@ -24,36 +24,36 @@ setupDipAI = function setupDipAI(){
         const [us,cs,fs,ds]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"tCustomers")),getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(500))),getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(60)))]);
         ok("Firebase डेटाबेस",1,"जुड़ा");
         const W=us.docs.map(d=>d.data()).filter(u=>u.role!=="admin"), pend=W.filter(u=>u.status==="pending").length;
-        ok("वर्कर मंज़ूरी",!pend,pend?pend+" वर्कर मंज़ूरी का इंतज़ार कर रहे — 👥 वर्कर पेज":"कोई बाकी नहीं · कुल "+W.length+" वर्कर");
+        ok("सारथी मंज़ूरी",!pend,pend?pend+" सारथी मंज़ूरी का इंतज़ार कर रहे — 👥 सारथी पेज":"कोई बाकी नहीं · कुल "+W.length+" सारथी");
         const C=cs.docs.map(d=>({id:d.id,...d.data()})), noW=C.filter(c=>!c.ref).length;
-        ok("ग्राहक → वर्कर",!noW,noW?noW+" ग्राहक किसी वर्कर को नहीं दिए":"सबके वर्कर तय · कुल "+C.length+" ग्राहक");
+        ok("लाभ मित्र → सारथी",!noW,noW?noW+" लाभ मित्र किसी सारथी को नहीं दिए":"सबके सारथी तय · कुल "+C.length+" लाभ मित्र");
         const due=dueFups(fs.docs.map(d=>d.data()));
-        ok("आज की follow-up",!due.length,due.length?due.length+" ग्राहकों से आज बात करनी है: "+due.slice(0,4).map(f=>f.cname).join(", "):"कोई बाकी नहीं");
+        ok("आज की follow-up",!due.length,due.length?due.length+" लाभ मित्रों से आज बात करनी है: "+due.slice(0,4).map(f=>f.cname).join(", "):"कोई बाकी नहीं");
         const stale=ds.docs.map(d=>d.data()).filter(d=>!d.end&&toD(d.start)&&Date.now()-toD(d.start)>14*3600e3);
         { const T0=new Date(); T0.setHours(0,0,0,0); const onT=new Set(ds.docs.map(d=>d.data()).filter(d=>(toD(d.start)||0)>=T0).map(d=>d.uid));
           const miss=us.docs.filter(d=>{ const u=d.data(); return u.role!=="admin"&&u.active!==false&&u.status!=="pending"&&!onT.has(d.id); }).map(d=>d.data());
-          if(new Date().getHours()>=11) ok("आज की ड्यूटी शुरू",!miss.length,miss.length?miss.length+" वर्कर ने 11 बजे तक ड्यूटी शुरू नहीं की: "+miss.slice(0,4).map(u=>u.name).join(", "):"सबने शुरू की"); }
+          if(new Date().getHours()>=11) ok("आज की ड्यूटी शुरू",!miss.length,miss.length?miss.length+" सारथी ने 11 बजे तक ड्यूटी शुरू नहीं की: "+miss.slice(0,4).map(u=>u.name).join(", "):"सबने शुरू की"); }
         ok("ड्यूटी",!stale.length,stale.length?stale.length+" ड्यूटी 14 घंटे से ज़्यादा खुली: "+stale.map(d=>d.name).slice(0,3).join(", "):"ठीक");
       }catch(e){ ok("Firebase डेटाबेस",0,"नहीं खुला: "+errMsg(e)); }
       try{ const T0=new Date(); T0.setHours(0,0,0,0); const au=(await getDocs(query(collection(db,"audit"),orderBy("at","desc"),limit(30)))).docs.map(d=>d.data()).filter(a=>a.by!==OWNER_UID&&(toD(a.at)||0)>=T0);
         ok("दूसरों के बदलाव (आज)",!au.length,au.length?au.length+" बदलाव किसी और ने किए: "+au.slice(0,3).map(a=>(a.byName||"?")+" → "+(a.name||"")+" ("+(a.act||"")+")").join(", "):"कोई नहीं"); }catch(_){}
       for(const [n,u] of [["30% Partner APK","apps/30-Partner.apk"],["ऐप वर्ज़न लिस्ट","apps/versions.json"],["सारे लिंक पेज","links.html"]]){ try{ const r=await fetch(u+"?x="+Date.now(),{method:"HEAD",cache:"no-store"}); ok("लिंक: "+n,r.ok,r.ok?"खुल रहा है":"टूटा ("+r.status+")"); }catch(e){ ok("लिंक: "+n,0,"नहीं खुला"); } }
-      for(const [n,u] of [["ग्राहक ऐप (टूर)",TOUR_URL],["ऐप ON/OFF (dip-config)","https://raw.githubusercontent.com/thakurdip881-cloud/dip-config/main/config.json"]]){
+      for(const [n,u] of [["लाभ मित्र ऐप (टूर)",TOUR_URL],["ऐप ON/OFF (dip-config)","https://raw.githubusercontent.com/thakurdip881-cloud/dip-config/main/config.json"]]){
         try{ const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"}); ok(n,r.ok,r.ok?"चालू":"दिक्कत ("+r.status+")"); }catch(_){ ok(n,0,"नहीं खुली"); } }
       return out;
     },
     run:{
-      async status(a,c){ if(!c.id) throw new Error("ग्राहक नहीं मिला"); if(!STAGES.some(x=>x[0]===a.stage)) throw new Error("स्थिति गलत");
+      async status(a,c){ if(!c.id) throw new Error("लाभ मित्र नहीं मिला"); if(!STAGES.some(x=>x[0]===a.stage)) throw new Error("स्थिति गलत");
         await addDoc(collection(db,"followups"),{uid:me.uid,wname:"मालिक (AI)",cust:c.id,cname:c.name||"",note:(a.text||"स्थिति: "+stName(a.stage)).slice(0,300),next:"",stage:a.stage,at:serverTimestamp()}); return "स्थिति: "+stName(a.stage); },
-      async followup(a,c){ if(!c.id) throw new Error("ग्राहक नहीं मिला"); if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")) throw new Error("तारीख गलत");
+      async followup(a,c){ if(!c.id) throw new Error("लाभ मित्र नहीं मिला"); if(!/^\d{4}-\d{2}-\d{2}$/.test(a.date||"")) throw new Error("तारीख गलत");
         await addDoc(collection(db,"followups"),{uid:me.uid,wname:"मालिक (AI)",cust:c.id,cname:c.name||"",note:(a.text||"").slice(0,300),next:a.date,at:serverTimestamp()}); return "अगली बात: "+a.date; },
-      async assign(a,c){ if(!c.id) throw new Error("ग्राहक नहीं मिला"); const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला");
+      async assign(a,c){ if(!c.id) throw new Error("लाभ मित्र नहीं मिला"); const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("सारथी नहीं मिला");
         await updateDoc(doc(db,"tCustomers",c.id),{ref:w.id}); return c.name+" → "+w.name; },
-      async msgWorker(a){ const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("वर्कर नहीं मिला"); if(!a.text) throw new Error("मैसेज खाली");
+      async msgWorker(a){ const w=(await host.workers()).find(x=>x.id===a.wid); if(!w) throw new Error("सारथी नहीं मिला"); if(!a.text) throw new Error("मैसेज खाली");
         if(/याद/.test(a.text)){ const t0=new Date(); t0.setHours(0,0,0,0); try{ const ex=(await getDocs(query(collection(db,"commands"),where("to","==",w.id),limit(60)))).docs.map(d=>d.data()).filter(x=>(toD(x.createdAt)||new Date(0))>=t0); const nm=(a.text.match(/आज (.+?) से/)||[])[1]||""; if(nm && ex.some(x=>String(x.text||"").includes(nm))) return "पहले ही आज याद भेजी जा चुकी — दोबारा नहीं भेजी (एक बार ही काफ़ी)"; }catch(_){} }
         await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:w.id,toName:w.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner (AI)",createdAt:serverTimestamp()}); return w.name+" को मैसेज गया"; },
-      async workerAI(){ await setDoc(doc(db,"aiCfg","worker"),{day:todayKey(),by:me.uid,at:serverTimestamp()}); return "आज वर्कर AI चालू — वर्कर के सवालों के जवाब आपके फ़ोन से जाएँगे (ऐप खुला रहे तब)"; },
-      async msgAll(a){ if(!a.text) throw new Error("मैसेज खाली"); await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner (AI)",createdAt:serverTimestamp()}); return "सब वर्कर को सूचना गई"; },
+      async workerAI(){ await setDoc(doc(db,"aiCfg","worker"),{day:todayKey(),by:me.uid,at:serverTimestamp()}); return "आज सारथी AI चालू — सारथी के सवालों के जवाब आपके फ़ोन से जाएँगे (ऐप खुला रहे तब)"; },
+      async msgAll(a){ if(!a.text) throw new Error("मैसेज खाली"); await addDoc(collection(db,"commands"),{text:a.text.slice(0,500),to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner (AI)",createdAt:serverTimestamp()}); return "सब सारथी को सूचना गई"; },
       async go(a){ if(!TABS_ADMIN.some(x=>x[0]===a.page)) throw new Error("पेज नहीं मिला"); go(a.page); return "पेज खुला"; }
     }
   };
@@ -63,8 +63,8 @@ setupDipAI = function setupDipAI(){
     qUn=onSnapshot(query(collection(db,"aiQ"),where("at",">=",Timestamp.fromDate(t0)),limit(30)), async snap=>{
       const k=localStorage.getItem("dipai_key"); if(!k) return; let on=false; try{ on=await host.workerAIToday(); }catch(_){} if(!on) return;
       for(const d of snap.docs){ const x=d.data(); if(x.a||busyQ.has(d.id)||String(x.q||"").startsWith("🆘")) continue;   /* 🆘 का जवाब मालिक देंगे, AI नहीं */  busyQ.add(d.id);
-        const sys="तुम MASTER CONNECTOR के वर्कर-सहायक हो। जवाब बोलकर सुनाया जाएगा — इमोजी, * या लिस्ट-चिह्न मत लगाओ, 2-4 छोटे वाक्य। वर्कर: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, ग्राहक से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ");
-        const parts=[{text:String(x.q||"").slice(0,600)}]; if(x.scr){ try{ const sd=await getDoc(doc(db,"screens",x.uid)); const im=sd.exists()?safeImg(sd.data().img):""; if(im){ parts.unshift({inline_data:{mime_type:"image/jpeg",data:im.split(",")[1]}}); parts.push({text:"(ऊपर वर्कर की फ़ोन स्क्रीन की फ़ोटो है — उसे देखकर बताओ कि क्या दबाना है)"}); } }catch(_){} }
+        const sys="तुम MASTER CONNECTOR के सारथी-सहायक हो। जवाब बोलकर सुनाया जाएगा — इमोजी, * या लिस्ट-चिह्न मत लगाओ, 2-4 छोटे वाक्य। सारथी: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, लाभ मित्र से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ");
+        const parts=[{text:String(x.q||"").slice(0,600)}]; if(x.scr){ try{ const sd=await getDoc(doc(db,"screens",x.uid)); const im=sd.exists()?safeImg(sd.data().img):""; if(im){ parts.unshift({inline_data:{mime_type:"image/jpeg",data:im.split(",")[1]}}); parts.push({text:"(ऊपर सारथी की फ़ोन स्क्रीन की फ़ोटो है — उसे देखकर बताओ कि क्या दबाना है)"}); } }catch(_){} }
         let out=""; for(const m of ["gemini-flash-lite-latest","gemini-flash-latest"]){ try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts}],generationConfig:{maxOutputTokens:500,temperature:0.4,thinkingConfig:{thinkingBudget:0}}})}); if(r.ok){ const j=await r.json(); out=(j.candidates?.[0]?.content?.parts||[]).map(z=>z.text||"").join("").trim(); if(out) break; } }catch(_){} }
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
   const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
@@ -76,15 +76,15 @@ showScreen = function showScreen(uid, name, dutyId, back){
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unF=null;
   const ask=async()=>{ try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+60*60000)),by:me.uid,at:serverTimestamp()}); }catch(e){ toast(errMsg(e)); } };
   p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">🖥️ ${esc(name)} की स्क्रीन</h3><span>${back?`<button class="sec sm" id="ssB">⬅ वापस</button> `:""}<button class="sec sm" id="ssX">बंद</button></span></div>
-    <p class="muted" id="ssT">⏳ स्क्रीन आ रही है… (वर्कर ड्यूटी पर हो और उसने शुरू में Allow किया हो तभी)</p><div id="ssI"></div>
+    <p class="muted" id="ssT">⏳ स्क्रीन आ रही है… (सारथी ड्यूटी पर हो और उसने शुरू में Allow किया हो तभी)</p><div id="ssI"></div>
     <button class="sec" id="ssM" style="width:100%;margin-top:8px">🔄 1 घंटा और देखें</button>
-    ${dutyId?`<h3 style="margin:14px 0 4px">🙂 चेहरा</h3><div id="ssF" class="muted">⏳ चेहरे + स्क्रीन का 30 सेकंड वीडियो आ रहा है… वर्कर का ऐप खुला होना चाहिए</div>`:`<p class="muted">🙂 चेहरे + स्क्रीन का 30 सेकंड वीडियो होम पर "🎥 आखिरी रिकॉर्डिंग देखें" में आएगा।</p>`}</div>`;
+    ${dutyId?`<h3 style="margin:14px 0 4px">🙂 चेहरा</h3><div id="ssF" class="muted">⏳ चेहरे + स्क्रीन का 30 सेकंड वीडियो आ रहा है… सारथी का ऐप खुला होना चाहिए</div>`:`<p class="muted">🙂 चेहरे + स्क्रीन का 30 सेकंड वीडियो होम पर "🎥 आखिरी रिकॉर्डिंग देखें" में आएगा।</p>`}</div>`;
   const stop=()=>{ try{ un&&un(); unF&&unF(); }catch(_){} setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date()),by:me.uid,at:serverTimestamp()}).catch(()=>{}); };   // 🛑 बंद करते ही वर्कर के फ़ोन पर भी बंद
   $("#ssX").onclick=()=>{ stop(); p.classList.add("hidden"); };
   { const bb=$("#ssB"); if(bb) bb.onclick=()=>{ stop(); back(); }; }
   if(dutyId){ const t0=Date.now(); unF=onSnapshot(doc(db,"duty",dutyId), s=>{ const d=s.data()||{}, f=$("#ssF"); if(!f) return;
     const fresh=d.vidRec && (toD(d.watchAt)?.getTime()||0) > t0-60000, key=`${fresh}|${d.vidRec||""}|${d.chkImg?String(d.chkImg).length:0}`; if(f.dataset.k===key) return; f.dataset.k=key;
-    f.innerHTML=(fresh?`<button class="sec vidrec" data-rec="${esc(d.vidRec)}" style="width:100%">🎥 नया 30 सेकंड वीडियो (चेहरा + स्क्रीन) देखें</button><div></div>`:`<p class="muted">⏳ चेहरे + स्क्रीन का 30 सेकंड वीडियो आ रहा है… वर्कर का ऐप खुला होना चाहिए</p>${d.vidRec?`<button class="sec sm vidrec" data-rec="${esc(d.vidRec)}">🎥 पिछली रिकॉर्डिंग देखें</button><div></div>`:""}`)
+    f.innerHTML=(fresh?`<button class="sec vidrec" data-rec="${esc(d.vidRec)}" style="width:100%">🎥 नया 30 सेकंड वीडियो (चेहरा + स्क्रीन) देखें</button><div></div>`:`<p class="muted">⏳ चेहरे + स्क्रीन का 30 सेकंड वीडियो आ रहा है… सारथी का ऐप खुला होना चाहिए</p>${d.vidRec?`<button class="sec sm vidrec" data-rec="${esc(d.vidRec)}">🎥 पिछली रिकॉर्डिंग देखें</button><div></div>`:""}`)
       +(safeImg(d.chkImg)?`<p class="muted" style="margin-top:8px">📸 आखिरी सेल्फ़ी जाँच: ${fmtT(d.chkAt)}</p><img src="${safeImg(d.chkImg)}" style="width:120px;height:120px;object-fit:cover;border-radius:10px">`:""); }, ()=>{}); }
   $("#ssM").onclick=()=>{ ask(); toast("🔄 1 घंटा और"); };
   ask();
@@ -96,27 +96,27 @@ showLive = async function showLive(uid, name, back){
   if(!isOwner) return toast("🔒 लाइव/स्क्रीन सिर्फ़ मालिक देख सकते हैं");
   const p=$("#popup"); p.classList.remove("hidden"); let un=null, unS=null; const sid=String(Date.now());
   p.innerHTML=`<div class="card" style="max-height:92vh;overflow:auto"><div class="between"><h3 style="margin:0">🔴 ${esc(name)} — लाइव</h3><span>${back?`<button class="sec sm" id="lvB">⬅ वापस</button> `:""}<button class="sec sm" id="lvX">बंद</button></span></div>
-    <p class="muted" id="lvT">⏳ जुड़ रहा है… (वर्कर का ऐप खुला और ड्यूटी चालू होनी चाहिए)</p>
+    <p class="muted" id="lvT">⏳ जुड़ रहा है… (सारथी का ऐप खुला और ड्यूटी चालू होनी चाहिए)</p>
     <div class="row" style="gap:6px;margin:6px 0;flex-wrap:wrap"><button class="sm lvv" data-v="face" style="width:auto">🙂 आगे कैमरा</button><button class="sec sm lvv" data-v="back" style="width:auto">📷 पीछे कैमरा</button><button class="sec sm lvv" data-v="scr" style="width:auto">🖥️ स्क्रीन</button><button class="sec sm lvv" data-v="both" style="width:auto">दोनों</button></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><div id="lvFP" style="flex:1;min-width:140px"><b id="lvFL">🙂 चेहरा + 🔊 आवाज़</b><video id="lvF" autoplay playsinline style="width:100%;border-radius:10px;background:#000;min-height:120px"></video></div>
-    <div id="lvSP" style="flex:1;min-width:140px"><b>🖥️ स्क्रीन</b> <span class="muted" style="font-size:12px">(वर्कर दूसरे ऐप में हो तब भी — हर 3 सेकंड)</span><video id="lvS" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000;display:none"></video><div id="lvI"><p class="muted">⏳ स्क्रीन आ रही है…</p></div></div></div>
-    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="sec sm" id="lvWake" style="width:auto">🔔 वर्कर को ऐप खोलने को कहें</button></div>
-    <div class="row" style="margin-top:8px;gap:6px"><input id="lvM" placeholder="💬 वर्कर को मैसेज लिखें…" style="flex:1"><button id="lvMs" style="width:auto;flex:none">भेजें</button></div></div>`;
+    <div id="lvSP" style="flex:1;min-width:140px"><b>🖥️ स्क्रीन</b> <span class="muted" style="font-size:12px">(सारथी दूसरे ऐप में हो तब भी — हर 3 सेकंड)</span><video id="lvS" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000;display:none"></video><div id="lvI"><p class="muted">⏳ स्क्रीन आ रही है…</p></div></div></div>
+    <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="sec sm" id="lvWake" style="width:auto">🔔 सारथी को ऐप खोलने को कहें</button></div>
+    <div class="row" style="margin-top:8px;gap:6px"><input id="lvM" placeholder="💬 सारथी को मैसेज लिखें…" style="flex:1"><button id="lvMs" style="width:auto;flex:none">भेजें</button></div></div>`;
   const pc=new RTCPeerConnection(ICE); pc.addTransceiver("video",{direction:"recvonly"});
   pc.addTransceiver("audio",{direction:"recvonly"});
   pc.addTransceiver("video",{direction:"recvonly"});
   let nv=0; pc.ontrack=e=>{ if(e.track.kind==="audio"){ const f=$("#lvF"); if(f){ const st=f.srcObject||new MediaStream(); st.addTrack(e.track); f.srcObject=st; f.play().catch(()=>{}); } return; }
     nv++; if(nv===1){ const f=$("#lvF"); if(f){ const st=f.srcObject||new MediaStream(); st.addTrack(e.track); f.srcObject=st; f.play().catch(()=>{}); } }
     else { const tr=e.track, show=()=>{ const v=$("#lvS"); if(v){ v.srcObject=new MediaStream([tr]); v.style.display="block"; const i=$("#lvI"); if(i) i.innerHTML=""; v.play().catch(()=>{}); } }; if(tr.muted) tr.onunmute=show; else show(); tr.onmute=tr.onended=()=>{ const v=$("#lvS"); if(v) v.style.display="none"; }; tr.addEventListener("unmute",show); } };
-  pc.onconnectionstatechange=()=>{ if(pc.connectionState!=="connected"){ const v=$("#lvS"); if(v) v.style.display="none"; const t2=$("#lvT"); if(t2 && pc.connectionState==="disconnected") t2.textContent="📱 वर्कर दूसरे ऐप में गया — चेहरा/आवाज़ रुकी (Android नियम), स्क्रीन फ़ोटो चालू हैं"; } const t=$("#lvT"); if(!t) return; t.textContent=pc.connectionState==="connected"?"🟢 लाइव चालू — चेहरा, आवाज़ और स्क्रीन":pc.connectionState==="failed"?"⚠️ लाइव नहीं जुड़ पाया (दोनों में से किसी का नेट कमज़ोर) — बंद करके दोबारा खोलें; स्क्रीन फ़ोटो चालू हैं":t.textContent; };
+  pc.onconnectionstatechange=()=>{ if(pc.connectionState!=="connected"){ const v=$("#lvS"); if(v) v.style.display="none"; const t2=$("#lvT"); if(t2 && pc.connectionState==="disconnected") t2.textContent="📱 सारथी दूसरे ऐप में गया — चेहरा/आवाज़ रुकी (Android नियम), स्क्रीन फ़ोटो चालू हैं"; } const t=$("#lvT"); if(!t) return; t.textContent=pc.connectionState==="connected"?"🟢 लाइव चालू — चेहरा, आवाज़ और स्क्रीन":pc.connectionState==="failed"?"⚠️ लाइव नहीं जुड़ पाया (दोनों में से किसी का नेट कमज़ोर) — बंद करके दोबारा खोलें; स्क्रीन फ़ोटो चालू हैं":t.textContent; };
   const stop=()=>{ try{ un&&un(); unS&&unS(); }catch(_){} try{ pc.close(); }catch(_){} updateDoc(doc(db,"live",uid),{stop:true}).catch(()=>{}); setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date()),by:me.uid,at:serverTimestamp()}).catch(()=>{}); };
-  { const wb=$("#lvWake"); if(wb) wb.onclick=async()=>{ try{ await addDoc(collection(db,"commands"),{text:"🔴 मालिक आपको लाइव देखना चाहते हैं — अभी MASTER CONNECTOR खोलें और खुला रखें।",to:uid,toName:name,kind:"msg",ref:"",autoOpen:true,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ वर्कर को घंटी के साथ बताया"); }catch(e){ toast(errMsg(e)); } }; }
+  { const wb=$("#lvWake"); if(wb) wb.onclick=async()=>{ try{ await addDoc(collection(db,"commands"),{text:"🔴 मालिक आपको लाइव देखना चाहते हैं — अभी MASTER CONNECTOR खोलें और खुला रखें।",to:uid,toName:name,kind:"msg",ref:"",autoOpen:true,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ सारथी को घंटी के साथ बताया"); }catch(e){ toast(errMsg(e)); } }; }
   $("#lvX").onclick=()=>{ stop(); p.classList.add("hidden"); };
   p.querySelectorAll(".lvv").forEach(b=>b.onclick=async()=>{ const v=b.dataset.v; p.querySelectorAll(".lvv").forEach(x=>x.classList.toggle("sec",x!==b));
     const F=$("#lvFP"), S=$("#lvSP"); if(F) F.style.display=v==="scr"?"none":""; if(S) S.style.display=(v==="face"||v==="back")?"none":"";
     const L=$("#lvFL"); if(L) L.textContent=v==="back"?"📷 पीछे का कैमरा + 🔊 आवाज़":"🙂 चेहरा + 🔊 आवाज़";
     try{ if(v==="face"||v==="back") await updateDoc(doc(db,"live",uid),{cam:v==="back"?"environment":"user"}); if(v==="scr"||v==="both") await updateDoc(doc(db,"live",uid),{wantScr:Date.now()}); }catch(_){}
-    if(v==="scr"||v==="both") toast("🖥️ वर्कर से स्क्रीन माँगी — PC पर वर्कर को एक बार 'दबाएँ' करना होगा"); }); { const b=$("#lvB"); if(b) b.onclick=()=>{ stop(); back(); }; }
+    if(v==="scr"||v==="both") toast("🖥️ सारथी से स्क्रीन माँगी — PC पर सारथी को एक बार 'दबाएँ' करना होगा"); }); { const b=$("#lvB"); if(b) b.onclick=()=>{ stop(); back(); }; }
   $("#lvMs").onclick=async()=>{ const t=$("#lvM").value.trim(); if(!t) return toast("मैसेज लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); $("#lvM").value=""; toast("✅ मैसेज भेजा"); }catch(e){ toast(errMsg(e)); } };
   // फ़ोन की स्क्रीन फ़ोटो (हर 5 सेकंड) + 30 सेकंड वीडियो का बैकअप
   try{ await setDoc(doc(db,"screenReq",uid),{until:Timestamp.fromDate(new Date(Date.now()+60*60000)),by:me.uid,at:serverTimestamp()}); }catch(_){}
@@ -124,9 +124,9 @@ showLive = async function showLive(uid, name, back){
   try{ await pc.setLocalDescription(await pc.createOffer()); await iceDone(pc);
     await setDoc(doc(db,"live",uid),{sid,offer:pc.localDescription.sdp,by:me.uid,at:serverTimestamp(),stop:false});
     un=onSnapshot(doc(db,"live",uid), async s=>{ const L=s.data(); if(!L||L.sid!==sid) return;
-      if(L.err){ const t=$("#lvT"); if(t) t.textContent="⚠️ वर्कर के फ़ोन में कैमरा/माइक नहीं खुला ("+esc(L.err)+") — स्क्रीन फ़ोटो चालू हैं"; }
+      if(L.err){ const t=$("#lvT"); if(t) t.textContent="⚠️ सारथी के फ़ोन में कैमरा/माइक नहीं खुला ("+esc(L.err)+") — स्क्रीन फ़ोटो चालू हैं"; }
       if(L.answer && !pc.currentRemoteDescription){ try{ await pc.setRemoteDescription({type:"answer",sdp:L.answer}); }catch(_){} } }, ()=>{});
-    setTimeout(()=>{ const t=$("#lvT"); if(t && pc.connectionState!=="connected" && /जुड़ रहा/.test(t.textContent)) t.textContent="⚠️ वर्कर ने 30 सेकंड में जवाब नहीं दिया — उसका MASTER CONNECTOR ऐप सामने खुला नहीं है (फ़ोन लॉक/दूसरा ऐप)। नीचे 🔔 दबाकर उसे बुलाएँ, फिर यह लाइव बंद करके दोबारा खोलें।"; },30000);
+    setTimeout(()=>{ const t=$("#lvT"); if(t && pc.connectionState!=="connected" && /जुड़ रहा/.test(t.textContent)) t.textContent="⚠️ सारथी ने 30 सेकंड में जवाब नहीं दिया — उसका MASTER CONNECTOR ऐप सामने खुला नहीं है (फ़ोन लॉक/दूसरा ऐप)। नीचे 🔔 दबाकर उसे बुलाएँ, फिर यह लाइव बंद करके दोबारा खोलें।"; },30000);
   }catch(e){ const t=$("#lvT"); if(t) t.textContent=errMsg(e); }
 };
 showWorkerList = async function showWorkerList(onlyOn){
@@ -138,7 +138,7 @@ showWorkerList = async function showWorkerList(onlyOn){
     let rows=us.map(u=>{ const mine=ds.filter(d=>d.uid===u.id), open=mine.find(d=>!d.end), month=mine.filter(d=>(toD(d.start)||0)>=m0);
       const mins=month.reduce((t,d)=>t+Math.max(0,((toD(d.end)||new Date())-(toD(d.start)||new Date()))/60000),0); return {u,open,count:month.length,hrs:Math.round(mins/6)/10,last:mine[0]}; });
     if(onlyOn) rows=rows.filter(r=>r.open);
-    p.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="between"><h3 style="margin:0">${onlyOn?"🟢 अभी ड्यूटी पर":"👥 सभी वर्कर"} (${rows.length})</h3><button class="sec sm" id="wlx">बंद</button></div>
+    p.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="between"><h3 style="margin:0">${onlyOn?"🟢 अभी ड्यूटी पर":"👥 सभी सारथी"} (${rows.length})</h3><button class="sec sm" id="wlx">बंद</button></div>
       <p class="muted">नाम पर दबाएँ — उसका पूरा डेटा (KYC) और हर ड्यूटी का रिकॉर्ड</p><div class="list">${rows.map(r=>`<div class="wkr" data-id="${r.u.id}" style="cursor:pointer"><div class="between"><b>${esc(r.u.name)} 👉</b><span class="pill ${r.open?"ok":""}">${r.open?(r.open.idleAlert?"⚠️ फ़ोन से दूर":"🟢 ड्यूटी पर"):r.u.status==="pending"?"⏳ मंज़ूरी बाकी":"⚪ बंद"}</span></div>
         <span class="muted">इस महीने: ${r.count} ड्यूटी · ${r.hrs} घंटे${r.last?` · आखिरी: ${fmtD(r.last.start)} ${fmtT(r.last.start)}`:""}</span></div>`).join("")||`<p class="muted">कोई नहीं</p>`}</div></div>`;
     $("#wlx").onclick=()=>p.classList.add("hidden");
@@ -161,50 +161,50 @@ showWorkerLog = async function showWorkerLog(u, duties, onlyOn){
   let day=""; const html=ev.map(e=>{ const dk=e.t?e.t.toLocaleDateString("hi-IN",{weekday:"short",day:"numeric",month:"short"}):""; const h=dk!==day?`<p style="margin:12px 0 4px;font-weight:700">📅 ${dk}</p>`:""; day=dk;
     return h+`<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid #eee"><span style="min-width:62px" class="muted">${e.t?fmtT(e.t):""}</span><span>${e.i} ${e.m}</span></div>`; }).join("");
   p.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="between"><h3 style="margin:0">📋 ${esc(u.name)}</h3><span><button class="sec sm" id="wlb">⬅ वापस</button> <button class="sec sm" id="wlx2">बंद</button></span></div>
-    <p class="muted">📱 ${esc(u.mobile||"")}${payText(u.pay)?` · 💰 ${esc(payText(u.pay))}`:""}</p>${duties.find(d=>!d.end)?`<button id="wlw" class="ok" style="width:100%;margin:6px 0">🔴 लाइव: स्क्रीन + चेहरा + आवाज़</button>`:`<p class="muted">👁️ स्क्रीन + चेहरा तभी दिखेगा जब यह वर्कर ड्यूटी पर हो</p>`}${u.invite?`<button id="wlk" style="width:100%;margin:6px 0 10px">🪪 पूरा डेटा देखें (फ़ोटो, ID, वीडियो)</button>`:""}${html||`<p class="muted">अभी कोई ड्यूटी या रिपोर्ट नहीं</p>`}</div>`;
+    <p class="muted">📱 ${esc(u.mobile||"")}${payText(u.pay)?` · 💰 ${esc(payText(u.pay))}`:""}</p>${duties.find(d=>!d.end)?`<button id="wlw" class="ok" style="width:100%;margin:6px 0">🔴 लाइव: स्क्रीन + चेहरा + आवाज़</button>`:`<p class="muted">👁️ स्क्रीन + चेहरा तभी दिखेगा जब यह सारथी ड्यूटी पर हो</p>`}${u.invite?`<button id="wlk" style="width:100%;margin:6px 0 10px">🪪 पूरा डेटा देखें (फ़ोटो, ID, वीडियो)</button>`:""}${html||`<p class="muted">अभी कोई ड्यूटी या रिपोर्ट नहीं</p>`}</div>`;
   $("#wlx2").onclick=()=>p.classList.add("hidden"); $("#wlb").onclick=()=>showWorkerList(onlyOn); const wk=$("#wlk"); if(wk) wk.onclick=()=>showKyc(u,()=>showWorkerLog(u,duties,onlyOn));
   const ww=$("#wlw"); if(ww) ww.onclick=async()=>{ const od=duties.find(d=>!d.end); ww.disabled=true;
-    try{ showLive(u.id,u.name||"वर्कर",()=>showWorkerLog(u,duties,onlyOn)); }catch(err){ toast(errMsg(err)); ww.disabled=false; } };
+    try{ showLive(u.id,u.name||"सारथी",()=>showWorkerLog(u,duties,onlyOn)); }catch(err){ toast(errMsg(err)); ww.disabled=false; } };
 };
 /* 🗑️ डिलीट बटन — मालिक का स्विच (बटन या बोलकर: "डिलीट बटन चालू / बंद"); चालू होने पर हर वर्कर/ग्राहक पर 🗑️ हटाएँ */
 window.mcDelOn = () => { try{ return isOwner && localStorage.getItem("mcDelOn")==="1"; }catch(_){ return false; } };
 window.mcDelSet = v => { try{ localStorage.setItem("mcDelOn", v?"1":"0"); }catch(_){} document.querySelectorAll(".delSw").forEach(b=>{ b.textContent=v?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"; b.style.background=v?"#c0262d":""; }); try{ window.__mcDelT && __mcDelT(); }catch(_){} try{ window.__mcDelW && __mcDelW(); }catch(_){} };
 const delSwBtn = () => isOwner ? `<button class="sec sm delSw" style="width:auto${mcDelOn()?";background:#c0262d":""}" onclick="mcDelSet(!mcDelOn())">${mcDelOn()?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"}</button>` : "";
 pageTour = function pageTour(){ custVidClean();
-  app.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🧳 ग्राहक लिस्ट <span class="pill" id="gN">0</span></h3><span class="row" style="gap:6px;flex:none">${delSwBtn()}<button class="sec sm" id="gCsv" style="width:auto">📥 Excel</button></span></div>
-    <div class="row" style="margin-top:8px;gap:6px"><input id="gQ" placeholder="नाम / मोबाइल / Gmail से खोजें" style="flex:2"><select id="gW" style="flex:1"><option value="">👷 सभी वर्कर</option><option value="-">बिना वर्कर</option></select><select id="gS" style="flex:1"><option value="">सभी स्थिति</option>${STAGES.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div>
-    <p class="muted" style="margin:6px 0 0">👷 हर वर्कर का अपना ग्राहक link है (वर्कर ऐप → 🧳 ग्राहक)। उस link से जुड़ा ग्राहक अपने-आप उसी वर्कर के नाम पर आता है। यहाँ से वर्कर बदल भी सकते हैं।</p>
-    <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">🔁 एक वर्कर के सारे ग्राहक दूसरे को दें</summary><div class="row" style="gap:6px;margin-top:6px"><select id="trF" style="flex:1"><option value="">किससे</option></select><select id="trT" style="flex:1"><option value="">किसको</option></select></div><button id="trGo" class="sec" style="width:100%;margin-top:6px">🔁 ट्रांसफ़र करें (पूछकर)</button></details>
+  app.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🧳 लाभ मित्र लिस्ट <span class="pill" id="gN">0</span></h3><span class="row" style="gap:6px;flex:none">${delSwBtn()}<button class="sec sm" id="gCsv" style="width:auto">📥 Excel</button></span></div>
+    <div class="row" style="margin-top:8px;gap:6px"><input id="gQ" placeholder="नाम / मोबाइल / Gmail से खोजें" style="flex:2"><select id="gW" style="flex:1"><option value="">👷 सभी सारथी</option><option value="-">बिना सारथी</option></select><select id="gS" style="flex:1"><option value="">सभी स्थिति</option>${STAGES.map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></div>
+    <p class="muted" style="margin:6px 0 0">👷 हर सारथी का अपना लाभ मित्र link है (सारथी ऐप → 🧳 लाभ मित्र)। उस link से जुड़ा लाभ मित्र अपने-आप उसी सारथी के नाम पर आता है। यहाँ से सारथी बदल भी सकते हैं।</p>
+    <details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">🔁 एक सारथी के सारे लाभ मित्र दूसरे को दें</summary><div class="row" style="gap:6px;margin-top:6px"><select id="trF" style="flex:1"><option value="">किससे</option></select><select id="trT" style="flex:1"><option value="">किसको</option></select></div><button id="trGo" class="sec" style="width:100%;margin-top:6px">🔁 ट्रांसफ़र करें (पूछकर)</button></details>
     <div class="list" id="gL"><p class="muted">लोड हो रहा है…</p></div></div>`;
   let all=[], W=[], F=[], CV={};
-  $("#trGo").onclick=async()=>{ const f=$("#trF").value, t=$("#trT").value; if(!f||!t||f===t) return toast("दोनों अलग वर्कर चुनें"); const L=all.filter(c=>c.ref===f); if(!L.length) return toast("उस वर्कर के पास कोई ग्राहक नहीं");
-    const wn=id=>(W.find(w=>w.id===id)||{}).name||""; if(!confirm(L.length+" ग्राहक "+wn(f)+" से "+wn(t)+" को दें? (Allow)")) return;
-    let n=0; for(const c of L){ try{ await updateDoc(doc(db,"tCustomers",c.id),{ref:t}); n++; }catch(_){} } toast("🔁 "+n+" ग्राहक "+wn(t)+" को दिए"); };
+  $("#trGo").onclick=async()=>{ const f=$("#trF").value, t=$("#trT").value; if(!f||!t||f===t) return toast("दोनों अलग सारथी चुनें"); const L=all.filter(c=>c.ref===f); if(!L.length) return toast("उस सारथी के पास कोई लाभ मित्र नहीं");
+    const wn=id=>(W.find(w=>w.id===id)||{}).name||""; if(!confirm(L.length+" लाभ मित्र "+wn(f)+" से "+wn(t)+" को दें? (Allow)")) return;
+    let n=0; for(const c of L){ try{ await updateDoc(doc(db,"tCustomers",c.id),{ref:t}); n++; }catch(_){} } toast("🔁 "+n+" लाभ मित्र "+wn(t)+" को दिए"); };
   const wName=id=>(W.find(w=>w.id===id)||{}).name||"";
   const draw=()=>{ const q=$("#gQ").value.trim().toLowerCase(), qs=skel(q), wf=$("#gW").value, sf=$("#gS").value;
     const rows=all.filter(c=>(!wf || (wf==="-"?!c.ref:c.ref===wf)) && (!sf || stOf(F.filter(f=>f.cust===c.id))===sf) && (!q || [c.name,c.mobile,c.wa,c.mail,c.tg].join(" ").toLowerCase().includes(q) || (qs.length>=2 && String(c.name).split(/\s+/).map(skel).some(n=>n.startsWith(qs)))));
     $("#gN").textContent=all.length;
     $("#gL").innerHTML=rows.map(c=>{ const x={name:c.name,mobile:c.mobile,wa:c.wa||c.mobile,mail:c.mail||"",tg:c.tg||""}, fs=F.filter(f=>f.cust===c.id), lf=fs[0];
       return `<div><div class="between"><b>${esc(c.name)}</b><select class="stg" data-id="${esc(c.id)}" style="width:auto;padding:4px 6px;font-size:13px">${STAGES.map(([k,l])=>`<option value="${k}"${stOf(fs)===k?" selected":""}>${l}</option>`).join("")}</select></div><span class="muted">📱 ${esc(c.mobile||"—")} · 💬 ${esc(c.wa||c.mobile||"—")} · ✉️ ${esc(c.mail||"—")} · ✈️ ${esc(c.tg||"—")}${c.at?` · जुड़े: ${fmtD(c.at)}`:""}</span>
-        <div class="row" style="margin-top:4px;gap:6px"><span style="flex:none">👷</span><select class="asg" data-id="${esc(c.id)}" style="flex:1;padding:6px"><option value="">— कोई वर्कर नहीं —</option>${W.map(w=>`<option value="${esc(w.id)}"${c.ref===w.id?" selected":""}>${esc(w.name)}</option>`).join("")}${c.ref&&!wName(c.ref)?`<option value="${esc(c.ref)}" selected>(हटाया गया वर्कर)</option>`:""}</select></div>
-        ${c.refRaw||c.refBy?`<p class="muted" style="margin:4px 0">🆔 ग्राहक ने भरा: <b>${esc(c.refRaw||"—")}</b> (${c.refKind==="worker"?"👷 वर्कर":c.refKind==="friend"?"👥 दोस्त":"?"})${c.ref&&c.refCode?" · ✅ वर्कर से मिला":c.refBy?` · ✅ दोस्त: <b>${esc((all.find(x=>x.id===c.refBy)||{}).name||"ग्राहक")}</b>`:" · ❓ मिला नहीं — ऊपर वर्कर चुनें"} <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️</button></p>`:`<p class="muted" style="margin:4px 0">🆔 दोस्त/वर्कर ID अभी नहीं भरा <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️ भरें</button></p>`}
+        <div class="row" style="margin-top:4px;gap:6px"><span style="flex:none">👷</span><select class="asg" data-id="${esc(c.id)}" style="flex:1;padding:6px"><option value="">— कोई सारथी नहीं —</option>${W.map(w=>`<option value="${esc(w.id)}"${c.ref===w.id?" selected":""}>${esc(w.name)}</option>`).join("")}${c.ref&&!wName(c.ref)?`<option value="${esc(c.ref)}" selected>(हटाया गया सारथी)</option>`:""}</select></div>
+        ${c.refRaw||c.refBy?`<p class="muted" style="margin:4px 0">🆔 लाभ मित्र ने भरा: <b>${esc(c.refRaw||"—")}</b> (${c.refKind==="worker"?"👷 सारथी":c.refKind==="friend"?"👥 दोस्त":"?"})${c.ref&&c.refCode?" · ✅ सारथी से मिला":c.refBy?` · ✅ दोस्त: <b>${esc((all.find(x=>x.id===c.refBy)||{}).name||"लाभ मित्र")}</b>`:" · ❓ मिला नहीं — ऊपर सारथी चुनें"} <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️</button></p>`:`<p class="muted" style="margin:4px 0">🆔 दोस्त/सारथी ID अभी नहीं भरा <button class="sec sm redit" data-id="${esc(c.id)}" style="padding:2px 8px;width:auto">✏️ भरें</button></p>`}
         ${fs.length?`<p class="muted" style="margin:2px 0;font-size:12px">📞 ${Object.entries(fs.reduce((m,f)=>(m[f.wname||"?"]=(m[f.wname||"?"]||0)+1,m),{})).map(([w,n])=>esc(w)+" "+n+" बार").join(" · ")}</p>`:""}${CV[c.id]?`<p class="muted" style="margin:2px 0;font-size:12px">👀 आज खोला: ${CV[c.id].map(esc).join(", ")}</p>`:""}
         ${lf?`<p class="muted" style="margin:4px 0">📝 ${fmtD(lf.at)} · ${esc(lf.wname||"")}: ${esc(lf.note)}${lf.next?` · ⏰ अगली बात: ${esc(lf.next)}`:""}${fs.length>1?` <button class="sec sm fall" data-id="${esc(c.id)}" style="padding:2px 8px">सारे ${fs.length}</button>`:""}</p>`:`<p class="muted" style="margin:4px 0">📝 अभी कोई follow-up नहीं</p>`}
-        <div class="row" style="margin-top:4px;gap:6px;flex-wrap:wrap">${mcDelOn()?`<button class="bad sm cdel" data-id="${esc(c.id)}" style="width:auto">🗑️ हटाएँ</button>`:""}<button class="sec sm cvid" data-id="${esc(c.id)}" style="width:auto">🎥 फ़ॉर्म वीडियो</button><span></span>${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></div>`; }).join("") || `<p class="muted">${all.length?"कोई नहीं मिला":"अभी कोई ग्राहक नहीं"}</p>`;
-    $("#gL").querySelectorAll(".redit").forEach(b=>b.onclick=async()=>{ const c=all.find(x=>x.id===b.dataset.id); if(!c) return; const v=prompt("सही ID लिखें (वर्कर का 8 अंक ID हो तो अपने-आप वर्कर से जुड़ेगा):",c.refRaw||""); if(v==null) return;
+        <div class="row" style="margin-top:4px;gap:6px;flex-wrap:wrap">${mcDelOn()?`<button class="bad sm cdel" data-id="${esc(c.id)}" style="width:auto">🗑️ हटाएँ</button>`:""}<button class="sec sm cvid" data-id="${esc(c.id)}" style="width:auto">🎥 फ़ॉर्म वीडियो</button><span></span>${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div></div>`; }).join("") || `<p class="muted">${all.length?"कोई नहीं मिला":"अभी कोई लाभ मित्र नहीं"}</p>`;
+    $("#gL").querySelectorAll(".redit").forEach(b=>b.onclick=async()=>{ const c=all.find(x=>x.id===b.dataset.id); if(!c) return; const v=prompt("सही ID लिखें (सारथी का 8 अंक ID हो तो अपने-आप सारथी से जुड़ेगा):",c.refRaw||""); if(v==null) return;
       const raw=String(v).replace(/[^A-Za-z0-9]/g,"").toUpperCase().slice(0,30); const up={refRaw:raw||deleteField()};
       try{ if(raw){ const g=await getDoc(doc(db,"refCodes",raw)); if(g.exists()){ up.ref=g.data().uid; up.refCode=raw; up.refKind="worker"; } else { const h=await getDoc(doc(db,"custCodes",raw)); if(h.exists()){ up.refBy=h.data().uid; up.refKind="friend"; } } }
-        await updateDoc(doc(db,"tCustomers",c.id),up); toast(up.ref?"✅ वर्कर से जुड़ गया":up.refBy?"✅ दोस्त से जुड़ गया":"✅ ID सेव हुआ"); }catch(e){ toast(errMsg(e)); } });
+        await updateDoc(doc(db,"tCustomers",c.id),up); toast(up.ref?"✅ सारथी से जुड़ गया":up.refBy?"✅ दोस्त से जुड़ गया":"✅ ID सेव हुआ"); }catch(e){ toast(errMsg(e)); } });
     $("#gL").querySelectorAll(".cdel").forEach(b=>b.onclick=async()=>{ const c=all.find(x=>x.id===b.dataset.id); if(!c) return;
-      if(!confirm("🗑️ ग्राहक \""+(c.name||"")+"\" को पूरी तरह हटाएँ?\nयह वापस नहीं आएगा।")) return;
-      try{ await deleteDoc(doc(db,"tCustomers",c.id)); toast("🗑️ ग्राहक हटाया: "+(c.name||"")); }catch(e){ toast(errMsg(e)); } });
+      if(!confirm("🗑️ लाभ मित्र \""+(c.name||"")+"\" को पूरी तरह हटाएँ?\nयह वापस नहीं आएगा।")) return;
+      try{ await deleteDoc(doc(db,"tCustomers",c.id)); toast("🗑️ लाभ मित्र हटाया: "+(c.name||"")); }catch(e){ toast(errMsg(e)); } });
     $("#gL").querySelectorAll(".cvid").forEach(b=>b.onclick=async()=>{ b.disabled=true; b.textContent="लोड हो रहा है…";
       try{ const ps=(await getDocs(query(collection(db,"custVid"),where("uid","==",b.dataset.id)))).docs.map(d=>d.data()); if(!ps.length) throw 1;
         const last=ps.map(p=>p.rec).sort().pop(), url=ps.filter(p=>p.rec===last).sort((a,b)=>a.i-b.i).map(p=>p.part).join("");
         if(!/^data:video\/(webm|mp4);base64,[A-Za-z0-9+/=]+$/.test(url)) throw 2;
         b.nextElementSibling.outerHTML=`<video src="${url}" controls playsinline style="width:100%;max-width:320px;border-radius:10px;background:#000"></video>`; b.remove();
       }catch(e){ b.textContent=e===1?"🎥 वीडियो नहीं है":"⚠️ वीडियो नहीं खुला"; } });
-    $("#gL").querySelectorAll(".asg").forEach(sl=>sl.onchange=async()=>{ try{ await updateDoc(doc(db,"tCustomers",sl.dataset.id), sl.value?{ref:sl.value}:{ref:deleteField()}); toast(sl.value?"✅ ग्राहक "+wName(sl.value)+" को दिया":"✅ वर्कर हटाया"); }catch(e){ toast(errMsg(e)); } });
+    $("#gL").querySelectorAll(".asg").forEach(sl=>sl.onchange=async()=>{ try{ await updateDoc(doc(db,"tCustomers",sl.dataset.id), sl.value?{ref:sl.value}:{ref:deleteField()}); toast(sl.value?"✅ लाभ मित्र "+wName(sl.value)+" को दिया":"✅ सारथी हटाया"); }catch(e){ toast(errMsg(e)); } });
     $("#gL").querySelectorAll(".stg").forEach(sl=>sl.onchange=async()=>{ const c=all.find(x=>x.id===sl.dataset.id); if(!c) return;
       try{ await addDoc(collection(db,"followups"),{uid:me.uid,wname:"मालिक",cust:c.id,cname:c.name||"",note:"स्थिति: "+stName(sl.value),next:"",stage:sl.value,at:serverTimestamp()}); toast("✅ स्थिति: "+stName(sl.value)); }catch(e){ toast(errMsg(e)); } });
     $("#gL").querySelectorAll(".fall").forEach(b=>b.onclick=()=>{ const c=all.find(x=>x.id===b.dataset.id), fs=F.filter(f=>f.cust===b.dataset.id), p=$("#popup"); p.classList.remove("hidden");
@@ -212,27 +212,27 @@ pageTour = function pageTour(){ custVidClean();
       $("#fx").onclick=()=>p.classList.add("hidden"); }); };
   window.__mcDelT=()=>{ if($("#gL")) draw(); };
   $("#gQ").oninput=draw; $("#gW").onchange=draw; $("#gS").onchange=draw;
-  $("#gCsv").onclick=()=>{ const c=v=>`"${String(v||"").replace(/"/g,'""')}"`; const csv="﻿नाम,मोबाइल,WhatsApp,Gmail,Telegram,जुड़े,वर्कर,स्थिति,आखिरी follow-up\n"+all.map(x=>{ const fs=F.filter(f=>f.cust===x.id), lf=fs[0]; return [x.name,x.mobile,x.wa,x.mail,x.tg,x.at?fmtD(x.at):"",wName(x.ref),stName(stOf(fs)),lf?fmtD(lf.at)+" "+lf.note:""].map(c).join(","); }).join("\n");
-    const b64=btoa(unescape(encodeURIComponent(csv))), name=`ग्राहक-लिस्ट-${new Date().toISOString().slice(0,10)}.csv`;
+  $("#gCsv").onclick=()=>{ const c=v=>`"${String(v||"").replace(/"/g,'""')}"`; const csv="﻿नाम,मोबाइल,WhatsApp,Gmail,Telegram,जुड़े,सारथी,स्थिति,आखिरी follow-up\n"+all.map(x=>{ const fs=F.filter(f=>f.cust===x.id), lf=fs[0]; return [x.name,x.mobile,x.wa,x.mail,x.tg,x.at?fmtD(x.at):"",wName(x.ref),stName(stOf(fs)),lf?fmtD(lf.at)+" "+lf.note:""].map(c).join(","); }).join("\n");
+    const b64=btoa(unescape(encodeURIComponent(csv))), name=`लाभ मित्र-लिस्ट-${new Date().toISOString().slice(0,10)}.csv`;
     try{ if(window.MCNative&&MCNative.saveFile){ MCNative.saveFile(name,"text/csv",b64); return; } }catch(_){}
     const a=document.createElement("a"); a.href="data:text/csv;base64,"+b64; a.download=name; a.click();
     if(confirm("📊 Google Sheet में खोलना है? नई शीट खुलेगी — वहाँ File → Import → यही डाउनलोड हुई CSV चुनें।")) window.open("https://sheets.new","_blank"); };
   getDocs(collection(db,"users")).then(us=>{ W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending").sort((a,b)=>String(a.name).localeCompare(String(b.name)));
-    const sel=$("#gW"); if(sel) sel.innerHTML=`<option value="">👷 सभी वर्कर</option><option value="-">बिना वर्कर</option>`+W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); { const o=W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); const f=$("#trF"), t=$("#trT"); if(f) f.innerHTML='<option value="">किससे</option>'+o; if(t) t.innerHTML='<option value="">किसको</option>'+o; } draw(); }).catch(()=>{});
+    const sel=$("#gW"); if(sel) sel.innerHTML=`<option value="">👷 सभी सारथी</option><option value="-">बिना सारथी</option>`+W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); { const o=W.map(w=>`<option value="${esc(w.id)}">${esc(w.name)}</option>`).join(""); const f=$("#trF"), t=$("#trT"); if(f) f.innerHTML='<option value="">किससे</option>'+o; if(t) t.innerHTML='<option value="">किसको</option>'+o; } draw(); }).catch(()=>{});
   psub(onSnapshot(query(collection(db,"followups"),orderBy("at","desc"),limit(500)),s=>{ F=s.docs.map(d=>d.data()); draw(); },()=>{}));
   { const d=new Date(), tk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; getDocs(query(collection(db,"cview"),where("d","==",tk))).then(s=>{ CV={}; s.docs.forEach(x=>{ const v=x.data(); Object.entries(v.m||{}).forEach(([cid,t])=>{ (CV[cid]=CV[cid]||[]).push((v.name||"?")+" "+fmtT(t)); }); }); draw(); }).catch(()=>{}); }
   psub(onSnapshot(collection(db,"tCustomers"),s=>{ all=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0)); draw(); },e=>{ $("#gL").innerHTML=`<p class="muted">${esc(errMsg(e))}</p>`; }));
 };
 showRefLink = async function showRefLink(u){ const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card">लोड हो रहा है…</div>`;
   const code=await myRefCode(u.id); if(!code){ p.innerHTML=`<div class="card">ID नहीं बन पाया, इंटरनेट देखकर फिर कोशिश करें <button class="sec sm" id="rlx">बंद</button></div>`; $("#rlx").onclick=()=>p.classList.add("hidden"); return; }
-  const link=TOUR_URL+"?ref="+code, msg="नमस्ते! DIP Tour & Travels में रजिस्टर करें: "+link+"\nवर्कर ID: "+code, m=mobDigits(u.mobile);
+  const link=TOUR_URL+"?ref="+code, msg="नमस्ते! DIP Tour & Travels में रजिस्टर करें: "+link+"\nसारथी ID: "+code, m=mobDigits(u.mobile);
   const cp=(t,ok)=>{ try{ navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast("कॉपी नहीं हुआ")); }catch(_){ toast("कॉपी नहीं हुआ"); } };
   p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🆔 ${esc(u.name)}</h3><button class="sec sm" id="rlx">बंद</button></div>
-    <p style="font-size:22px;margin:10px 0 4px">वर्कर ID: <b>${esc(code)}</b></p><div class="row" style="gap:6px"><button id="rlc" style="flex:1">📋 ID कॉपी</button>${canEdit?`<button id="rle" class="sec" style="flex:1">✏️ ID बदलें</button>`:""}</div>
-    <p class="muted" style="margin:12px 0 4px">ग्राहक link:</p><div style="background:#f1f5f9;border:1px dashed #0e8a6a;border-radius:10px;padding:8px 10px;font-size:14px;word-break:break-all;user-select:all">${esc(link)}</div><button id="rll" style="width:100%;margin-top:6px">📋 link कॉपी</button>
+    <p style="font-size:22px;margin:10px 0 4px">सारथी ID: <b>${esc(code)}</b></p><div class="row" style="gap:6px"><button id="rlc" style="flex:1">📋 ID कॉपी</button>${canEdit?`<button id="rle" class="sec" style="flex:1">✏️ ID बदलें</button>`:""}</div>
+    <p class="muted" style="margin:12px 0 4px">लाभ मित्र link:</p><div style="background:#f1f5f9;border:1px dashed #0e8a6a;border-radius:10px;padding:8px 10px;font-size:14px;word-break:break-all;user-select:all">${esc(link)}</div><button id="rll" style="width:100%;margin-top:6px">📋 link कॉपी</button>
     <button id="rlm" class="sec" style="width:100%;margin-top:6px">📋 पूरा मैसेज कॉपी (link + ID)</button>
     ${m?`<a href="https://wa.me/91${m}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="ok" style="width:100%;margin-top:6px">💬 ${esc(u.name)} को WhatsApp पर भेजें</button></a>`:""}</div>`;
-  { const e=$("#rle"); if(e) e.onclick=async()=>{ const v=(prompt("नया 8 अंक का वर्कर ID लिखें (पुराना link बंद हो जाएगा, पुराने ग्राहक इसी वर्कर के रहेंगे):",code)||"").replace(/\D/g,""); if(!v||v===code) return;
+  { const e=$("#rle"); if(e) e.onclick=async()=>{ const v=(prompt("नया 8 अंक का सारथी ID लिखें (पुराना link बंद हो जाएगा, पुराने लाभ मित्र इसी सारथी के रहेंगे):",code)||"").replace(/\D/g,""); if(!v||v===code) return;
       if(!/^[1-9]\d{7}$/.test(v)) return toast("ID 8 अंक का हो, 0 से शुरू न हो");
       try{ if((await getDoc(doc(db,"refCodes",v))).exists()) return toast("यह ID पहले से किसी और का है");
         await setDoc(doc(db,"refCodes",v),{uid:u.id}); await deleteDoc(doc(db,"refCodes",code));
@@ -309,18 +309,18 @@ payReport = async function payReport(){
   $("#pyX").onclick=()=>p.classList.add("hidden");
   const run=async d=>{ const b=$("#pyB"); b.textContent="⏳ हिसाब बन रहा है…";
     try{ const rows=await calcPay(d.getFullYear(), d.getMonth()), rs=v=>"₹"+(+v||0).toLocaleString("en-IN");
-      b.innerHTML=`<div class="list">${rows.map(r=>`<div><div class="between"><b>${esc(r.name)}</b><b>${rs(r.total)}</b></div><span class="muted">${r.days} दिन · ${r.hrs} घंटे · नए ग्राहक ${r.newC} · काम ${r.kaam} · follow-up ${r.fups} · बिक्री ${rs(r.sale)}<br>सैलरी ${rs(r.sal)} + कमीशन ${rs(r.com)} (${esc(r.payT)})</span></div>`).join("")||"कोई वर्कर नहीं"}</div><button class="ok" id="pyE" style="width:100%;margin-top:8px">📥 Excel फ़ाइल</button>`;
+      b.innerHTML=`<div class="list">${rows.map(r=>`<div><div class="between"><b>${esc(r.name)}</b><b>${rs(r.total)}</b></div><span class="muted">${r.days} दिन · ${r.hrs} घंटे · नए लाभ मित्र ${r.newC} · काम ${r.kaam} · follow-up ${r.fups} · बिक्री ${rs(r.sale)}<br>सैलरी ${rs(r.sal)} + कमीशन ${rs(r.com)} (${esc(r.payT)})</span></div>`).join("")||"कोई सारथी नहीं"}</div><button class="ok" id="pyE" style="width:100%;margin-top:8px">📥 Excel फ़ाइल</button>`;
       $("#pyE").onclick=()=>{ const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-        const csv="\ufeff"+[["नाम","ड्यूटी दिन","घंटे","नए ग्राहक","काम","follow-up","बिक्री ₹","सैलरी ₹","कमीशन ₹","कुल ₹","सैलरी नियम"]].concat(rows.map(r=>[r.name,r.days,r.hrs,r.newC,r.kaam,r.fups,r.sale,r.sal,r.com,r.total,r.payT])).map(r=>r.map(q).join(",")).join("\r\n");
+        const csv="\ufeff"+[["नाम","ड्यूटी दिन","घंटे","नए लाभ मित्र","काम","follow-up","बिक्री ₹","सैलरी ₹","कमीशन ₹","कुल ₹","सैलरी नियम"]].concat(rows.map(r=>[r.name,r.days,r.hrs,r.newC,r.kaam,r.fups,r.sale,r.sal,r.com,r.total,r.payT])).map(r=>r.map(q).join(",")).join("\r\n");
         saveCsv(`salary-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}.csv`, csv); toast("📥 सैलरी + कमीशन की Excel बनी"); };
     }catch(e){ b.textContent=errMsg(e); } };
   $("#pyC").onclick=()=>run(n); $("#pyP").onclick=()=>run(pm);
 };
 pageHome = function pageHome(){
-  app.innerHTML = `<div class="card hidden" id="devOk" style="border:2px solid #7048e8"></div><div class="card hidden" id="pcReqs" style="border:2px solid #c0262d"></div><div class="card hidden" id="wReqs" style="border:2px solid #f08c00"></div><div class="card"><h3>👷 आज हर वर्कर</h3><div class="list" id="wToday"><p class="muted">लोड हो रहा है…</p></div></div><div class="stat"><div id="tapOn" style="cursor:pointer"><span class="muted">अभी ड्यूटी पर 👆</span><b id="sOn">0</b></div><div id="tapLive" style="cursor:pointer;border-color:#c0262d"><span class="muted">🔴 लाइव जाँच 👆</span><b style="font-size:16px">स्क्रीन + चेहरा</b></div><div id="tapAll" style="cursor:pointer"><span class="muted">कुल वर्कर 👆</span><b id="sAll">0</b></div></div>
-    <div class="card" style="border:2px solid #1a56a8"><h3>📞 वर्कर से जुड़ें</h3><div class="list" id="quickW"><p class="muted">लोड हो रहा है…</p></div></div>
+  app.innerHTML = `<div class="card hidden" id="devOk" style="border:2px solid #7048e8"></div><div class="card hidden" id="pcReqs" style="border:2px solid #c0262d"></div><div class="card hidden" id="wReqs" style="border:2px solid #f08c00"></div><div class="card"><h3>👷 आज हर सारथी</h3><div class="list" id="wToday"><p class="muted">लोड हो रहा है…</p></div></div><div class="stat"><div id="tapOn" style="cursor:pointer"><span class="muted">अभी ड्यूटी पर 👆</span><b id="sOn">0</b></div><div id="tapLive" style="cursor:pointer;border-color:#c0262d"><span class="muted">🔴 लाइव जाँच 👆</span><b style="font-size:16px">स्क्रीन + चेहरा</b></div><div id="tapAll" style="cursor:pointer"><span class="muted">कुल सारथी 👆</span><b id="sAll">0</b></div></div>
+    <div class="card" style="border:2px solid #1a56a8"><h3>📞 सारथी से जुड़ें</h3><div class="list" id="quickW"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><h3>अभी ड्यूटी पर</h3><div class="list" id="onNow"></div></div>
-    <div class="card"><div class="between"><h3 style="margin:0">📝 वर्कर रिपोर्ट (ताज़ा)</h3><span><button class="sec sm" id="repXls" style="width:auto">📥 रिपोर्ट Excel</button> <button class="sec sm" id="dutyXls" style="width:auto">📥 ड्यूटी Excel</button> <button class="ok sm" id="payXls" style="width:auto">💰 सैलरी + कमीशन</button></span></div>
+    <div class="card"><div class="between"><h3 style="margin:0">📝 सारथी रिपोर्ट (ताज़ा)</h3><span><button class="sec sm" id="repXls" style="width:auto">📥 रिपोर्ट Excel</button> <button class="sec sm" id="dutyXls" style="width:auto">📥 ड्यूटी Excel</button> <button class="ok sm" id="payXls" style="width:auto">💰 सैलरी + कमीशन</button></span></div>
       <p class="muted" id="bkInfo" style="margin:6px 0 0">🗄️ 3 महीने (90 दिन) का डेटा रखा जाता है, उससे पुराना रोज़ रात अपने-आप हटता है।</p>${isOwner?`<div class="row" style="gap:6px;margin-top:6px"><button class="sec sm" id="bkMake" style="width:auto">🗄️ पासवर्ड वाला बैकअप</button><button class="sec sm" id="bkOpen" style="width:auto">🔓 बैकअप जाँचें</button><button class="sec sm" id="wkVid" style="width:auto">🎬 हफ़्ते का वीडियो-सार</button></div>`:""}<div class="list" id="repList" style="margin-top:8px"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">ड्यूटी रिपोर्ट</h3><input type="date" id="dt" style="width:auto"></div><div class="list" id="rep" style="margin-top:8px"></div></div>
     ${isOwner?`<div class="card"><h3>✈️ मुझे Telegram पर</h3><p class="muted">रोज़ रात 9 बजे पूरे दिन की रिपोर्ट, सुबह 9 बजे आज की follow-up, 2 घंटे खाली बैठने का alert और महीने की 1 तारीख को सैलरी + कमीशन — सीधे आपके Telegram पर।</p><button id="ownTg" style="background:#229ED9;width:100%">✈️ अपना Telegram जोड़ें</button></div>`:""}
@@ -329,7 +329,7 @@ pageHome = function pageHome(){
   $("#openMyDuty").onclick = () => { clearPage(); pageDuty(); };
   /* बैच 6: 🙋 वर्कर की माँगें (छुट्टी मंज़ूर/नामंज़ूर, दिक्कत देखी) + 👷 आज हर वर्कर का काम */
   psub(onSnapshot(query(collection(db,"wreq"),where("status","==","new"),limit(40)), s=>{ const el=$("#wReqs"); if(!el) return; const R=s.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.kind!=="note").sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0));
-    el.classList.toggle("hidden",!R.length); el.innerHTML=`<h3>🙋 वर्कर की माँगें (${R.length})</h3>`+R.map(r=>`<div><div class="between"><span><b>${esc(r.name)}</b> · ${r.kind==="leave"?"🏖️ छुट्टी "+esc(r.from)+(r.to&&r.to!==r.from?" से "+esc(r.to):"")+" — "+esc(r.text):esc(r.text)}<br><span class="muted">${fmtD(r.at)} ${fmtT(r.at)}</span></span></div>
+    el.classList.toggle("hidden",!R.length); el.innerHTML=`<h3>🙋 सारथी की माँगें (${R.length})</h3>`+R.map(r=>`<div><div class="between"><span><b>${esc(r.name)}</b> · ${r.kind==="leave"?"🏖️ छुट्टी "+esc(r.from)+(r.to&&r.to!==r.from?" से "+esc(r.to):"")+" — "+esc(r.text):esc(r.text)}<br><span class="muted">${fmtD(r.at)} ${fmtT(r.at)}</span></span></div>
       <div class="row" style="gap:6px;margin-top:4px">${r.kind==="leave"?`<button class="ok sm" data-wq="${r.id}|ok">✅ मंज़ूर</button><button class="bad sm" data-wq="${r.id}|no">❌ नामंज़ूर</button>`:`<button class="sec sm" data-wq="${r.id}|seen">👀 देख लिया</button>`}</div></div>`).join("");
     el.querySelectorAll("[data-wq]").forEach(b=>b.onclick=async()=>{ const [id,st]=b.dataset.wq.split("|"); try{ await updateDoc(doc(db,"wreq",id),{status:st,seenAt:serverTimestamp()}); toast(st==="ok"?"✅ छुट्टी मंज़ूर":st==="no"?"❌ नामंज़ूर":"👀 ठीक"); }catch(e){ toast(errMsg(e)); } }); },()=>{}));
   (async()=>{ try{ const T0=new Date(); T0.setHours(0,0,0,0);
@@ -338,7 +338,7 @@ pageHome = function pageHome(){
     const W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.active!==false&&u.status!=="pending");
     const el=$("#wToday"); if(!el) return;
     el.innerHTML=W.map(u=>{ const md=D.filter(d=>d.uid===u.id), hrs=md.reduce((a,d)=>a+Math.max(0,((toD(d.end)||new Date())-toD(d.start))/36e5),0), on=md.some(d=>!d.end), n=new Set(F.filter(f=>f.uid===u.id).map(f=>f.cust)).size, tg=+(u.pay?.tgt)||0;
-      return `<div class="between"><span><b>${esc(u.name)}</b> ${on?'<span class="pill ok">ड्यूटी पर</span>':md.length?'':'<span class="pill bad">आज नहीं आया</span>'}<br><span class="muted">🕘 ${hrs.toFixed(1)} घं · 📝 ${n}${tg?" / "+tg:""} ग्राहक</span></span>${tg?`<span style="font-weight:bold;color:${n>=tg?"#2b8a3e":"#f08c00"}">${Math.min(100,Math.round(n*100/tg))}%</span>`:""}</div>`; }).join("")||'<p class="muted">कोई वर्कर नहीं</p>';
+      return `<div class="between"><span><b>${esc(u.name)}</b> ${on?'<span class="pill ok">ड्यूटी पर</span>':md.length?'':'<span class="pill bad">आज नहीं आया</span>'}<br><span class="muted">🕘 ${hrs.toFixed(1)} घं · 📝 ${n}${tg?" / "+tg:""} लाभ मित्र</span></span>${tg?`<span style="font-weight:bold;color:${n>=tg?"#2b8a3e":"#f08c00"}">${Math.min(100,Math.round(n*100/tg))}%</span>`:""}</div>`; }).join("")||'<p class="muted">कोई सारथी नहीं</p>';
   }catch(e){ const el=$("#wToday"); if(el) el.innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; } })();
   { const ot=$("#ownTg"); if(ot) ot.onclick=()=>tgLink({id:OWNER_UID,name:"मालिक (आप)",mobile:""}); }
   $("#payXls").onclick = () => payReport();
@@ -354,7 +354,7 @@ pageHome = function pageHome(){
       ${toD(r.noWorkAt)&&Date.now()-toD(r.noWorkAt)<2*3600e3?`<p class="pill warn" style="font-size:13px">⚠️ 2 घंटे से कोई follow-up/रिपोर्ट नहीं (${fmtT(r.noWorkAt)})</p>`:""}
       ${r.dev==="pc"&&toD(r.scrOff)&&(!toD(r.scrOn)||toD(r.scrOn)<toD(r.scrOff))?`<p class="pill bad" style="font-size:13px">🖥️ ${fmtT(r.scrOff)} से स्क्रीन शेयर बंद</p>`:""}
       <div class="row" style="margin-top:6px"><button class="sm golive" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}" style="background:#c0262d">🔴 लाइव: स्क्रीन + चेहरा + आवाज़</button><button class="sec sm qmsg2" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}">💬 मैसेज</button>${r.vidRec?`<button class="sec sm vidrec" data-rec="${esc(r.vidRec)}">🎥 आखिरी रिकॉर्डिंग देखें</button>`:""}</div><div class="vidbox"></div>
-      ${toD(r.watchReq)&&(!toD(r.watchAt)||toD(r.watchAt)<toD(r.watchReq))&&Date.now()-toD(r.watchReq)<5*60000?`<p class="muted">⏳ 30 सेकंड का वीडियो आ रहा है… वर्कर का ऐप खुला होना चाहिए</p>`:""}
+      ${toD(r.watchReq)&&(!toD(r.watchAt)||toD(r.watchAt)<toD(r.watchReq))&&Date.now()-toD(r.watchReq)<5*60000?`<p class="muted">⏳ 30 सेकंड का वीडियो आ रहा है… सारथी का ऐप खुला होना चाहिए</p>`:""}
       ${r.chkAt&&!r.idleAlert?`<p class="muted">📸 आखिरी सेल्फ़ी जाँच: ${fmtT(r.chkAt)} ${safeImg(r.chkImg)?`<img src="${safeImg(r.chkImg)}" style="width:40px;height:40px;object-fit:cover;border-radius:8px;vertical-align:middle">`:""}</p>`:""}
       ${has?`<a href="https://maps.google.com/?q=${r.lastLat},${r.lastLng}" target="_blank" rel="noopener">📍 अभी की जगह देखें</a>`:`<span class="muted">📍 जगह अभी नहीं मिली</span>`}</div>`; }).join("") || `<p class="muted">अभी कोई ड्यूटी पर नहीं</p>`;
     const [y,m,d] = dt.value.split("-").map(Number); const s=new Date(y,m-1,d), e=new Date(y,m-1,d+1);
@@ -364,14 +364,14 @@ pageHome = function pageHome(){
   dt.onchange = render;
   psub(onSnapshot(query(collection(db,"duty"),orderBy("start","desc"),limit(300)), s => { all = s.docs.map(d=>({id:d.id,...d.data()})); render(); }, e=>toast(errMsg(e))));
   getDocs(collection(db,"users")).then(us=>{ const el=$("#quickW"); if(!el) return; const W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="admin"&&u.status!=="pending");
-    el.innerHTML = W.map(u=>`<div class="between" style="gap:6px"><b style="flex:1">${esc(u.name)}</b><button class="sec sm qmsg" data-uid="${u.id}" data-name="${esc(u.name)}" style="width:auto">💬</button>${mobDigits(u.mobile)?`<a href="https://wa.me/91${mobDigits(u.mobile)}" target="_blank" rel="noopener"><button class="sec sm" style="width:auto">📹 कॉल</button></a>`:""}<button class="sec sm qwatch" data-uid="${u.id}" data-name="${esc(u.name)}" style="width:auto">🔴 लाइव</button></div>`).join("") || `<p class="muted">अभी कोई वर्कर नहीं</p>`;
+    el.innerHTML = W.map(u=>`<div class="between" style="gap:6px"><b style="flex:1">${esc(u.name)}</b><button class="sec sm qmsg" data-uid="${u.id}" data-name="${esc(u.name)}" style="width:auto">💬</button>${mobDigits(u.mobile)?`<a href="https://wa.me/91${mobDigits(u.mobile)}" target="_blank" rel="noopener"><button class="sec sm" style="width:auto">📹 कॉल</button></a>`:""}<button class="sec sm qwatch" data-uid="${u.id}" data-name="${esc(u.name)}" style="width:auto">🔴 लाइव</button></div>`).join("") || `<p class="muted">अभी कोई सारथी नहीं</p>`;
     el.querySelectorAll(".qmsg").forEach(b=>b.onclick=()=>showMsgBox(b.dataset.uid,b.dataset.name));
-    el.querySelectorAll(".qwatch").forEach(b=>b.onclick=()=>showLive(b.dataset.uid,b.dataset.name||"वर्कर"));
-    if(0) el.querySelectorAll(".qwatch").forEach(b=>b.onclick=async()=>{ try{ const ds=(await getDocs(query(collection(db,"duty"),where("uid","==",b.dataset.uid)))).docs.filter(d=>!d.data().end); if(!ds.length) return toast("यह वर्कर अभी ड्यूटी पर नहीं है"); await updateDoc(ds[0].ref,{watchReq:serverTimestamp()}); toast("👁️ स्क्रीन + चेहरे का 30 सेकंड वीडियो माँगा — होम पर 'आखिरी रिकॉर्डिंग देखें' में आएगा"); showScreen(b.dataset.uid, b.dataset.name||"वर्कर", ds[0].id); }catch(e){ toast(errMsg(e)); } });
+    el.querySelectorAll(".qwatch").forEach(b=>b.onclick=()=>showLive(b.dataset.uid,b.dataset.name||"सारथी"));
+    if(0) el.querySelectorAll(".qwatch").forEach(b=>b.onclick=async()=>{ try{ const ds=(await getDocs(query(collection(db,"duty"),where("uid","==",b.dataset.uid)))).docs.filter(d=>!d.data().end); if(!ds.length) return toast("यह सारथी अभी ड्यूटी पर नहीं है"); await updateDoc(ds[0].ref,{watchReq:serverTimestamp()}); toast("👁️ स्क्रीन + चेहरे का 30 सेकंड वीडियो माँगा — होम पर 'आखिरी रिकॉर्डिंग देखें' में आएगा"); showScreen(b.dataset.uid, b.dataset.name||"सारथी", ds[0].id); }catch(e){ toast(errMsg(e)); } });
   }).catch(()=>{});
   $("#tapOn").onclick=()=>showWorkerList(true); $("#tapAll").onclick=()=>showWorkerList(false);
   $("#tapLive").onclick=async()=>{ const on=all.filter(r=>!r.end); if(!on.length) return toast("अभी कोई ड्यूटी पर नहीं है");
-    if(on.length===1) return showLive(on[0].uid,on[0].name||"वर्कर"); const p=$("#popup"); p.classList.remove("hidden");
+    if(on.length===1) return showLive(on[0].uid,on[0].name||"सारथी"); const p=$("#popup"); p.classList.remove("hidden");
     p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🔴 किसे लाइव देखें?</h3><button class="sec sm" id="tlx">बंद</button></div><div class="list">${on.map(r=>`<div class="between"><b>${esc(r.name)}</b><span><button class="sec sm tlm" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}" style="width:auto">💬</button> <button class="sm tlv" data-uid="${esc(r.uid)}" data-name="${esc(r.name)}" style="width:auto;background:#c0262d">🔴 लाइव</button></span></div>`).join("")}</div></div>`;
     $("#tlx").onclick=()=>p.classList.add("hidden"); p.querySelectorAll(".tlv").forEach(b=>b.onclick=()=>showLive(b.dataset.uid,b.dataset.name)); p.querySelectorAll(".tlm").forEach(b=>b.onclick=()=>showMsgBox(b.dataset.uid,b.dataset.name)); };
   // 💻 PC/लैपटॉप पर काम की अनुमति — 30 सेकंड वीडियो देखकर ✅/❌
@@ -380,12 +380,12 @@ pageHome = function pageHome(){
     const A=s.docs.map(d=>({id:d.id,...d.data()})), first={}; A.forEach(x=>{ const t=toD(x.at)?.getTime()||Infinity; if(!(x.uid in first) || t<first[x.uid]) first[x.uid]=t; });
     const R=A.filter(x=>!x.ok && !x.no && (toD(x.at)?.getTime()||Date.now())>=OLD && (toD(x.at)?.getTime()||Infinity)!==first[x.uid]);
     el.classList.toggle("hidden",!R.length);
-    el.innerHTML=`<h3>🔐 नए फ़ोन/ब्राउज़र की मंज़ूरी (${R.length})</h3><div class="list">`+R.map(r=>`<div><b>${esc(r.name||"वर्कर")}</b> <span class="muted">· ${esc(((String(r.ua||"").match(/\(([^)]+)\)/)||[])[1]||"").split(";").slice(-1)[0].trim()||"डिवाइस")} · ${fmtD(r.at)} ${fmtT(r.at)} · ID ${esc(r.dev)}</span>
+    el.innerHTML=`<h3>🔐 नए फ़ोन/ब्राउज़र की मंज़ूरी (${R.length})</h3><div class="list">`+R.map(r=>`<div><b>${esc(r.name||"सारथी")}</b> <span class="muted">· ${esc(((String(r.ua||"").match(/\(([^)]+)\)/)||[])[1]||"").split(";").slice(-1)[0].trim()||"डिवाइस")} · ${fmtD(r.at)} ${fmtT(r.at)} · ID ${esc(r.dev)}</span>
       <div class="row" style="margin-top:6px;gap:6px"><button class="ok sm dvok" data-id="${esc(r.id)}">✅ मंज़ूरी दें</button><button class="bad sm dvno" data-id="${esc(r.id)}">❌ मना</button></div></div>`).join("")+`</div>`;
     el.querySelectorAll(".dvok,.dvno").forEach(b=>b.onclick=async()=>{ try{ await updateDoc(doc(db,"logins",b.dataset.id),b.classList.contains("dvok")?{ok:true,okAt:serverTimestamp()}:{no:true,okAt:serverTimestamp()}); toast(b.classList.contains("dvok")?"✅ मंज़ूरी दी":"❌ मना किया"); }catch(e){ toast(errMsg(e)); } }); }, ()=>{}));
   psub(onSnapshot(query(collection(db,"devReq"),where("status","==","pending")), s => { const el=$("#pcReqs"); if(!el) return; const R=s.docs.map(d=>({id:d.id,...d.data()}));
     el.classList.toggle("hidden",!R.length);
-    el.innerHTML=`<h3>💻 PC/लैपटॉप पर काम की अनुमति (${R.length})</h3><div class="list">`+R.map(r=>`<div><b>${esc(r.name||"वर्कर")}</b> <span class="muted">· ${devName(r.dev)} · ${fmtD(r.at)} ${fmtT(r.at)}</span>
+    el.innerHTML=`<h3>💻 PC/लैपटॉप पर काम की अनुमति (${R.length})</h3><div class="list">`+R.map(r=>`<div><b>${esc(r.name||"सारथी")}</b> <span class="muted">· ${devName(r.dev)} · ${fmtD(r.at)} ${fmtT(r.at)}</span>
       <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button class="ok sm pcok" data-id="${esc(r.id)}">✅ आज के लिए अनुमति</button><button class="bad sm pcno" data-id="${esc(r.id)}">❌ मना</button>${r.rec?`<button class="sec sm vidrec" data-rec="${esc(r.rec)}">🎥 30 सेकंड वीडियो देखें</button><span style="flex-basis:100%"></span>`:""}</div></div>`).join("")+`</div>`;
     el.querySelectorAll(".pcok").forEach(b=>b.onclick=async()=>{ const e=new Date(); e.setHours(23,59,59,0); try{ await updateDoc(doc(db,"devReq",b.dataset.id),{status:"ok",okUntil:Timestamp.fromDate(e),by:me.uid,okAt:serverTimestamp()}); toast("✅ आज रात 12 बजे तक PC पर काम की अनुमति दी"); }catch(err){ toast(errMsg(err)); } });
     el.querySelectorAll(".pcno").forEach(b=>b.onclick=async()=>{ if(!confirm("PC पर काम की अनुमति मना करें?")) return; try{ await updateDoc(doc(db,"devReq",b.dataset.id),{status:"no",by:me.uid,okAt:serverTimestamp()}); toast("❌ मना कर दिया"); }catch(err){ toast(errMsg(err)); } });
@@ -394,7 +394,7 @@ pageHome = function pageHome(){
   $("#repXls").onclick = async () => { const b=$("#repXls"); b.disabled=true;
     try{ const s=await getDocs(query(collection(db,"reports"),orderBy("at","desc"),limit(1000)));
       const q=v=>`"${String(v??"").replace(/"/g,'""').replace(/\r?\n/g," ")}"`;
-      const rows=[["तारीख","समय","नाम","मोबाइल","क्या काम किया","कितने काम/ग्राहक","बिक्री/कमाई ₹","दिक्कत/नोट","Gmail"]].concat(s.docs.map(d=>{ const r=d.data(); const t=toD(r.at); return [t?`${String(t.getDate()).padStart(2,"0")}-${String(t.getMonth()+1).padStart(2,"0")}-${t.getFullYear()}`:"",fmtT(r.at),r.name,r.mobile,r.text,r.cnt||0,r.amt||0,r.note,r.mail]; }));
+      const rows=[["तारीख","समय","नाम","मोबाइल","क्या काम किया","कितने काम/लाभ मित्र","बिक्री/कमाई ₹","दिक्कत/नोट","Gmail"]].concat(s.docs.map(d=>{ const r=d.data(); const t=toD(r.at); return [t?`${String(t.getDate()).padStart(2,"0")}-${String(t.getMonth()+1).padStart(2,"0")}-${t.getFullYear()}`:"",fmtT(r.at),r.name,r.mobile,r.text,r.cnt||0,r.amt||0,r.note,r.mail]; }));
       const csv="\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n"); saveCsv(`worker-reports-${todayStr}.csv`, csv); toast(`📥 ${s.size} रिपोर्ट की Excel फ़ाइल बनी`);
     }catch(e){ toast(errMsg(e)); } b.disabled=false; };
   /* 🎬 #54 हफ़्ते का वीडियो-सार — पिछले 7 दिन का हिसाब छोटी स्लाइड-वीडियो में (फ़ोन पर ही बनता है, कोई सर्वर नहीं) */
@@ -404,11 +404,11 @@ pageHome = function pageHome(){
       const W=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!==OWNER_UID&&u.role!=="admin");
       const D=ds.docs.map(d=>d.data()).filter(d=>inW(d.start)), F=fs.docs.map(d=>d.data()).filter(f=>inW(f.at)), R=rs.docs.map(d=>d.data()).filter(r=>inW(r.at)), C=cs.docs.map(d=>d.data()).filter(c=>inW(c.at));
       const hrs=id=>D.filter(d=>d.uid===id).reduce((t,d)=>t+Math.max(0,((toD(d.end)||new Date())-toD(d.start))/36e5),0);
-      const rows=W.map(u=>({n:u.name||"वर्कर",h:hrs(u.id),f:F.filter(f=>f.uid===u.id).length,c:C.filter(c=>c.ref===u.id).length,k:R.filter(r=>r.uid===u.id).reduce((t,r)=>t+(+r.cnt||0),0),dd:new Set(D.filter(d=>d.uid===u.id).map(d=>toD(d.start).toDateString())).size})).sort((a,b)=>b.h-a.h);
+      const rows=W.map(u=>({n:u.name||"सारथी",h:hrs(u.id),f:F.filter(f=>f.uid===u.id).length,c:C.filter(c=>c.ref===u.id).length,k:R.filter(r=>r.uid===u.id).reduce((t,r)=>t+(+r.cnt||0),0),dd:new Set(D.filter(d=>d.uid===u.id).map(d=>toD(d.start).toDateString())).size})).sort((a,b)=>b.h-a.h);
       const fd=t=>`${t.getDate()}/${t.getMonth()+1}`, tot=rows.reduce((t,r)=>t+r.h,0);
       const S=[["🎬 हफ़्ते का सार",[fd(new Date(T0))+" से "+fd(new Date())+" तक","MASTER CONNECTOR"]],
-        ["📊 पूरी टीम",["⏱️ कुल ड्यूटी: "+tot.toFixed(1)+" घंटे","📞 follow-up: "+F.length,"🧳 नए ग्राहक: "+C.length,"📝 रिपोर्ट: "+R.length]],
-        ...rows.map(r=>["👷 "+r.n,["⏱️ "+r.h.toFixed(1)+" घंटे · "+r.dd+" दिन","📞 follow-up: "+r.f,"🧳 नए ग्राहक: "+r.c,"🔢 काम: "+r.k]]),
+        ["📊 पूरी टीम",["⏱️ कुल ड्यूटी: "+tot.toFixed(1)+" घंटे","📞 follow-up: "+F.length,"🧳 नए लाभ मित्र: "+C.length,"📝 रिपोर्ट: "+R.length]],
+        ...rows.map(r=>["👷 "+r.n,["⏱️ "+r.h.toFixed(1)+" घंटे · "+r.dd+" दिन","📞 follow-up: "+r.f,"🧳 नए लाभ मित्र: "+r.c,"🔢 काम: "+r.k]]),
         ...(rows.length?[["🏆 सबसे ज़्यादा समय",[rows[0].n,rows[0].h.toFixed(1)+" घंटे"]]]:[]),["🙏 धन्यवाद",["अगले हफ़्ते और बेहतर!"]]];
       const cv=document.createElement("canvas"); cv.width=720; cv.height=1280; const x=cv.getContext("2d");
       const draw=(i)=>{ const g=x.createLinearGradient(0,0,0,1280); g.addColorStop(0,"#14213d"); g.addColorStop(1,"#1a56a8"); x.fillStyle=g; x.fillRect(0,0,720,1280);
@@ -477,22 +477,22 @@ showPay = function showPay(u){
     <label>सैलरी (₹)</label><div class="row"><input id="pAmt" inputmode="numeric" placeholder="जैसे 12000" value="${+v.amt||""}" style="flex:2"><select id="pPer" style="flex:1"><option value="month">महीना</option><option value="day" ${v.per==="day"?"selected":""}>दिन</option></select></div>
     <label>कमीशन</label><div class="row"><input id="pCom" inputmode="decimal" placeholder="जैसे 5" value="${+v.comm||""}" style="flex:2"><select id="pCt" style="flex:1"><option value="pct">% बिक्री</option><option value="fix" ${v.ct==="fix"?"selected":""}>₹ हर काम</option></select></div>
     <label>नोट (वैकल्पिक)</label><input id="pNote" maxlength="60" placeholder="जैसे: हर काम पर" value="${esc(v.note||"")}">
-    <label>🎯 रोज़ का टारगेट (कितने ग्राहकों का follow-up)</label><input id="pTgt" inputmode="numeric" maxlength="3" placeholder="जैसे 10 (खाली = कोई टारगेट नहीं)" value="${+v.tgt||""}">
+    <label>🎯 रोज़ का टारगेट (कितने लाभ मित्रों का follow-up)</label><input id="pTgt" inputmode="numeric" maxlength="3" placeholder="जैसे 10 (खाली = कोई टारगेट नहीं)" value="${+v.tgt||""}">
     <div style="margin-top:12px"><button id="pSave" style="width:100%">सेव करें</button></div>
-    <p class="muted">वर्कर अपने ऐप में अपनी सैलरी/कमीशन देख सकेगा, दूसरों की नहीं।</p></div>`;
+    <p class="muted">सारथी अपने ऐप में अपनी सैलरी/कमीशन देख सकेगा, दूसरों की नहीं।</p></div>`;
   $("#px").onclick=()=>p.classList.add("hidden");
   $("#pSave").onclick=async()=>{ const amt=Math.max(0,parseInt($("#pAmt").value.replace(/\D/g,""))||0), comm=Math.max(0,parseFloat($("#pCom").value)||0);
     if($("#pCt").value==="pct" && comm>100) return toast("कमीशन 100% से ज़्यादा नहीं");
     try{ await updUser(u.id,{pay:{amt,per:$("#pPer").value,comm,ct:$("#pCt").value,note:$("#pNote").value.trim().slice(0,60),tgt:Math.min(500,Math.max(0,parseInt($("#pTgt").value)||0))}}); toast("💰 सेव हुआ"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
 };
 pageWorkers = function pageWorkers(){
-  app.innerHTML = `${isOwner?`<div class="card"><h3>नया वर्कर जोड़ें</h3>
+  app.innerHTML = `${isOwner?`<div class="card"><h3>नया सारथी जोड़ें</h3>
     <label>नाम</label><input id="wn">
     <label>मोबाइल नंबर या ईमेल (लॉगिन के लिए)</label><input id="we">
     <label>पासवर्ड (अपने-आप बना — चाहें तो बदलें)</label><input id="wp" type="text" style="font-weight:700;letter-spacing:1px">
     <label>शिफ्ट</label><select id="ws"><option value="morning">सुबह</option><option value="evening">शाम</option></select>
-    <div style="margin-top:12px"><button id="addW" style="width:100%">वर्कर जोड़ें</button></div>
-    <p class="muted">पासवर्ड आपके रिकॉर्ड में सेव रहेगा (वर्कर लिस्ट में 🔑)। ये मोबाइल नंबर और पासवर्ड वर्कर को दे दें।</p></div>
+    <div style="margin-top:12px"><button id="addW" style="width:100%">सारथी जोड़ें</button></div>
+    <p class="muted">पासवर्ड आपके रिकॉर्ड में सेव रहेगा (सारथी लिस्ट में 🔑)। ये मोबाइल नंबर और पासवर्ड सारथी को दे दें।</p></div>
     <div class="card" style="border:2px solid #16a34a"><h3>➕ नंबर डालिए, सही ऐप खुद जाएगा</h3>
     <div class="row" style="gap:8px"><button id="kS" class="ok" style="flex:1">🚗 सारथी</button><button id="kM" class="sec" style="flex:1">🤝 लाभ मित्र</button></div>
     <p class="muted" id="kH" style="margin:8px 0">सारथी को पहले छोटे फ़ॉर्म का लिंक जाएगा, फ़ॉर्म भरते ही वहीं ऐप (APK) मिलेगा।</p>
@@ -500,12 +500,7 @@ pageWorkers = function pageWorkers(){
     <label>शिफ्ट</label><select id="is"><option value="morning">सुबह</option><option value="evening">शाम</option></select></div>
     <div class="row" style="margin-top:12px"><button class="ok" id="inv" style="flex:1">📲 WhatsApp पर भेजें</button><button class="sec" id="invSms" style="flex:1">💬 SMS से भेजें</button></div>
     <div class="list" id="invList" style="margin-top:10px"></div></div>`:""}
-    ${isOwner?`<button id="swOpen" style="width:100%;margin-bottom:10px;background:#1c7ed6">💻 सॉफ़्टवेयर टीम: काम दें, हाल देखें</button>`:""}<div class="card"><div class="between"><h3 style="margin:0">सभी लोग</h3>${delSwBtn()}</div><div class="list" id="wl" style="margin-top:8px"></div></div>
-    ${isOwner?`<div class="card" style="border:2px solid #c0262d"><h3>🧹 पुराना डेटा साफ़ करें</h3>
-      <p class="muted">आपको छोड़कर सारे वर्कर/कर्मचारी, उनकी KYC-फ़ोटो-वीडियो, ड्यूटी रिपोर्ट, कमांड, फ़ाइलें, WhatsApp बुलावे और DIP ग्राहक लिस्ट (Device, ट्रायल, अर्ज़ी) हमेशा के लिए हट जाएँगे। DIP चालू/बंद सेटिंग बनी रहेगी।</p>
-      <label>पक्का करने के लिए लिखें: <b>हटाओ</b></label><input id="wipeTxt" autocomplete="off">
-      <div style="margin-top:10px"><button id="wipeGo" style="width:100%;background:#c0262d">🗑️ सब पुराना डेटा हटाएँ</button></div>
-      <p class="muted" id="wipeNote"></p></div>`:""}`;
+    ${isOwner?`<button id="swOpen" style="width:100%;margin-bottom:10px;background:#1c7ed6">💻 सॉफ़्टवेयर टीम: काम दें, हाल देखें</button>`:""}<div class="card"><div class="between"><h3 style="margin:0">सभी लोग</h3>${delSwBtn()}</div><div class="list" id="wl" style="margin-top:8px"></div></div>`;
   if($("#swOpen")) $("#swOpen").onclick=()=>go("swb");
   if(isOwner){
     const joinMsg_=c=>window.__tm.joinMsg(c,""), joinSend_=(m,t,v)=>window.__tm.joinSend(m,t,v);
@@ -545,7 +540,7 @@ pageWorkers = function pageWorkers(){
     }catch(e){ $("#trialNote").textContent="⚠️ "+errMsg(e); }
     b.disabled=false; b.dataset.sure=""; b.textContent="🧪 ट्रायल डेटा रीसेट करें";
   };
-  if(isOwner) $("#wipeGo").onclick = async () => {
+  if(isOwner) if($("#wipeGo")) $("#wipeGo").onclick = async () => {
     if($("#wipeTxt").value.trim()!=="हटाओ") return toast("पहले डिब्बे में 'हटाओ' लिखें");
     const b=$("#wipeGo"); b.disabled=true; let total=0;
     const COLS=["reports","dutyVid","kycVideo","kyc","duty","acks","commands","files","invites","dipPlanReq","dipCustomers","dipDevices","users"];
@@ -575,7 +570,7 @@ pageWorkers = function pageWorkers(){
       toast(`✅ ${name} जोड़ा गया — पासवर्ड: ${pass}`); ["#wn","#we"].forEach(s=>$(s).value=""); $("#wp").value=genPw();
     }catch(e){ toast(errMsg(e)); }
     try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(e){}
-    b.disabled=false; b.textContent="वर्कर जोड़ें";
+    b.disabled=false; b.textContent="सारथी जोड़ें";
   };
   let lastWS=null; window.__mcDelW=()=>{ if(lastWS && $("#wl")) renderWL(lastWS); };
   const renderWL = s => {
@@ -587,6 +582,10 @@ pageWorkers = function pageWorkers(){
       ${!owner&&payText(u.pay)?`<div class="muted" style="margin-top:4px">💰 ${esc(payText(u.pay))}</div>`:""}
       ${isOwner&&owner?`<div class="row" style="margin-top:8px"><button class="sec sm" data-a="name" data-id="${u.id}">✏️ मेरा नाम बदलें</button></div>`:""}
       ${isOwner&&!owner?`<div class="row" style="margin-top:8px;flex-wrap:wrap">
+        <button class="ok sm" data-a="hb" data-id="${u.id}">💰 हिसाब</button>
+        <button class="sec sm" data-a="kg" data-id="${u.id}">📂 कागज़</button>
+        <button class="${u.active===false?"ok":"bad"} sm" data-a="act" data-id="${u.id}">${u.status==="pending"?"✅ मंज़ूरी दें":u.active===false?"चालू करें":"बंद करें"}</button></div>
+        <details data-ob="${u.id}"${(window.__obK||new Set()).has(u.id)?" open":""} style="margin-top:6px"><summary style="cursor:pointer;padding:6px 0;font-size:15px">⚙️ और बटन</summary><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <button class="sec sm" data-a="name" data-id="${u.id}">✏️ नाम</button>
         <button class="sec sm" data-a="shift" data-id="${u.id}">शिफ्ट बदलें</button>
         <button class="sec sm" data-a="pay" data-id="${u.id}">💰 सैलरी/कमीशन/टारगेट</button>
@@ -596,13 +595,12 @@ pageWorkers = function pageWorkers(){
         <button class="sec sm" data-a="pwr" data-id="${u.id}">🔁 नया पासवर्ड</button>
         <button class="sm" data-a="tg" data-id="${u.id}" style="background:${u.tgLinked?"#0a7d3b":"#229ED9"}">✈️ ${u.tgLinked?"Telegram ✔":"Telegram जोड़ें"}</button>
         <button class="sm" data-a="kind" data-id="${u.id}" style="background:${u.kind==="soft"?"#1c7ed6":"#495057"}">${u.kind==="soft"?"💻 सॉफ़्टवेयर ✔ (मार्केटिंग में करें)":"💻 सॉफ़्टवेयर में करें"}</button>
-        ${u.invite?`<button class="sec sm" data-a="kyc" data-id="${u.id}">🪪 KYC</button>`:""}
-        ${mcDelOn()?`<button class="bad sm" data-a="del" data-id="${u.id}">🗑️ हटाएँ</button>`:""}
-        <button class="${u.active===false?"ok":"bad"} sm" data-a="act" data-id="${u.id}">${u.status==="pending"?"✅ मंज़ूरी दें":u.active===false?"चालू करें":"बंद करें"}</button></div>`:""}</div>`;
+        ${mcDelOn()?`<button class="bad sm" data-a="del" data-id="${u.id}">🗑️ हटाएँ</button>`:""}</div></details>`:""}</div>`;
     }).join("");
     if(isOwner) $("#wl").querySelectorAll(".kpw").forEach(async el=>{ if(el.querySelector(".pwcp")) return; const id=el.dataset.uid;
       if(!(id in kycPw)) await findPw({id});
-      el.innerHTML = kycPw[id] ? pwRow(kycPw[id]) : "🔑 पासवर्ड रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर ऊपर 'वर्कर जोड़ें' से दोबारा जोड़ें, नया पासवर्ड यहीं दिखेगा"; });
+      el.innerHTML = kycPw[id] ? pwRow(kycPw[id]) : "🔑 पासवर्ड रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर ऊपर 'सारथी जोड़ें' से दोबारा जोड़ें, नया पासवर्ड यहीं दिखेगा"; });
+    window.__obK=window.__obK||new Set(); $("#wl").querySelectorAll("[data-ob]").forEach(d=>d.ontoggle=()=>{ if(d.open) window.__obK.add(d.dataset.ob); else window.__obK.delete(d.dataset.ob); });
     $("#wl").querySelectorAll("button[data-a]").forEach(b=>b.onclick=async()=>{
       const u=rows.find(r=>r.id===b.dataset.id); const r=doc(db,"users",u.id);
       try{
@@ -612,6 +610,7 @@ pageWorkers = function pageWorkers(){
         if(b.dataset.a==="del"){ if(!mcDelOn()) return; if(!confirm("🗑️ "+(u.name||"इस व्यक्ति")+" को पूरी तरह हटाएँ?\nवह लॉगिन नहीं कर पाएगा। यह वापस नहीं आएगा।")) return;
           await deleteDoc(r); toast("🗑️ हटाया: "+(u.name||"")); return; }
         if(b.dataset.a==="kyc"){ return showKyc(u); }
+        if(b.dataset.a==="hb"||b.dataset.a==="kg"){ await teamLoad(); return window.__tm[b.dataset.a==="hb"?"hisabU":"kagazU"](u); }
         if(b.dataset.a==="tg"){ return tgLink(u); }
         if(b.dataset.a==="ref"){ return showRefLink(u); }
         if(b.dataset.a==="pwr"){ if(!confirm(u.name+" का लॉगिन पासवर्ड बदलकर नया बनाऊँ? पुराना काम नहीं करेगा।")) return; await pwReset(u); return; }
@@ -619,7 +618,7 @@ pageWorkers = function pageWorkers(){
         if(b.dataset.a==="note"){ const t=(prompt("⭐ तारीफ़ या ⚠️ सलाह लिखें — "+u.name+" को उसके ऐप में दिखेगी (सलाह हो तो शुरू में ! लगाएँ):")||"").trim(); if(!t) return;
           const warn=t.startsWith("!"); await addDoc(collection(db,"wreq"),{uid:u.id,name:u.name||"",kind:"note",text:t.replace(/^!\s*/,"").slice(0,300),tone:warn?"warn":"good",status:"new",at:serverTimestamp(),by:me.uid}); toast(warn?"⚠️ सलाह भेजी":"⭐ तारीफ़ भेजी"); return; }
         if(b.dataset.a==="name"){ const n=(prompt("नया नाम लिखें:", u.name||"")||"").trim().slice(0,40); if(!n || n===u.name) return; await updUser(u.id,{name:n}); if(u.id===me.uid){ profile.name=n; $("#who").textContent=`${n} · मुख्य एडमिन`; } }
-        if(b.dataset.a==="act"){ if(!confirm(u.status==="pending"?"KYC देख ली? इस वर्कर को मंज़ूरी दें?":u.active===false?"अकाउंट चालू करें?":"अकाउंट बंद करें? ये व्यक्ति लॉगिन नहीं कर पाएगा।")) return; await updUser(u.id,{active:u.active===false,status:u.active===false?"approved":"blocked"}); }
+        if(b.dataset.a==="act"){ if(!confirm(u.status==="pending"?"KYC देख ली? इस सारथी को मंज़ूरी दें?":u.active===false?"अकाउंट चालू करें?":"अकाउंट बंद करें? ये व्यक्ति लॉगिन नहीं कर पाएगा।")) return; await updUser(u.id,{active:u.active===false,status:u.active===false?"approved":"blocked"}); }
         toast("बदलाव सेव हुआ");
       }catch(e){ toast(errMsg(e)); }
     });
@@ -628,13 +627,13 @@ pageWorkers = function pageWorkers(){
 };
 pageCmd = function pageCmd(){
   app.innerHTML = `${canEdit?`<div class="card"><h3>नई कमांड भेजें</h3>
-    <label>किसे</label><select id="ct"><option value="all">सभी वर्कर</option></select>
+    <label>किसे</label><select id="ct"><option value="all">सभी सारथी</option></select>
     <label>संदेश / काम</label><textarea id="cx" maxlength="1000" placeholder="जैसे: आज 10 बजे सभी ट्रेनिंग कॉल पर आएँ"></textarea>
     <label>⏱️ टाइमर — कितने समय में काम पूरा हो</label><select id="cdue"><option value="0">बिना टाइमर (1 घंटे बाद एक बार याद)</option><option value="30">30 मिनट</option><option value="60">1 घंटा</option><option value="120">2 घंटे</option><option value="240">4 घंटे</option><option value="480">8 घंटे</option></select>
-    <div style="background:#fff7d6;border:1px solid #f5c518;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px">💡 वर्कर को भेजना हो → ऊपर "किसे" चुनें और <b>भेजें</b> दबाएँ।<br>📱 किसी भी नंबर पर भेजना हो → नीचे नंबर डालें और WhatsApp या Telegram दबाएँ।</div>
+    <div style="background:#fff7d6;border:1px solid #f5c518;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:13px">💡 सारथी को भेजना हो → ऊपर "किसे" चुनें और <b>भेजें</b> दबाएँ।<br>📱 किसी भी नंबर पर भेजना हो → नीचे नंबर डालें और WhatsApp या Telegram दबाएँ।</div>
     <label>📱 नंबर पर भेजें (कोई भी)</label><div class="row" style="gap:6px"><input id="cnum" inputmode="numeric" maxlength="13" placeholder="10 अंक" style="flex:2"><button class="ok sm" id="cnWa" style="flex:1">💬 WhatsApp</button><button class="sm" id="cnTg" style="flex:1;background:#229ED9">✈️ Telegram</button></div>
     <label>लिंक (वैकल्पिक: फ़ाइल, वीडियो, कॉल)</label><input id="cl" type="url" placeholder="https://">
-    <label class="row" style="color:var(--ink)"><input type="checkbox" id="ca" style="width:auto;flex:none"> <span>वर्कर के फ़ोन पर लिंक अपने आप खुल जाए</span></label>
+    <label class="row" style="color:var(--ink)"><input type="checkbox" id="ca" style="width:auto;flex:none"> <span>सारथी के फ़ोन पर लिंक अपने आप खुल जाए</span></label>
     <div style="margin-top:12px"><button id="cs" style="width:100%">भेजें</button></div>
     <p class="muted">यही कमांड DIP Master AI के ऐप बोर्ड (👷) में भी दिखती है।</p></div>`:""}
     <div class="card"><h3>${canEdit?"भेजी गई कमांड":"मेरी सूचनाएँ"}</h3><div class="list" id="clist"></div></div>
@@ -658,7 +657,7 @@ pageCmd = function pageCmd(){
     const act = users.filter(u=>u.role!=="admin" && u.active!==false).length;
     el.innerHTML = rows.map(c=>{ const to=cmdTo(c), link=cmdLink(c);
       const A=acks.filter(a=>a.cmd===c.id), dn=A.filter(a=>a.status==="done"), sn=A.filter(a=>a.status==="seen"), mine=canEdit?null:myAcks[c.id];
-      return `<div><div class="between"><span class="muted">${fmtD(c.createdAt)} ${fmtT(c.createdAt)} · ${to==="all"?"सभी":esc(c.toName||users.find(u=>u.id===to)?.name||"एक वर्कर")}${c.byName?" · "+esc(c.byName):""}</span>${canEdit?`<button class="sec sm" data-del="${c.id}">हटाएँ</button>`:""}</div>
+      return `<div><div class="between"><span class="muted">${fmtD(c.createdAt)} ${fmtT(c.createdAt)} · ${to==="all"?"सभी":esc(c.toName||users.find(u=>u.id===to)?.name||"एक सारथी")}${c.byName?" · "+esc(c.byName):""}</span>${canEdit?`<button class="sec sm" data-del="${c.id}">हटाएँ</button>`:""}</div>
       <div style="white-space:pre-wrap;margin-top:4px">${linkify(c.text)}</div>${c.dueMin?(()=>{ const t0=toD(c.createdAt)?.getTime()||Date.now(), left=Math.round((t0+c.dueMin*60e3-Date.now())/60e3); const all=to==="all"?act:1; return `<div style="margin-top:4px;font-weight:700;color:${dn.length>=all?"#2e9d5a":left<0?"#c0262d":"#b45309"}">⏱️ टाइमर ${c.dueMin} मिनट · ${dn.length>=all?"✅ सबका काम हो गया":left<0?"🔴 समय निकल गया — याद भेज दी गई":"⏳ "+left+" मिनट बाकी"}</div>`; })():""}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a>`:""}
       ${canEdit?`<div class="muted" style="margin-top:4px">✅ हो गया: ${dn.length}/${to==="all"?act:1}${dn.length?" ("+esc(dn.map(a=>a.name).join(", "))+")":""}<br>👁 सिर्फ़ देखा: ${sn.length}${sn.length?" ("+esc(sn.map(a=>a.name).join(", "))+")":""}</div>${A.filter(a=>a.reply).map(a=>`<div style="margin-top:6px;background:#eef6ff;border-radius:10px;padding:8px"><b>💬 ${esc(a.name)}:</b> ${esc(a.reply)} <span class="muted">${a.replyAt?fmtT(a.replyAt):""}</span><br><button class="sec sm" data-rto="${esc(a.uid)}" data-rname="${esc(a.name)}" style="margin-top:4px;width:auto">↩️ जवाब दें</button></div>`).join("")}`
         : (mine==="done"?`<span class="pill ok">✅ हो गया</span>`:`<button class="ok sm" data-done="${c.id}" style="margin-top:6px">✅ हो गया</button>`)+` <button class="sec sm" data-rep="${c.id}" style="margin-top:6px;width:auto">✍️ जवाब</button>`}</div>`; }).join("") || `<p class="muted">अभी कुछ नहीं</p>`;
@@ -671,8 +670,8 @@ pageCmd = function pageCmd(){
   if(canEdit){
     let custs=[];
     const fillSel = () => { const sel=$("#ct"); if(!sel) return; const v=sel.value;
-      sel.innerHTML=`<optgroup label="👷 वर्कर"><option value="all">सभी वर्कर</option>`+users.filter(u=>u.id!==OWNER_UID&&u.role!=="admin").map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("")+`</optgroup>`
-        +(custs.length?`<optgroup label="🧳 ग्राहक (DIP Tour)"><option value="call">🧳 सभी ग्राहक (${custs.length})</option>`+custs.map(c=>`<option value="c:${c.id}">🧳 ${esc(c.name)} · ${esc(c.mobile||"")}</option>`).join("")+`</optgroup>`:"");
+      sel.innerHTML=`<optgroup label="👷 सारथी"><option value="all">सभी सारथी</option>`+users.filter(u=>u.id!==OWNER_UID&&u.role!=="admin").map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join("")+`</optgroup>`
+        +(custs.length?`<optgroup label="🧳 लाभ मित्र (DIP Tour)"><option value="call">🧳 सभी लाभ मित्र (${custs.length})</option>`+custs.map(c=>`<option value="c:${c.id}">🧳 ${esc(c.name)} · ${esc(c.mobile||"")}</option>`).join("")+`</optgroup>`:"");
       sel.value=v||"all"; if(!sel.value) sel.value="all"; };
     psub(onSnapshot(collection(db,"users"), s => { users = s.docs.map(d=>({id:d.id,...d.data()})); fillSel(); draw(); }));
     if(false) psub(onSnapshot(collection(db,"tCustomers"), s => { custs = s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||"").localeCompare(b.name||"")); fillSel(); }, ()=>{}));
@@ -683,11 +682,11 @@ pageCmd = function pageCmd(){
       if(!text) return toast("संदेश लिखें");
       if(link && !/^https:\/\//.test(link)) return toast("लिंक https:// से शुरू होना चाहिए");
       const to=$("#ct").value, u=users.find(x=>x.id===to);
-      if(to==="call"){ const full=[text,link].filter(Boolean).join("\n"); if(!custs.length) return toast("अभी कोई ग्राहक नहीं");
+      if(to==="call"){ const full=[text,link].filter(Boolean).join("\n"); if(!custs.length) return toast("अभी कोई लाभ मित्र नहीं");
         try{ for(let i=0;i<custs.length;i+=400){ const bt=writeBatch(db); custs.slice(i,i+400).forEach(c=>bt.set(doc(collection(db,"tMsgs")),{uid:c.id,from:"a",text:full.slice(0,500),at:serverTimestamp()})); await bt.commit(); }
-          tMail(`📢 सभी ${custs.length} ग्राहकों को संदेश`,{"संदेश":full,"किसको":custs.map(c=>c.name).join(", "),"समय":new Date().toLocaleString("hi-IN")});
-          toast(`✅ सभी ${custs.length} ग्राहकों के ऐप में भेजा`); $("#cx").value=""; $("#cl").value=""; }catch(e){ toast(errMsg(e)); } return; }
-      if(to.startsWith("c:")){ const c=custs.find(x=>"c:"+x.id===to); if(!c) return toast("ग्राहक नहीं मिला"); const full=[text,link].filter(Boolean).join("\n");
+          tMail(`📢 सभी ${custs.length} लाभ मित्रों को संदेश`,{"संदेश":full,"किसको":custs.map(c=>c.name).join(", "),"समय":new Date().toLocaleString("hi-IN")});
+          toast(`✅ सभी ${custs.length} लाभ मित्रों के ऐप में भेजा`); $("#cx").value=""; $("#cl").value=""; }catch(e){ toast(errMsg(e)); } return; }
+      if(to.startsWith("c:")){ const c=custs.find(x=>"c:"+x.id===to); if(!c) return toast("लाभ मित्र नहीं मिला"); const full=[text,link].filter(Boolean).join("\n");
         try{ await addDoc(collection(db,"tMsgs"),{uid:c.id,from:"a",text:full.slice(0,500),at:serverTimestamp()}); tMail("💬 DIP Tour संदेश → "+c.name,{"ग्राहक":c.name,"मोबाइल":c.mobile,"आपका संदेश":full,"समय":new Date().toLocaleString("hi-IN")},c.mail);
           toast(`✅ ${c.name} के ऐप में भेजा — WhatsApp/Telegram पर भी भेजना हो तो नीचे बटन दबाएँ`); }catch(e){ toast(errMsg(e)); } return; }
       try{ await addDoc(collection(db,"commands"),{text,to,toName:u?u.name:"सब",kind:link?"link":"msg",ref:link,autoOpen:$("#ca").checked,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp(),...(+$("#cdue").value?{dueMin:+$("#cdue").value}:{})}); $("#cdue").value="0"; $("#cx").value="";$("#cl").value="";$("#ca").checked=false; toast("कमांड भेजी गई"); }catch(e){ toast(errMsg(e)); }
@@ -699,19 +698,19 @@ pageCmd = function pageCmd(){
 };
 pageDip = function pageDip(){
   const hrs=[...Array(24)].map((_,i)=>`<option value="${i+1}">${i+1} घंटे</option>`).join("");
-  app.innerHTML = `<div class="card"><div class="between"><span><h3 style="margin:0">DIP Master AI — सारे ग्राहक</h3><span class="muted" id="dipSt">लोड हो रहा है…</span></span><span class="pill" id="dipPill">—</span></div>
+  app.innerHTML = `<div class="card"><div class="between"><span><h3 style="margin:0">DIP Master AI — सारे लाभ मित्र</h3><span class="muted" id="dipSt">लोड हो रहा है…</span></span><span class="pill" id="dipPill">—</span></div>
       ${canEdit?`<label>कितनी देर चालू रहे</label><select id="dipH"><option value="0">जब तक मैं बंद न करूँ</option>${hrs}</select>
       <div class="row" style="margin-top:10px"><button class="ok" id="dipOn" style="flex:1">▶️ चालू करें</button><button class="bad" id="dipOff" style="flex:1">⏹ बंद करें</button></div>
       <p class="muted" style="margin-top:6px">चालू रहते "चालू करें" दोबारा दबाने से समय बदल/बढ़ जाता है। समय पूरा होते ही सबका ऐप अपने-आप बंद।</p>`:""}</div>
-    ${canEdit?`<div class="card"><h3>ग्राहकों के लिए मैसेज</h3><p class="muted">बंद होने पर ऐप में दिखेगा।</p><textarea id="dipMsg" maxlength="300"></textarea><div style="margin-top:8px"><button class="sec" id="dipMsgSave" style="width:100%">मैसेज सेव करें</button></div></div>
+    ${canEdit?`<div class="card"><h3>लाभ मित्रों के लिए मैसेज</h3><p class="muted">बंद होने पर ऐप में दिखेगा।</p><textarea id="dipMsg" maxlength="300"></textarea><div style="margin-top:8px"><button class="sec" id="dipMsgSave" style="width:100%">मैसेज सेव करें</button></div></div>
     <div class="card"><h3>🎁 फ़्री ट्रायल</h3><label class="row" style="align-items:center;gap:8px"><input type="checkbox" id="trOn" style="width:auto"> नए फ़ोन को फ़्री ट्रायल</label>
       <label>ट्रायल के दिन</label><input id="trD" type="number" min="1" max="60" value="7"><div style="margin-top:8px"><button class="sec" id="trSave" style="width:100%">ट्रायल सेटिंग सेव करें</button></div></div>
-    <div class="card"><h3>🔑 प्लान दें (Device ID से)</h3><p class="muted">ग्राहक के ऐप में बंद स्क्रीन पर उसकी Device ID दिखती है (DIP-XXXXXXXX)।</p>
+    <div class="card"><h3>🔑 प्लान दें (Device ID से)</h3><p class="muted">लाभ मित्र के ऐप में बंद स्क्रीन पर उसकी Device ID दिखती है (DIP-XXXXXXXX)।</p>
       <label>Device ID</label><input id="pvId" placeholder="DIP-XXXXXXXX" autocapitalize="characters"><label>नाम (वैकल्पिक)</label><input id="pvN">
       <label>प्लान</label><select id="pvD"><option value="30">30 दिन</option><option value="90">90 दिन</option><option value="180">180 दिन</option><option value="365">365 दिन</option></select>
       <div style="margin-top:10px"><button id="pvGo" style="width:100%">✅ प्लान दें</button></div></div>
-    <div class="card"><h3>📝 प्लान की अर्ज़ियाँ <span class="pill warn" id="prN">0</span></h3><p class="muted">ट्रायल खत्म होने पर ग्राहक ऐप से फ़ॉर्म भेजते हैं। पैसे मिलने के बाद "✅ प्लान दें" दबाएँ।</p><div class="list" id="prl"></div></div>
-    <div class="card"><h3>📱 ग्राहकों के फ़ोन</h3><div class="list" id="dvl"></div></div>`:""}`;
+    <div class="card"><h3>📝 प्लान की अर्ज़ियाँ <span class="pill warn" id="prN">0</span></h3><p class="muted">ट्रायल खत्म होने पर लाभ मित्र ऐप से फ़ॉर्म भेजते हैं। पैसे मिलने के बाद "✅ प्लान दें" दबाएँ।</p><div class="list" id="prl"></div></div>
+    <div class="card"><h3>📱 लाभ मित्रों के फ़ोन</h3><div class="list" id="dvl"></div></div>`:""}`;
   let ctl={}; const tick=()=>{ const on=(ctl.on ?? ctl.enabled)===true, u=ctl.until&&ctl.until.toMillis?ctl.until.toMillis():0, live=on && (!u || Date.now()<u);
     let t = live ? (u?`🟢 चालू — ${Math.max(0,Math.floor((u-Date.now())/36e5))}:${String(Math.max(0,Math.floor((u-Date.now())%36e5/6e4))).padStart(2,"0")} घंटे बाकी`:"🟢 चालू — जब तक आप बंद न करें") : (on&&u?"🔴 बंद — समय पूरा हुआ":"🔴 बंद");
     $("#dipSt") && ($("#dipSt").textContent=t); const p=$("#dipPill"); if(p){ p.textContent=live?"चालू":"बंद"; p.className="pill "+(live?"ok":"bad"); } };
@@ -722,7 +721,7 @@ pageDip = function pageDip(){
   if(!canEdit) return;
   const save = (o,ok) => setDoc(doc(db,"dip","control"),{...o,updatedAt:serverTimestamp(),by:me.uid},{merge:true}).then(()=>toast(ok)).catch(e=>toast(errMsg(e)));
   $("#dipOn").onclick = () => { const h=+$("#dipH").value; save({on:true,enabled:true,until:h?Timestamp.fromMillis(Date.now()+h*36e5):null}, h?`${h} घंटे के लिए चालू`:"चालू — जब तक आप बंद न करें"); };
-  $("#dipOff").onclick = () => { if(confirm("सारे ग्राहकों का DIP Master AI अभी बंद करें?")) save({on:false,enabled:false,until:null},"सबका ऐप बंद किया"); };
+  $("#dipOff").onclick = () => { if(confirm("सारे लाभ मित्रों का DIP Master AI अभी बंद करें?")) save({on:false,enabled:false,until:null},"सबका ऐप बंद किया"); };
   $("#dipMsgSave").onclick = () => save({msg:$("#dipMsg").value.trim()},"मैसेज सेव हुआ");
   $("#trSave").onclick = () => save({trial:$("#trOn").checked, trialDays:Math.max(1,Math.min(60,+$("#trD").value||7))},"ट्रायल सेटिंग सेव हुई");
   const give = async (id,days,name) => { id=(id||"").trim().toUpperCase(); if(!/^DIP-[A-Z0-9]{8}$/.test(id)) return toast("Device ID ऐसी लिखें: DIP-XXXXXXXX");
@@ -747,7 +746,7 @@ pageDip = function pageDip(){
       return {left, html:`<div><div class="between"><span><b>${esc(d.id)}</b> ${v.name?esc(v.name):""}<br>${st}<span class="muted"> ${fs?"पहली बार: "+fmtD(v.firstSeen):""}${ex?" · तक: "+fmtD(v.exp):""}</span></span></div>
         <div class="row" style="margin-top:6px"><button class="sec sm" data-g="${d.id}" data-d="30">+30</button><button class="sec sm" data-g="${d.id}" data-d="90">+90</button><button class="sec sm" data-g="${d.id}" data-d="180">+180</button><button class="sec sm" data-t="${d.id}" data-v="${v.on===false?1:0}">${v.on===false?"चालू":"बंद"}</button><button class="sm" style="background:#b45309;color:#fff" data-own="${d.id}" data-v="${v.owner===true?0:1}">${v.owner===true?"⭐ हटाओ":"⭐ मेरा फ़ोन"}</button></div></div>`, own:v.owner===true}; });
     rows.sort((a,b)=>(b.own?1:0)-(a.own?1:0) || a.left-b.left);
-    el.innerHTML = rows.map(r=>r.html).join("") || `<p class="muted">अभी किसी ग्राहक ने ऐप नहीं खोला</p>`;
+    el.innerHTML = rows.map(r=>r.html).join("") || `<p class="muted">अभी किसी लाभ मित्र ने ऐप नहीं खोला</p>`;
     el.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>give(b.dataset.g,+b.dataset.d));
     el.querySelectorAll("[data-t]").forEach(b=>b.onclick=async()=>{ try{ await setDoc(doc(db,"dipDevices",b.dataset.t),{on:b.dataset.v==="1"},{merge:true}); }catch(e){ toast(errMsg(e)); } });
     /* ⭐ 22-12 मालिक: अपना फ़ोन — ट्रायल/प्लान के बिना हमेशा चालू (अपने-आप लॉगिन) */
@@ -766,9 +765,9 @@ startVoiceAlerts = function startVoiceAlerts(){
   btn.onclick = async () => {
     const p = $("#popup"); const msg = await vaPending(false);
     p.innerHTML = `<div class="card"><div class="between"><h3 style="margin:0">🔔 बोलकर सूचना</h3><button class="sec sm" id="vpX">बंद</button></div>
-      <p class="muted">नई जॉइनिंग, वर्कर रिपोर्ट, ड्यूटी शुरू/खत्म, हाज़िरी फ़ोटो न देना, आदेश पूरा और प्लान अर्ज़ी आते ही घंटी बजेगी और फ़ोन बोलकर बताएगा (ऐप खुला या पीछे चलता हो तब)।</p>
+      <p class="muted">नई जॉइनिंग, सारथी रिपोर्ट, ड्यूटी शुरू/खत्म, हाज़िरी फ़ोटो न देना, आदेश पूरा और प्लान अर्ज़ी आते ही घंटी बजेगी और फ़ोन बोलकर बताएगा (ऐप खुला या पीछे चलता हो तब)।</p>
       <p><b>${esc(msg)}</b></p>
-      <div class="row"><button class="ok sm" id="vpS">🔊 पेंडिंग काम सुनाओ</button><button class="sec sm" id="vpT">${vaOn()?"🔕 सूचना बंद करें":"🔔 सूचना चालू करें"}</button><button class="sec sm" id="vpR">🔔 घंटी जाँचें</button><button class="sec sm" id="vpH">🆘 वर्कर अर्ज़ियाँ</button><button class="sec sm" id="vpP">📇 सबका डेटा</button><button class="sec sm" id="vpY">🩺 सिस्टम जाँच</button><button class="sec sm" id="vpA">📜 बदलाव</button><button class="sec sm" id="vpQ">📋 कतार</button>${window.Notification&&Notification.permission!=="granted"?`<button class="sec sm" id="vpN">📲 फ़ोन सूचना की अनुमति</button>`:""}</div></div>`;
+      <div class="row"><button class="ok sm" id="vpS">🔊 पेंडिंग काम सुनाओ</button><button class="sec sm" id="vpT">${vaOn()?"🔕 सूचना बंद करें":"🔔 सूचना चालू करें"}</button><button class="sec sm" id="vpR">🔔 घंटी जाँचें</button><button class="sec sm" id="vpH">🆘 सारथी अर्ज़ियाँ</button><button class="sec sm" id="vpP">📇 सबका डेटा</button><button class="sec sm" id="vpY">🩺 सिस्टम जाँच</button><button class="sec sm" id="vpA">📜 बदलाव</button><button class="sec sm" id="vpQ">📋 कतार</button>${window.Notification&&Notification.permission!=="granted"?`<button class="sec sm" id="vpN">📲 फ़ोन सूचना की अनुमति</button>`:""}</div></div>`;
     p.classList.remove("hidden");
     $("#vpX").onclick = () => p.classList.add("hidden");
     $("#vpS").onclick = () => vaSay(msg); $("#vpH").onclick = showHelpList; $("#vpP").onclick = () => showPeople(""); $("#vpA").onclick = showAudit; $("#vpQ").onclick = showQueue; $("#vpY").onclick = () => { p.classList.add("hidden"); const f=document.querySelector(".dva-fab"); if(f){ if(!document.querySelector(".dva")) f.click(); setTimeout(()=>{ const i=document.querySelector(".dva input"); if(i){ i.value="सिस्टम जाँचो"; document.querySelector(".dva .go")?.click(); } }, 300); } };
@@ -782,21 +781,21 @@ startVoiceAlerts = function startVoiceAlerts(){
     if(open.length){ const F=(await getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(300)))).docs.map(d=>d.data());
       const R=(await getDocs(query(collection(db,"reports"),orderBy("at","desc"),limit(100)))).docs.map(d=>d.data());
       for(const d of open){ const ms=v=>toD(v)?.getTime()||0, last=Math.max(ms(d.start), ...F.filter(f=>f.uid===d.uid).map(f=>ms(f.at)), ...R.filter(r=>r.uid===d.uid).map(r=>ms(r.at)));
-        const gap=Date.now()-last; if(last && gap>2*3600e3){ const k="mcIdle_"+d.id+"_"+Math.floor(gap/(2*3600e3)); if(!localStorage.getItem(k)){ localStorage.setItem(k,"1"); vaPush(`ध्यान दें: ${d.name||"वर्कर"} ड्यूटी पर हैं पर ${Math.floor(gap/3600e3)} घंटे से कोई follow-up या रिपोर्ट दर्ज नहीं`, tabGo("home")); } } } }
+        const gap=Date.now()-last; if(last && gap>2*3600e3){ const k="mcIdle_"+d.id+"_"+Math.floor(gap/(2*3600e3)); if(!localStorage.getItem(k)){ localStorage.setItem(k,"1"); vaPush(`ध्यान दें: ${d.name||"सारथी"} ड्यूटी पर हैं पर ${Math.floor(gap/3600e3)} घंटे से कोई follow-up या रिपोर्ट दर्ज नहीं`, tabGo("home")); } } } }
     const kd="mcFupAdm_"+todayKey(); if(!localStorage.getItem(kd) && new Date().getHours()>=9){ localStorage.setItem(kd,"1");
       const due=dueFups((await getDocs(query(collection(db,"followups"),orderBy("at","desc"),limit(1000)))).docs.map(d=>d.data()));
-      if(due.length) vaPush(`आज ${due.length} ग्राहकों से follow-up बाकी: ${due.slice(0,4).map(f=>f.cname+(f.wname?" ("+f.wname+")":"")).join(", ")}`, tabGo("tour")); }
+      if(due.length) vaPush(`आज ${due.length} लाभ मित्रों से follow-up बाकी: ${due.slice(0,4).map(f=>f.cname+(f.wname?" ("+f.wname+")":"")).join(", ")}`, tabGo("tour")); }
   }catch(_){} };
   setTimeout(workChk,20000); const wcIv=setInterval(workChk,10*60000); sub(()=>clearInterval(wcIv));
   /* 💻 PC/लैपटॉप पर काम की अनुमति — आते ही घंटी, जब तक बाकी है हर 5 मिनट याद */
   let pcPend=[];
   sub(onSnapshot(query(collection(db,"devReq"),where("status","==","pending")), s => { pcPend=s.docs.map(d=>d.data());
-    s.docChanges().forEach(c=>{ if(c.type!=="removed" && !c.doc.metadata.hasPendingWrites){ const r=c.doc.data(); vaPush(`ध्यान दें: ${r.name||"वर्कर"} लैपटॉप/PC पर काम की अनुमति माँग रहे हैं — होम पर 30 सेकंड का वीडियो देखकर अनुमति दें`, tabGo("home")); } }); }, ()=>{}));
-  const pcIv=setInterval(()=>{ if(pcPend.length) vaPush(`याद दिलाना: ${pcPend.map(r=>r.name||"वर्कर").join(", ")} की PC पर काम की अनुमति बाकी है`, tabGo("home")); },5*60000); sub(()=>clearInterval(pcIv));
+    s.docChanges().forEach(c=>{ if(c.type!=="removed" && !c.doc.metadata.hasPendingWrites){ const r=c.doc.data(); vaPush(`ध्यान दें: ${r.name||"सारथी"} लैपटॉप/PC पर काम की अनुमति माँग रहे हैं — होम पर 30 सेकंड का वीडियो देखकर अनुमति दें`, tabGo("home")); } }); }, ()=>{}));
+  const pcIv=setInterval(()=>{ if(pcPend.length) vaPush(`याद दिलाना: ${pcPend.map(r=>r.name||"सारथी").join(", ")} की PC पर काम की अनुमति बाकी है`, tabGo("home")); },5*60000); sub(()=>clearInterval(pcIv));
   /* नई जॉइनिंग (मंज़ूरी/एक्सेस माँगना) */
   sub(onSnapshot(collection(db,"users"), vaFirst((s, first) => { if(first) return;
-    s.docChanges().forEach(c => { const u = c.doc.data(); if(c.type==="added" && u.status==="pending") { vaPush(`नई जॉइनिंग: ${u.name||"नया वर्कर"} — KYC जाँचकर अपने-आप मंज़ूरी दे रहा हूँ`, tabGo("workers")); setTimeout(autoApprove, 8000); }
-      if(c.type==="added" && u.status==="auto") vaPush(`नई जॉइनिंग अपने-आप मंज़ूर: ${u.name||"नया वर्कर"} — KYC पूरी थी, लॉगिन चालू`, tabGo("workers")); });
+    s.docChanges().forEach(c => { const u = c.doc.data(); if(c.type==="added" && u.status==="pending") { vaPush(`नई जॉइनिंग: ${u.name||"नया सारथी"} — KYC जाँचकर अपने-आप मंज़ूरी दे रहा हूँ`, tabGo("workers")); setTimeout(autoApprove, 8000); }
+      if(c.type==="added" && u.status==="auto") vaPush(`नई जॉइनिंग अपने-आप मंज़ूर: ${u.name||"नया सारथी"} — KYC पूरी थी, लॉगिन चालू`, tabGo("workers")); });
   }), ()=>{}));
   /* 🆘 पासवर्ड भूले / नंबर बदला अर्ज़ी */
   sub(onSnapshot(collection(db,"help"), vaFirst((s, first) => { if(first) return;
@@ -812,29 +811,29 @@ startVoiceAlerts = function startVoiceAlerts(){
   setTimeout(autoApprove, 5000); watchStuck(); watchSys(); setTimeout(movePwSecrets, 7000);
   /* वर्कर रिपोर्ट */
   sub(onSnapshot(query(collection(db,"reports"),orderBy("at","desc"),limit(5)), vaFirst((s, first) => { if(first) return;
-    s.docChanges().forEach(c => { if(c.type==="added" && !c.doc.metadata.hasPendingWrites){ const r = c.doc.data(); vaPush(`${r.name||"वर्कर"} की नई काम रिपोर्ट आई`, tabGo("home")); } });
+    s.docChanges().forEach(c => { if(c.type==="added" && !c.doc.metadata.hasPendingWrites){ const r = c.doc.data(); vaPush(`${r.name||"सारथी"} की नई काम रिपोर्ट आई`, tabGo("home")); } });
   }), ()=>{}));
   /* ड्यूटी शुरू/खत्म, हाज़िरी फ़ोटो नहीं दी, दूर गया */
   const dPrev = {};
   sub(onSnapshot(query(collection(db,"duty"),orderBy("start","desc"),limit(30)), vaFirst((s, first) => {
     s.docChanges().forEach(c => { const d = c.doc.data(), id = c.doc.id, p = dPrev[id];
       if(!first){
-        if(c.type==="added" && !d.end) vaPush(`${d.name||"वर्कर"} ने ड्यूटी शुरू की`, tabGo("home"));
+        if(c.type==="added" && !d.end) vaPush(`${d.name||"सारथी"} ने ड्यूटी शुरू की`, tabGo("home"));
         else if(c.type==="modified" && p){
-          if(d.end && !p.end) vaPush(`${d.name||"वर्कर"} ने ड्यूटी खत्म की`, tabGo("home"));
-          if(d.idleAlert && !p.idleAlert) vaPush(`ध्यान दें: ${d.name||"वर्कर"} 1 घंटे से फ़ोन पर नहीं हैं`, tabGo("home"));
+          if(d.end && !p.end) vaPush(`${d.name||"सारथी"} ने ड्यूटी खत्म की`, tabGo("home"));
+          if(d.idleAlert && !p.idleAlert) vaPush(`ध्यान दें: ${d.name||"सारथी"} 1 घंटे से फ़ोन पर नहीं हैं`, tabGo("home"));
           /* बॉस 2-12: "30 km जगह से दूर" वाला अलर्ट बंद */
         } }
       dPrev[id] = { end: !!d.end, idleAlert: !!d.idleAlert, awayKm: +d.awayKm||0 }; });
   }), ()=>{}));
   /* आदेश पूरा */
   sub(onSnapshot(query(collection(db,"acks"),orderBy("at","desc"),limit(20)), vaFirst((s, first) => { if(first){ s.docs.forEach(d=>{ const a=d.data(); if(a.reply) vaRep[d.id]=a.reply; }); return; }
-    s.docChanges().forEach(c => { const a = c.doc.data(); if((c.type==="added"||c.type==="modified") && a.reply && vaRep[c.doc.id]!==a.reply){ vaRep[c.doc.id]=a.reply; vaPush(`${a.name||"वर्कर"} का जवाब: ${String(a.reply).slice(0,80)}`, ()=>replyTo(a.uid, a.name||"वर्कर")); } });
-    s.docChanges().forEach(c => { const a = c.doc.data(); if((c.type==="added"||c.type==="modified") && a.status==="done") vaPush(`${a.name||"वर्कर"} ने आदेश पूरा किया`, tabGo("cmd")); });
+    s.docChanges().forEach(c => { const a = c.doc.data(); if((c.type==="added"||c.type==="modified") && a.reply && vaRep[c.doc.id]!==a.reply){ vaRep[c.doc.id]=a.reply; vaPush(`${a.name||"सारथी"} का जवाब: ${String(a.reply).slice(0,80)}`, ()=>replyTo(a.uid, a.name||"सारथी")); } });
+    s.docChanges().forEach(c => { const a = c.doc.data(); if((c.type==="added"||c.type==="modified") && a.status==="done") vaPush(`${a.name||"सारथी"} ने आदेश पूरा किया`, tabGo("cmd")); });
   }), ()=>{}));
   /* DIP प्लान अर्ज़ी */
   if(isOwner) sub(onSnapshot(query(collection(db,"logins"),limit(300)), vaFirst((s, first) => { if(first) return;
-    s.docChanges().forEach(c => { const v = c.doc.data(); if(c.type==="added") vaPush(`${v.name||"वर्कर"} ने नए फ़ोन या ब्राउज़र से लॉगिन किया`, tabGo("workers")); });
+    s.docChanges().forEach(c => { const v = c.doc.data(); if(c.type==="added") vaPush(`${v.name||"सारथी"} ने नए फ़ोन या ब्राउज़र से लॉगिन किया`, tabGo("workers")); });
   }), ()=>{}));
   if(isOwner) sub(onSnapshot(query(collection(db,"dipPlanReq"),limit(200)), vaFirst((s, first) => { if(first) return;
     s.docChanges().forEach(c => { const v = c.doc.data(); if(c.type==="added") vaPush(`नई DIP प्लान अर्ज़ी: ${v.name||""}`, tabGo("dip")); });
@@ -850,11 +849,11 @@ tgLink = async function tgLink(u){
   const mob = mobDigits(u.mobile);
   p.innerHTML = `<div class="card"><div class="between"><h3 style="margin:0">✈️ ${esc(u.name)} — Telegram</h3><button class="sec sm" id="tgx">बंद</button></div>
     ${!m.bot ? `<p>⏳ बॉट अभी चालू नहीं हुआ।</p><p class="muted">1) GitHub → master-connector → Settings → Secrets → Actions में <b>TELEGRAM_BOT_TOKEN</b> नाम से BotFather वाली चाबी डालें।<br>2) Actions → <b>Telegram bot</b> → Run workflow (या 15 मिनट रुकें)।<br>फिर यह बटन दोबारा दबाएँ।</p>`
-    : !t.code ? `<p>⏳ इस वर्कर का कोड अगली बार (15 मिनट में) बनेगा — फिर दबाएँ।</p>`
-    : `${t.chat?`<p style="color:#0a7d3b"><b>✅ Telegram से जुड़ा हुआ</b> — आदेश और नया पासवर्ड अपने-आप वहाँ जाते हैं, वर्कर का जवाब यहाँ घंटी में आता है।</p>`:`<p>वर्कर को यह लिंक भेजें — खोलकर <b>START</b> दबाते ही जुड़ जाएगा (15 मिनट तक लग सकते हैं)।</p>`}
+    : !t.code ? `<p>⏳ इस सारथी का कोड अगली बार (15 मिनट में) बनेगा — फिर दबाएँ।</p>`
+    : `${t.chat?`<p style="color:#0a7d3b"><b>✅ Telegram से जुड़ा हुआ</b> — आदेश और नया पासवर्ड अपने-आप वहाँ जाते हैं, सारथी का जवाब यहाँ घंटी में आता है।</p>`:`<p>सारथी को यह लिंक भेजें — खोलकर <b>START</b> दबाते ही जुड़ जाएगा (15 मिनट तक लग सकते हैं)।</p>`}
        <p style="word-break:break-all"><a href="${esc(link)}" target="_blank" rel="noopener"><b>${esc(link)}</b></a></p>
        <div class="row" style="gap:6px"><button class="sec sm" id="tgc">📋 कॉपी</button>${mob?`<button class="ok sm" id="tgw">💬 WhatsApp पर भेजें</button>`:""}</div>`}
-    <p class="muted" style="margin-top:8px">बॉट: ${m.bot?"@"+esc(m.bot):"—"} · जुड़े वर्कर: ${+m.linked||0}${m.at?` · आखिरी जाँच ${fmtT(m.at)}`:""}</p></div>`;
+    <p class="muted" style="margin-top:8px">बॉट: ${m.bot?"@"+esc(m.bot):"—"} · जुड़े सारथी: ${+m.linked||0}${m.at?` · आखिरी जाँच ${fmtT(m.at)}`:""}</p></div>`;
   $("#tgx").onclick=()=>p.classList.add("hidden");
   const c=$("#tgc"); if(c) c.onclick=()=>{ try{ navigator.clipboard.writeText(msg); toast("📋 कॉपी हुआ"); }catch(_){ toast("कॉपी नहीं हुआ"); } };
   const w=$("#tgw"); if(w) w.onclick=()=>window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg)}`,"_blank");
@@ -888,7 +887,7 @@ aiAction = async function aiAction(q){
       return { text: CA.toHindi(R), say: R.totalChecked ? `${R.totalChecked} में से ${R.totalChecked-R.brokenCount} सही, ${R.brokenCount} टूटे।` : "कोई लिंक नहीं मिला।" }; } }
   const t=" "+String(q).toLowerCase()+" ", has=re=>re.test(t), Q=qLoad();
   if(isOwner && has(/डिलीट|delete|हटाने\s*का|मिटाने\s*का/) && has(/बटन|ऑप्शन|option|button/) && has(/चालू|ऑन|on\b|दो|दिखा|बंद|ऑफ|off|हटा/)){
-    const on=!has(/बंद|ऑफ|off\b|छुपा|हटाओ/); mcDelSet(on); return on?"🗑️ डिलीट बटन चालू — अब हर वर्कर और ग्राहक पर 🗑️ हटाएँ दिखेगा।":"🗑️ डिलीट बटन बंद।"; }
+    const on=!has(/बंद|ऑफ|off\b|छुपा|हटाओ/); mcDelSet(on); return on?"🗑️ डिलीट बटन चालू — अब हर सारथी और लाभ मित्र पर 🗑️ हटाएँ दिखेगा।":"🗑️ डिलीट बटन बंद।"; }
   // ▶️ चलाओ
   if((has(/कतार|क्यू|queue|लाइन/) && has(/चलाओ|शुरू|चालू|करो|पूरा/) && !has(/जोड़|डाल/)) || has(/अगला काम|next task/)){
     const r=await qRunNext(); if(!r) return "📋 कतार में कोई बाकी काम नहीं। जोड़ने के लिए बोलें: \"कतार में जोड़ो: …\"";
@@ -939,7 +938,7 @@ aiAction0 = async function aiAction0(q){
   // 📇 किसी का पूरा डेटा (मोबाइल, WhatsApp, Gmail, Telegram…)
   if(has(/डेटा|डाटा|data|जानकारी|डिटेल|detail|नंबर|ईमेल|मेल|gmail|जीमेल|टेलीग्राम|telegram|व्हाट्सएप|व्हाट्सऐप|whatsapp|संपर्क|कॉन्टैक्ट|contact|पता/) && !has(/पासवर्ड|आदेश|कमांड|काम दो|मंज़ूरी|मंजूरी|अनुमति|शिफ्ट|बदल|कैसे|खाता बंद|खाता चालू/)){
     const all = await allPeople();
-    if(has(/सब|सभी|all|लिस्ट|list/) && !findUsers(q, all).length){ setTimeout(()=>showPeople(""), 300); return `📇 सबका डेटा खोल रहा हूँ — ${all.length} लोग (वर्कर + ग्राहक)। ऊपर नाम लिखकर खोजें, 📥 Excel से फ़ाइल।`; }
+    if(has(/सब|सभी|all|लिस्ट|list/) && !findUsers(q, all).length){ setTimeout(()=>showPeople(""), 300); return `📇 सबका डेटा खोल रहा हूँ — ${all.length} लोग (सारथी + लाभ मित्र)। ऊपर नाम लिखकर खोजें, 📥 Excel से फ़ाइल।`; }
     const m = findUsers(q, all);
     const card = x => ({ text: pText(x), say: `${x.name} की जानकारी स्क्रीन पर है।`, buttons: pLinks(x).map(([l,h]) => ({ label: l, run: async () => { window.open(h, "_blank"); return pText(x); } })) });
     if(m.length === 1) return card(m[0]);
@@ -949,19 +948,19 @@ aiAction0 = async function aiAction0(q){
 
   // ▶️ रुका/पेंडिंग काम पूरा करो — AI खुद आगे बढ़ाए
   if(has(/रुका|रुके|अधूर|पेंडिंग|बाकी काम|कंटिन्यू|continue|आगे बढ़/) && has(/पूरा|कर|कंटिन्यू|continue|बढ़|निपटा|दिला/))
-    return yes("मैं ये करूँगा: (1) KYC पूरी वाली जॉइनिंग मंज़ूर (2) 2 घंटे से अधूरे आदेश वाले हर वर्कर को 🔁 याद का आदेश (3) वर्कर अर्ज़ियों की सूची खोलूँगा", async () => {
+    return yes("मैं ये करूँगा: (1) KYC पूरी वाली जॉइनिंग मंज़ूर (2) 2 घंटे से अधूरे आदेश वाले हर सारथी को 🔁 याद का आदेश (3) सारथी अर्ज़ियों की सूची खोलूँगा", async () => {
       const out = [];
       if(isOwner){ const before = users.filter(u=>u.status==="pending").length; await autoApprove(); const after = (await getDocs(collection(db,"users"))).docs.filter(d=>d.data().status==="pending").length; out.push(`✅ ${before-after} जॉइनिंग मंज़ूर${after?`, ${after} की KYC अधूरी — 🪪 देखें`:""}`); }
       const st = await stuckCmds(); let n = 0;
       for(const c of st) for(const name of c.left){ const u = users.find(x=>x.name===name); if(!u) continue;
         await addDoc(collection(db,"commands"),{text:`🔁 याद: ${c.text}\n(${c.hrs} घंटे से अधूरा — काम करके ✅ हो गया दबाएँ)`,to:u.id,toName:u.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"🤖 AI",createdAt:serverTimestamp()}); n++; }
-      out.push(n ? `🔁 ${n} वर्कर को अधूरे आदेश की याद भेजी` : "✅ कोई आदेश 2 घंटे से अधूरा नहीं");
+      out.push(n ? `🔁 ${n} सारथी को अधूरे आदेश की याद भेजी` : "✅ कोई आदेश 2 घंटे से अधूरा नहीं");
       let hs = []; try{ hs = (await getDocs(collection(db,"help"))).docs.map(d=>d.data()).filter(h=>!h.done); }catch(_){}
-      if(hs.length){ out.push(`🆘 ${hs.length} अर्ज़ी बाकी — सूची खोल दी, WhatsApp बटन दबाएँ`); setTimeout(showHelpList, 1500); } else out.push("✅ कोई वर्कर अर्ज़ी बाकी नहीं");
+      if(hs.length){ out.push(`🆘 ${hs.length} अर्ज़ी बाकी — सूची खोल दी, WhatsApp बटन दबाएँ`); setTimeout(showHelpList, 1500); } else out.push("✅ कोई सारथी अर्ज़ी बाकी नहीं");
       return "रिपोर्ट:\n" + out.join("\n"); });
 
   // 🆘 अर्ज़ियाँ
-  if(has(/अर्ज़ी|अर्जी|अर्ज़ियाँ|अर्जियां/)) { setTimeout(showHelpList, 300); return "🆘 वर्कर अर्ज़ियाँ खोल रहा हूँ — पासवर्ड वाली पर 📲 WhatsApp, नंबर वाली पर 🔁 नया खाता दबाएँ।"; }
+  if(has(/अर्ज़ी|अर्जी|अर्ज़ियाँ|अर्जियां/)) { setTimeout(showHelpList, 300); return "🆘 सारथी अर्ज़ियाँ खोल रहा हूँ — पासवर्ड वाली पर 📲 WhatsApp, नंबर वाली पर 🔁 नया खाता दबाएँ।"; }
 
   // 🧑‍🔧 "Raj को काम दो / सौंपो" → AI पूछे कौन सा काम → आप बोलें → ✅ ओके → काम शुरू (वर्कर के फ़ोन में घंटी)
   if(has(/काम/) && has(/दो|दें|सौंप|असाइन|assign|देना/) && !has(/कैसे|क्या|कितन|बाकी|रुका|पूरा करो/)){
@@ -970,7 +969,7 @@ aiAction0 = async function aiAction0(q){
       next: async task => { task = String(task).trim(); if(task.length < 3) return "काम साफ़ बोलिए — फिर से 'काम दो' बोलें।";
         const ts = String(task).split(/\s+/).map(skel).filter(x=>x.length>=3);
         const f = files.find(x => { const fs = String(x.title||"").split(/\s+/).map(skel); return ts.some(w => fs.some(n => n && (n===w || n.startsWith(w)))); });
-        return yes(`${u?u.name:"सबको"} को काम: "${task}"${f?`\n📎 फ़ाइल साथ: ${f.title}`:""}\nभेजते ही वर्कर के फ़ोन में घंटी बजेगी, 2 घंटे में पूरा न हुआ तो अपने-आप याद।`, async () => {
+        return yes(`${u?u.name:"सबको"} को काम: "${task}"${f?`\n📎 फ़ाइल साथ: ${f.title}`:""}\nभेजते ही सारथी के फ़ोन में घंटी बजेगी, 2 घंटे में पूरा न हुआ तो अपने-आप याद।`, async () => {
           await addDoc(collection(db,"commands"),{text:task,to:u?u.id:"all",toName:u?u.name:"सब",kind:f?"link":"msg",ref:f&&/^https?:/.test(f.url||"")?f.url:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()});
           return `✅ काम शुरू — ${u?u.name:"सबको"} को भेज दिया: "${task}"${f?` (📎 ${f.title})`:""}\nपूरा होते ही आपको घंटी + रिपोर्ट मिलेगी।`; }); } });
     if(has(/सब|सभी|all/)) return give(null);
@@ -1042,9 +1041,9 @@ allPeople = async function allPeople(){
   try{ const us = (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!==OWNER_UID && u.role!=="admin");
     for(const u of us){ let k = {}; if(isOwner && u.invite) try{ k = (await getDoc(doc(db,"kyc",u.id))).data() || {}; }catch(_){}
       const mob = u.mobile || k.mobile || (String(u.email).endsWith("@"+MOB_DOMAIN) ? String(u.email).split("@")[0] : "");
-      out.push({ kind:"👷 वर्कर", name:u.name, mobile:mob, wa:mob, mail:k.mail || (String(u.email).includes("@") && !String(u.email).endsWith("@"+MOB_DOMAIN) ? u.email : ""), tg:k.tg||"",
+      out.push({ kind:"👷 सारथी", name:u.name, mobile:mob, wa:mob, mail:k.mail || (String(u.email).includes("@") && !String(u.email).endsWith("@"+MOB_DOMAIN) ? u.email : ""), tg:k.tg||"",
         extra:[`${shiftName(u.shift)} शिफ्ट`, u.status==="pending"?"⏳ मंज़ूरी बाकी":u.active===false?"🔒 बंद":"✅ चालू", u.canEdit?"👑 एडमिन अनुमति":"", k.addr?`🏠 ${k.addr}`:"", k.dob?`🎂 ${k.dob}`:"", k.hours?`💼 ${k.hours} घंटे`:"", payText(u.pay)?`💰 ${payText(u.pay)}`:""].filter(Boolean).join(" · ") }); } }catch(_){}
-  try{ (await getDocs(query(collection(db,"dipPlanReq"),limit(200)))).docs.forEach(d=>{ const v=d.data(); out.push({ kind:"⚡ DIP ग्राहक", name:v.name, mobile:v.mobile, wa:v.mobile, mail:"", tg:"", extra:`${d.id} · ${+v.plan||30} दिन प्लान की अर्ज़ी` }); }); }catch(_){}
+  try{ (await getDocs(query(collection(db,"dipPlanReq"),limit(200)))).docs.forEach(d=>{ const v=d.data(); out.push({ kind:"⚡ DIP लाभ मित्र", name:v.name, mobile:v.mobile, wa:v.mobile, mail:"", tg:"", extra:`${d.id} · ${+v.plan||30} दिन प्लान की अर्ज़ी` }); }); }catch(_){}
   return out.filter(p=>p.name);
 };
 showPeople = async function showPeople(pre){
@@ -1055,11 +1054,11 @@ showPeople = async function showPeople(pre){
     <details id="ppMsgBox" style="margin:4px 0 8px"><summary style="cursor:pointer;font-weight:700">📢 सबको मैसेज भेजें</summary>
       <textarea id="ppMsg" rows="2" placeholder="मैसेज लिखें — जैसे: कल सुबह 9 बजे मीटिंग है" style="width:100%;margin-top:6px">${esc(pMsg)}</textarea>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">
-        <button class="ok sm" id="ppApp" style="width:auto">📲 ऐप में सब वर्कर को (बिना टैप, घंटी के साथ)</button>
+        <button class="ok sm" id="ppApp" style="width:auto">📲 ऐप में सब सारथी को (बिना टैप, घंटी के साथ)</button>
         <button class="sec sm" id="ppWaNext" style="width:auto">💬 WhatsApp पर एक-एक करके</button>
         <button class="sec sm" id="ppMail" style="width:auto">✉️ Gmail से सबको एक साथ</button></div>
       <p class="muted" style="margin:6px 0 0">WhatsApp और Telegram किसी ऐप को अपने-आप भेजने नहीं देते — खुलने पर वहाँ <b>भेजें ➤</b> दबाना पड़ता है। बिना टैप के: पहला बटन (ऐप में आदेश)।</p></details>
-    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="sec sm" data-pk="">सब</button><button class="sec sm" data-pk="👷 वर्कर">👷 वर्कर</button><button class="sec sm" data-pk="⚡ DIP ग्राहक">⚡ DIP ग्राहक</button><button class="sec sm" id="ppCsv">📥 Excel</button></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="sec sm" data-pk="">सब</button><button class="sec sm" data-pk="👷 सारथी">👷 सारथी</button><button class="sec sm" data-pk="⚡ DIP लाभ मित्र">⚡ DIP लाभ मित्र</button><button class="sec sm" id="ppCsv">📥 Excel</button></div>
     <div id="ppL"></div></div>`;
   let kind="";
   const draw=()=>{ const q=$("#ppQ").value.trim().toLowerCase(), qs=skel(q);
@@ -1071,7 +1070,7 @@ showPeople = async function showPeople(pre){
   $("#ppMsg").oninput=e=>{ pMsg=e.target.value; draw(); };
   const vis=()=>{ const q=$("#ppQ").value.trim().toLowerCase(); return all.filter(x=>(!kind||x.kind===kind) && (!q || [x.name,x.mobile,x.mail].join(" ").toLowerCase().includes(q))); };
   $("#ppApp").onclick=async()=>{ const t=$("#ppMsg").value.trim(); if(t.length<2) return toast("पहले मैसेज लिखें");
-    try{ await addDoc(collection(db,"commands"),{text:t,to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ सब वर्कर के ऐप में भेज दिया — घंटी बजेगी, पढ़ा/पूरा 📢 कमांड में दिखेगा"); }catch(e){ toast(errMsg(e)); } };
+    try{ await addDoc(collection(db,"commands"),{text:t,to:"all",toName:"सब",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ सब सारथी के ऐप में भेज दिया — घंटी बजेगी, पढ़ा/पूरा 📢 कमांड में दिखेगा"); }catch(e){ toast(errMsg(e)); } };
   let waI=0; $("#ppWaNext").onclick=()=>{ const t=$("#ppMsg").value.trim(); if(t.length<2) return toast("पहले मैसेज लिखें"); pMsg=t;
     const L=vis().filter(x=>mobDigits(x.wa)||mobDigits(x.mobile)); if(!L.length) return toast("किसी का WhatsApp नंबर नहीं");
     if(waI>=L.length) waI=0; const x=L[waI++]; window.open("https://wa.me/91"+(mobDigits(x.wa)||mobDigits(x.mobile))+"?text="+encodeURIComponent(t),"_blank");
@@ -1095,7 +1094,7 @@ dayReport = async function dayReport(){
   let au=[]; try{ au=await auditList(24); }catch(_){}
   const L=[`🕘 आज ड्यूटी पर आए: ${names.length} — ${names.join(", ")||"कोई नहीं"}`, `📢 आज के आदेश: ${cmds.length}, जिनमें से ${doneN} पर किसी ने ✅ किया`, `👋 नई जॉइनिंग: ${newJ.length}${newJ.length?" — "+newJ.map(u=>u.name).join(", "):""}`, `📜 बदलाव: ${au.length}${au.length?" — "+au.slice(0,3).map(a=>`${a.name}: ${a.act}`).join("; "):""}`];
   const r = await sysCheck(); const bad=r.I.filter(x=>!x.info);
-  return { text:"🌙 आज की रिपोर्ट\n"+L.join("\n")+"\n\n"+(bad.length?`⚠️ ध्यान दें:\n`+bad.map(x=>`${x.sev} ${x.text}`).join("\n"):"✅ कोई गड़बड़ी नहीं"), say:`आज की रिपोर्ट। ${names.length} वर्कर ड्यूटी पर आए। ${cmds.length} आदेश, ${doneN} पूरे। ${newJ.length} नई जॉइनिंग। ${bad.length?bad.length+" बातें ध्यान देने की।":"कोई गड़बड़ी नहीं।"}`, buttons: sysReport(r).buttons };
+  return { text:"🌙 आज की रिपोर्ट\n"+L.join("\n")+"\n\n"+(bad.length?`⚠️ ध्यान दें:\n`+bad.map(x=>`${x.sev} ${x.text}`).join("\n"):"✅ कोई गड़बड़ी नहीं"), say:`आज की रिपोर्ट। ${names.length} सारथी ड्यूटी पर आए। ${cmds.length} आदेश, ${doneN} पूरे। ${newJ.length} नई जॉइनिंग। ${bad.length?bad.length+" बातें ध्यान देने की।":"कोई गड़बड़ी नहीं।"}`, buttons: sysReport(r).buttons };
 };
 /* 💬 लाभ मित्र से बात: संदेश + फ़ोटो + जवाब (जवाब उसके ऐप के "💬 बात करें" में) */
 async function baatKaro(uid,name){

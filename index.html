@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MASTER CONNECTOR</title>
 <meta property="og:title" content="MASTER CONNECTOR">
-<meta property="og:description" content="वर्कर फ़ॉर्म — नाम, ID और फ़ोटो भरकर जुड़ें">
+<meta property="og:description" content="सारथी फ़ॉर्म — नाम, ID और फ़ोटो भरकर जुड़ें">
 <meta property="og:image" content="https://thakurdip881-cloud.github.io/master-connector/icon-512.png">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#0f3d6e">
@@ -74,6 +74,7 @@ a{color:var(--pri2);word-break:break-all}
 /* टैबलेट पर बड़ा दिखे */
 @media (min-width:760px){html{zoom:1.15}main{max-width:900px}}
 @media (min-width:1100px){html{zoom:1.3}}
+  #app::after{content:"";display:block;height:190px}   /* नीचे के तैरते बटन आख़िरी बटनों को न ढकें */
 </style>
 </head>
 <body>
@@ -105,9 +106,9 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="24";
+const OWN_V="25";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
-let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=4").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind};"); }).catch(e=>{ __tmP=null; throw e; }));
+let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=5").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind,hisabU,kagazU};"); }).catch(e=>{ __tmP=null; throw e; }));
 let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=2").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=4").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
@@ -188,7 +189,7 @@ window.__dutyTL = async (dutyId) => { const p=$("#popup"); p.innerHTML=`<div cla
     add(r.start,"🟢","ड्यूटी शुरू"); add(r.chkAt,"📸","सेल्फ़ी जाँच"); add(r.idleAt,"⚠️","जवाब नहीं दिया (फ़ोन से दूर?)"); add(r.noWorkAt,"⏰","2 घंटे से काम दर्ज नहीं");
     add(r.scrOn,"🖥️","स्क्रीन शेयर चालू"); add(r.scrOff,"🖥️","स्क्रीन शेयर बंद"); add(r.watchAt,"🎥","30 सेकंड वीडियो आया");
     const [fs,rs]=await Promise.all([getDocs(query(collection(db,"followups"),where("uid","==",r.uid),limit(500))),getDocs(query(collection(db,"reports"),where("uid","==",r.uid),limit(200)))]);
-    fs.docs.forEach(d=>{ const f=d.data(); add(f.at,"📞","follow-up: "+(f.cname||"ग्राहक")+(f.note?" — "+String(f.note).slice(0,60):"")); });
+    fs.docs.forEach(d=>{ const f=d.data(); add(f.at,"📞","follow-up: "+(f.cname||"लाभ मित्र")+(f.note?" — "+String(f.note).slice(0,60):"")); });
     rs.docs.forEach(d=>{ const x=d.data(); add(x.at,"📝","काम की रिपोर्ट"+(x.cnt?" · काम "+x.cnt:"")); });
     if(r.end) add(r.end,"🔴","ड्यूटी खत्म");
     E.sort((a,b)=>a[0]-b[0]); let prev=null, html="";
@@ -204,7 +205,7 @@ window.__mcAlarms = async () => { try{ if(!NATIVE || !NATIVE.remind || !me) retu
   const last={}; F.forEach(f=>{ const t=toD(f.at)?.getTime()||Date.now(); if(f.cust && (!last[f.cust] || t>last[f.cust].t)) last[f.cust]={...f,t}; });
   const hid=x=>{ let h=7; for(const ch of String(x)) h=(h*31+ch.charCodeAt(0))|0; return Math.abs(h)%900000+1000; };
   let n=0; for(const f of Object.values(last)){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f.next||""); const at=m?new Date(+m[1],+m[2]-1,+m[3],10,0,0).getTime():0;
-    NATIVE.remind(hid(f.cust), at>Date.now()?at:0, "📞 आज "+(f.cname||"ग्राहक")+" से बात करनी है"); if(at>Date.now()) n++; }
+    NATIVE.remind(hid(f.cust), at>Date.now()?at:0, "📞 आज "+(f.cname||"लाभ मित्र")+" से बात करनी है"); if(at>Date.now()) n++; }
   return n; }catch(_){ return 0; } };
 const LIMIT_KM = 30;
 // 💻/📱 वर्कर किस पर काम कर रहा है
@@ -333,7 +334,7 @@ function showLogin(){
     <div style="margin-top:10px"><button id="gl" style="width:100%;background:#fff;color:#1a56a8;border:2px solid #1a56a8">🔗 Google से लॉगिन</button></div>
     <div style="border:2px solid #2e9d5a;border-radius:12px;padding:10px;margin-top:12px"><b>🆕 मेरे पास कोड है (नया जुड़ना)</b><div class="row" style="gap:6px;margin-top:6px"><input id="jcT" placeholder="WhatsApp वाला कोड" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1"><button type="button" class="ok" id="jcG" style="width:auto">आगे</button></div></div>
     <p class="muted" style="margin-top:12px"> एडमिन (Gmail) पासवर्ड भूले? <a href="#" id="fp">रीसेट लिंक भेजें</a></p>
-    <div class="row" style="margin-top:8px;gap:6px"><button class="sec sm" id="hpw" style="flex:1">🔑 पासवर्ड भूल गए (वर्कर)</button><button class="sec sm" id="hmob" style="flex:1">📱 मोबाइल नंबर बदल गया</button></div></div>`;
+    <div class="row" style="margin-top:8px;gap:6px"><button class="sec sm" id="hpw" style="flex:1">🔑 पासवर्ड भूल गए (सारथी)</button><button class="sec sm" id="hmob" style="flex:1">📱 मोबाइल नंबर बदल गया</button></div></div>`;
   /* 🔊 24-12 मालिक: "लॉगिन के समय AI इंसान की तरह समझाए" */
   { const T="राम राम! कैसे हैं आप? चलिए, साथ में लॉगिन कर लेते हैं। ऊपर अपना मोबाइल नंबर लिखिए। पासवर्ड याद नहीं है? कोई बात नहीं, नीले बटन से बिना पासवर्ड भी हो जाएगा। और अगर आप पहली बार आए हैं, तो नीचे हरे बॉक्स में WhatsApp वाला कोड डाल दीजिए।", b=document.createElement("button"); b.className="sec"; b.type="button"; b.style.cssText="width:100%;margin:6px 0"; b.textContent="🔊 बोलकर समझाओ"; b.onclick=()=>wcSay(T); app.querySelector(".card h3").after(b); if(NATIVE&&NATIVE.speak&&!sessionStorage.getItem("lgBol")){ sessionStorage.setItem("lgBol","1"); setTimeout(()=>{ try{ NATIVE.speak(T); }catch(_){} },900); } }
   $("#jcG").onclick=()=>{ const t=$("#jcT").value, m=t.match(/join=([\w-]{16,40})/)||t.match(/(?:^|\s)([\w-]{20})(?:\s|$)/); if(!m) return toast("कोड पूरा चिपकाएँ (20 अक्षर)"); location.href=location.pathname+"?join="+m[1]; };
@@ -491,7 +492,7 @@ async function showJoin(){
       if(vidData) bt.set(doc(tdb,"kycVideo",uid),{uid,vid:vidData,secs:30,at:serverTimestamp()});
       await bt.commit();
       try{ localStorage.setItem("mcLast", JSON.stringify({name, id:m})); }catch(_){}
-      try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"🆕 नया वर्कर फ़ॉर्म — "+name,_template:"table",_captcha:"false","नाम":name,"मोबाइल":m,"Gmail":mail,"जॉब (घंटे)":hours+" घंटा","Telegram":tg?"@"+tg:"—","घर का पता":addr,"घर की लोकेशन":home?`https://maps.google.com/?q=${home.lat},${home.lng}`:"—","जन्म तिथि":$("#jd").value,"ID":(ID_TYPES[idt]||idt)+" (आखिरी 4: "+idRaw.slice(-4)+")","शिफ्ट":inv.shift==="evening"?"शाम":"सुबह","समय":new Date().toLocaleString("hi-IN"),"मंज़ूरी के लिए":"https://thakurdip881-cloud.github.io/master-connector/ → वर्कर टैब"})}).catch(()=>{}); }catch(_){}
+      try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"🆕 नया सारथी फ़ॉर्म — "+name,_template:"table",_captcha:"false","नाम":name,"मोबाइल":m,"Gmail":mail,"जॉब (घंटे)":hours+" घंटा","Telegram":tg?"@"+tg:"—","घर का पता":addr,"घर की लोकेशन":home?`https://maps.google.com/?q=${home.lat},${home.lng}`:"—","जन्म तिथि":$("#jd").value,"ID":(ID_TYPES[idt]||idt)+" (आखिरी 4: "+idRaw.slice(-4)+")","शिफ्ट":inv.shift==="evening"?"शाम":"सुबह","समय":new Date().toLocaleString("hi-IN"),"मंज़ूरी के लिए":"https://thakurdip881-cloud.github.io/master-connector/ → सारथी टैब"})}).catch(()=>{}); }catch(_){}
       try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(e){}
       app.innerHTML = `<div class="card">${DIYA(110)}<h3>✅ फ़ॉर्म जमा हो गया, ${esc(name)}!</h3>
         <p>अब दूसरी सीढ़ी: ऐप डाउनलोड कीजिए, या बिना डाउनलोड यहीं खोलिए। दोनों एक जैसे चलते हैं। 2 मिनट में आपका खाता अपने-आप चालू हो जाएगा, फिर नीचे वाले नंबर और पासवर्ड से लॉगिन कीजिए।</p>
@@ -505,9 +506,9 @@ async function showJoin(){
   };
 }
 
-document.addEventListener("click", e => { const g=e.target.closest(".golive"); if(g) showLive(g.dataset.uid,g.dataset.name||"वर्कर"); const m=e.target.closest(".qmsg2"); if(m) showMsgBox(m.dataset.uid,m.dataset.name||"वर्कर"); });
+document.addEventListener("click", e => { const g=e.target.closest(".golive"); if(g) showLive(g.dataset.uid,g.dataset.name||"सारथी"); const m=e.target.closest(".qmsg2"); if(m) showMsgBox(m.dataset.uid,m.dataset.name||"सारथी"); });
 document.addEventListener("click", async e => { const w=e.target.closest(".watchreq"); if(!w) return; w.disabled=true;
-  try{ await updateDoc(doc(db,"duty",w.dataset.id),{watchReq:serverTimestamp()}); toast("👁️ स्क्रीन + चेहरे का 30 सेकंड वीडियो माँगा"); if(w.dataset.uid) showScreen(w.dataset.uid, w.dataset.name||"वर्कर", w.dataset.id); }catch(err){ toast(errMsg(err)); } setTimeout(()=>{ w.disabled=false; },3000); });
+  try{ await updateDoc(doc(db,"duty",w.dataset.id),{watchReq:serverTimestamp()}); toast("👁️ स्क्रीन + चेहरे का 30 सेकंड वीडियो माँगा"); if(w.dataset.uid) showScreen(w.dataset.uid, w.dataset.name||"सारथी", w.dataset.id); }catch(err){ toast(errMsg(err)); } setTimeout(()=>{ w.disabled=false; },3000); });
 document.addEventListener("click", async e => { const v=e.target.closest(".vidrec"); if(!v) return; v.disabled=true; v.textContent="लोड हो रहा है…";
   try{ const rec=v.dataset.rec; const ps=(await getDocs(query(collection(db,"dutyVid"),where("rec","==",rec)))).docs.map(d=>d.data()).sort((a,b)=>a.i-b.i); const url=ps.map(p=>p.part).join("");
     if(!/^data:video\/(webm|mp4);base64,[A-Za-z0-9+/=]+$/.test(url)) throw 0; (v.nextElementSibling||v.closest("div").nextElementSibling||v.parentElement).innerHTML=`<video src="${url}" controls playsinline style="max-width:100%;border-radius:12px;background:#000"></video>`; v.remove();
@@ -564,11 +565,11 @@ onAuthStateChanged(auth, async user => {
     const openP=()=>{ try{ location.href="intent://home#Intent;package=com.dip.partner;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end"; }catch(_){} setTimeout(()=>{ try{ window.open("https://thakurdip881-cloud.github.io/master-connector/apps/30-Partner.apk"); }catch(e){} }, 1200); };
     if(!$("#ownBar")){ const bar=document.createElement("div"); bar.id="ownBar";
       bar.style.cssText="position:sticky;top:0;z-index:50;background:linear-gradient(90deg,#b45309,#d97706);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:14px";
-      bar.innerHTML=`<b style="flex:1">👑 यह वर्कर ऐप है (MASTER CONNECTOR) — आपका मुख्य काम 30% Partner में</b><button id="ownGo" style="background:#fff;color:#b45309;border:0;border-radius:10px;padding:7px 10px;font-weight:bold">👑 30% Partner खोलें</button>`;
+      bar.innerHTML=`<b style="flex:1">👑 यह सारथी ऐप है (MASTER CONNECTOR) — आपका मुख्य काम 30% Partner में</b><button id="ownGo" style="background:#fff;color:#b45309;border:0;border-radius:10px;padding:7px 10px;font-weight:bold">👑 30% Partner खोलें</button>`;
       document.body.insertBefore(bar, document.body.firstChild);
       $("#ownGo").onclick=openP; }
     if(NATIVE && !sessionStorage.getItem("mcOwnHere")){
-      const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3 style="margin:0">👑 मालिक पैनल 30% Partner में है</h3><p>MASTER CONNECTOR सिर्फ़ <b>वर्कर ऐप</b> है। वर्कर, लाइव, स्क्रीन, ग्राहक और रिपोर्ट <b>30% Partner → 👷 वर्कर</b> में देखें।</p><div class="row"><button class="ok" id="ownOpen">👑 30% Partner खोलें</button><button class="sec" id="ownHere">यहीं रहूँ (इस बार)</button></div></div>`;
+      const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3 style="margin:0">👑 मालिक पैनल 30% Partner में है</h3><p>MASTER CONNECTOR सिर्फ़ <b>सारथी ऐप</b> है। सारथी, लाइव, स्क्रीन, लाभ मित्र और रिपोर्ट <b>30% Partner → 👷 सारथी</b> में देखें।</p><div class="row"><button class="ok" id="ownOpen">👑 30% Partner खोलें</button><button class="sec" id="ownHere">यहीं रहूँ (इस बार)</button></div></div>`;
       $("#ownOpen").onclick=()=>{ sessionStorage.setItem("mcOwnHere","1"); p.classList.add("hidden"); openP(); };
       $("#ownHere").onclick=()=>{ sessionStorage.setItem("mcOwnHere","1"); p.classList.add("hidden"); }; } }
   /* #96: ऐप अटके (पेज खाली रहे) तो अपने-आप एक बार दोबारा चालू */
@@ -587,13 +588,13 @@ async function workerFupNag(){ try{
   const F=(await getDocs(query(collection(db,"followups"),where("uid","==",me.uid),limit(500)))).docs.map(d=>d.data()).sort((a,b)=>(toD(b.at)||new Date())-(toD(a.at)||new Date()));
   const due=dueFups(F); if(!due.length) return;
   const k="mcFupNag_"+todayKey(), n=+(localStorage.getItem(k)||0); if(n>=1) return; localStorage.setItem(k,"1");   // हर व्यक्ति को दिन में सिर्फ़ एक बार याद
-  const t=`⏰ आज ${due.length} ग्राहकों से बात करनी है: ${due.slice(0,5).map(f=>f.cname).join(", ")}${due.length>5?"…":""}`;
-  toast(t); try{ navigator.vibrate?.([300,150,300]); }catch(_){} try{ if(NATIVE && NATIVE.speak) NATIVE.speak(`आज ${due.length} ग्राहकों से बात करनी है`); }catch(_){}
-  const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3>⏰ आज की follow-up</h3><p>${esc(t)}</p><div class="row"><button class="ok" id="fnGo">🧳 मेरे ग्राहक खोलें</button><button class="sec" id="fnX">बाद में</button></div></div>`;
+  const t=`⏰ आज ${due.length} लाभ मित्रों से बात करनी है: ${due.slice(0,5).map(f=>f.cname).join(", ")}${due.length>5?"…":""}`;
+  toast(t); try{ navigator.vibrate?.([300,150,300]); }catch(_){} try{ if(NATIVE && NATIVE.speak) NATIVE.speak(`आज ${due.length} लाभ मित्रों से बात करनी है`); }catch(_){}
+  const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3>⏰ आज की follow-up</h3><p>${esc(t)}</p><div class="row"><button class="ok" id="fnGo">🧳 मेरे लाभ मित्र खोलें</button><button class="sec" id="fnX">बाद में</button></div></div>`;
   $("#fnGo").onclick=()=>{ p.classList.add("hidden"); go("tour"); }; $("#fnX").onclick=()=>p.classList.add("hidden");
 }catch(_){} }
 
-const TABS_ADMIN = [["nine","☷","9 खाने"],["home","🏠","होम"],["workers","👥","वर्कर"],["tour","🧳","ग्राहक"],["cmd","📢","कमांड"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
+const TABS_ADMIN = [["nine","☷","9 खाने"],["home","🏠","होम"],["workers","👥","सारथी"],["tour","🧳","लाभ मित्र"],["cmd","📢","कमांड"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
 const TABS_WORKER = [["nine","🏠","घर"],["duty","🕘","ड्यूटी"],["tour","🧳","ज्वाइनिंग"],["baat","💬","मालिक"],["ai","🤖","AI"]];   // 24-12 मालिक: सारथी के 6 बॉक्स (घर पर); नीचे रोज़ वाले
 const TABS_SOFT = [["nine","☷","6 खाने"],["duty","🕘","ड्यूटी"],["soft","💻","मेरा काम"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // 💻 सॉफ़्टवेयर वाला सारथी: लाभ मित्र वाला हिस्सा नहीं
 let pageSubs = [];
@@ -1454,9 +1455,9 @@ async function vaPending(speakIt){
   const parts = [];
   try{ const us = (await getDocs(collection(db,"users"))).docs.map(d=>d.data()); const p = us.filter(u=>u.status==="pending"); if(p.length) parts.push(`${p.length} नई जॉइनिंग की मंज़ूरी बाकी — ${p.map(u=>u.name).filter(Boolean).slice(0,3).join(", ")}`); }catch(_){}
   try{ const ds = (await getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(100)))).docs.map(d=>d.data()).filter(d=>!d.end); const idle = ds.filter(d=>d.idleAlert);
-    parts.push(`${ds.length} वर्कर अभी ड्यूटी पर`); if(idle.length) parts.push(`${idle.length} ने हाज़िरी फ़ोटो नहीं दी — ${idle.map(d=>d.name).slice(0,3).join(", ")}`); }catch(_){}
+    parts.push(`${ds.length} सारथी अभी ड्यूटी पर`); if(idle.length) parts.push(`${idle.length} ने हाज़िरी फ़ोटो नहीं दी — ${idle.map(d=>d.name).slice(0,3).join(", ")}`); }catch(_){}
   if(isOwner) try{ const n = (await getDocs(query(collection(db,"dipPlanReq"),limit(200)))).size; if(n) parts.push(`${n} DIP प्लान अर्ज़ियाँ बाकी`); }catch(_){}
-  try{ const hs=(await getDocs(collection(db,"help"))).docs.map(d=>d.data()).filter(h=>!h.done); if(hs.length) parts.push(`${hs.length} वर्कर अर्ज़ी (पासवर्ड/नंबर) बाकी`); }catch(_){}
+  try{ const hs=(await getDocs(collection(db,"help"))).docs.map(d=>d.data()).filter(h=>!h.done); if(hs.length) parts.push(`${hs.length} सारथी अर्ज़ी (पासवर्ड/नंबर) बाकी`); }catch(_){}
   try{ const st=await stuckCmds(); if(st.length) parts.push(`${st.length} आदेश समय से अधूरे (टाइमर या 2 घंटे) — ${st.slice(0,2).map(x=>x.left.slice(0,2).join(", ")).join("; ")}`); }catch(_){}
   const msg = parts.length ? "पेंडिंग काम: " + parts.join("। ") : "कोई पेंडिंग काम नहीं";
   if(speakIt) vaSay(msg); return msg;
@@ -1468,27 +1469,27 @@ const GUIDE_ADMIN = [
   {t:"काम की कतार", k:"कतार सूची लिस्ट क्यू queue पहले करो बाद में एक एक करके", d:"कई काम एक साथ बोलें: \"कतार में जोड़ो: Raj को काम दो, फिर सबको आदेश: 9 बजे आएँ\" → \"कतार चलाओ\" → AI एक-एक करके करेगा, हर काम पर हाँ पूछेगा और रिपोर्ट लिखेगा। बीच में \"2 नंबर पहले करो\" या \"Raj वाला पहले करो\" → वह सबसे ऊपर। देखने के लिए \"कतार दिखाओ\" या 🔔 → 📋 कतार।"},
   {t:"लगातार बात — बिना टैप", k:"लगातार बात बिना टैप हाथ मुक्त hands free बार बार चलता रहे रुके नहीं 🙌", d:"🎙️ पूछें खोलकर ऊपर 🙌 एक बार दबाएँ। अब AI जवाब बोलकर अपने-आप फिर सुनता है — आप बोलते रहें: \"Raj को काम दो\" → काम बोलें → \"हाँ\" → अगला हुक्म… रोकना हो तो \"बस\" बोलें (3 बार चुप रहने पर भी रुकता है)। अगली बार पूछें खोलते ही अपने-आप चालू रहेगा।"},
   {t:"AI से काम करवाना (बोलकर)", k:"काम करवाना करो बोलकर हुक्म आदेश ai खुद", d:"बस बोलें, AI पूछेगा 'करूँ?' — ✅ दबाएँ या 'हाँ' बोलें, AI खुद कर देगा:\n• रुका काम पूरा करो (मंज़ूरी + अधूरे आदेश की याद + अर्ज़ियाँ)\n• सबको मंज़ूरी दो / Raj को मंज़ूरी दो\n• नगमा को पूरी अनुमति दो / अनुमति हटाओ\n• Raj का खाता बंद करो / चालू करो\n• Raj का पासवर्ड भेजो\n• Raj को काम दो → AI पूछेगा कौन सा काम → बोलें → हाँ\n• सबको आदेश: … / Raj को आदेश: …\n• Raj की शिफ्ट शाम करो\n• कतार में जोड़ो: … फिर … / कतार चलाओ / 2 नंबर पहले करो / कतार दिखाओ\n• सिस्टम जाँचो → हर गड़बड़ी + ठीक करो बटन\n• आज की रिपोर्ट (रात 9 बजे अपने-आप बोलकर)\n• आज क्या बदला? / गलती से हुआ बदलाव वापस लो\n• अर्ज़ियाँ दिखाओ\n• Raj का डेटा दिखाओ / सबका डेटा (मोबाइल, WhatsApp, Gmail, Telegram)"},
-  {t:"वर्कर लॉगिन कैसे करें (मोबाइल नंबर + पासवर्ड)", k:"वर्कर लॉगिन login कैसे करे खाता अकाउंट ऑनलाइन नहीं जा रहा मोबाइल नंबर", d:"1. ऊपर वाले खाने में सिर्फ़ 10 अंक का मोबाइल नंबर (Gmail नहीं, +91 या 0 नहीं)\n2. नीचे पासवर्ड वैसा ही जैसा 🔑 में है, जैसे Dip-abcd1234 (बड़ा D और डैश -)\n3. 👁️ दबाकर देख लें, फिर 'लॉगिन करें'\n4. लॉगिन के बाद लॉगआउट न करें — दोबारा पासवर्ड नहीं माँगेगा"},
-  {t:"Gmail से लॉगिन क्यों नहीं होता", k:"gmail जीमेल ईमेल email लॉगिन नहीं हो रहा गलत", d:"वर्कर के खाते मोबाइल नंबर से बने हैं — उनकी Gmail से लॉगिन कभी नहीं होगा। Gmail से सिर्फ़ मुख्य एडमिन (आप) लॉगिन करते हैं। वर्कर हमेशा मोबाइल नंबर + Dip-… पासवर्ड डालें।"},
-  {t:"वर्कर का पासवर्ड कहाँ मिलेगा / कैसे ढूँढें", k:"पासवर्ड password ढूँढें कहाँ मिलेगा भूल गया पता नहीं गलत", d:"1. नीचे 👥 वर्कर टैब खोलें\n2. 'सभी लोग' में वर्कर के नाम के नीचे 🔑 पासवर्ड दिखेगा\n3. 📋 कॉपी या 📲 WhatsApp दबाएँ — लॉगिन का तरीका + पासवर्ड वर्कर को चला जाएगा\n(आप यहाँ 'Raj का पासवर्ड' जैसा भी पूछ सकते हैं)"},
-  {t:"वर्कर ने 'पासवर्ड भूल गए' की अर्ज़ी भेजी", k:"पासवर्ड भूल गए अर्ज़ी help 🆘 अपने-आप", d:"वर्कर लॉगिन पेज पर '🔑 पासवर्ड भूल गए' दबाता है → आपके फ़ोन में घंटी + आवाज़ → पीली पट्टी में '👉 खोलें' → '📲 WhatsApp पर पासवर्ड भेजें' (हमेशा उसके रजिस्टर्ड नंबर पर, ताकि कोई दूसरा न ले)। बाद में भी: 🔔 सूचना → 🆘 वर्कर अर्ज़ियाँ।"},
-  {t:"वर्कर का मोबाइल नंबर बदल गया", k:"मोबाइल नंबर बदल गया बदला नया नंबर खो गया सिम", d:"वर्कर लॉगिन पेज पर '📱 मोबाइल नंबर बदल गया' से नया नंबर भेजता है → आपको घंटी → 🆘 अर्ज़ियाँ में '🔁 नए नंबर से खाता बनाएँ' → नया खाता (वही नाम, शिफ्ट, सैलरी) बनेगा, पुराना बंद होगा → '📲 नए नंबर के WhatsApp पर भेजें'।"},
-  {t:"नई जॉइनिंग अपने-आप मंज़ूर कैसे होती है", k:"अपने-आप मंज़ूर auto approve जॉइनिंग ऑटो", d:"हायरिंग फ़ॉर्म में लाइव फ़ोटो + ID फ़ोटो हों तो लॉगिन अपने-आप चालू हो जाता है और आपको घंटी के साथ रिपोर्ट मिलती है। अधूरी KYC वाले ⏳ मंज़ूरी बाकी में रहते हैं। एडमिन (पूरी) अनुमति कभी अपने-आप नहीं मिलती — वह आप 👥 वर्कर में 'एडमिन अनुमति दें' से देते हैं।"},
-  {t:"रुका / अधूरा काम कैसे पता चले", k:"रुका अधूरा काम अटका पेंडिंग याद reminder", d:"कोई आदेश 2 घंटे में पूरा न हो तो वर्कर के फ़ोन में हर 30 मिनट घंटी + बोलकर याद आती है, और आपको '... आदेश 2 घंटे से अधूरे (नाम)' की घंटी वाली रिपोर्ट। हाज़िरी फ़ोटो छूटे या 30 km से दूर जाए तो भी घंटी। 🔔 सूचना → 'पेंडिंग काम सुनाओ' से पूरी सूची।"},
-  {t:"पासवर्ड रिकॉर्ड में नहीं है या लॉगिन हमेशा गलत बताए तो नया पासवर्ड", k:"नया पासवर्ड बदलें बदलना रीसेट reset पासवर्ड नहीं दिख रहा गलत लॉगिन नहीं हो रहा", d:"सबसे आसान: 👥 वर्कर → उस वर्कर के नीचे 🔁 नया पासवर्ड (या बोलें \"नगमा का नया पासवर्ड बनाओ\") → ~30 मिनट के अंदर नया पासवर्ड 🔑 में → \"उसका पासवर्ड भेजो\" → WhatsApp। पुराना तरीका:\n1. Firebase Console → Authentication → Users में उस मोबाइल नंबर वाला लॉगिन हटाएँ\n2. 👥 वर्कर टैब → 'नया वर्कर जोड़ें' में नाम + वही मोबाइल नंबर डालें (पासवर्ड अपने-आप बनता है)\n3. 'वर्कर जोड़ें' दबाएँ → नया 🔑 पासवर्ड लिस्ट में दिखेगा, WhatsApp से भेजें"},
+  {t:"सारथी लॉगिन कैसे करें (मोबाइल नंबर + पासवर्ड)", k:"वर्कर लॉगिन login कैसे करे खाता अकाउंट ऑनलाइन नहीं जा रहा मोबाइल नंबर", d:"1. ऊपर वाले खाने में सिर्फ़ 10 अंक का मोबाइल नंबर (Gmail नहीं, +91 या 0 नहीं)\n2. नीचे पासवर्ड वैसा ही जैसा 🔑 में है, जैसे Dip-abcd1234 (बड़ा D और डैश -)\n3. 👁️ दबाकर देख लें, फिर 'लॉगिन करें'\n4. लॉगिन के बाद लॉगआउट न करें — दोबारा पासवर्ड नहीं माँगेगा"},
+  {t:"Gmail से लॉगिन क्यों नहीं होता", k:"gmail जीमेल ईमेल email लॉगिन नहीं हो रहा गलत", d:"सारथी के खाते मोबाइल नंबर से बने हैं — उनकी Gmail से लॉगिन कभी नहीं होगा। Gmail से सिर्फ़ मुख्य एडमिन (आप) लॉगिन करते हैं। सारथी हमेशा मोबाइल नंबर + Dip-… पासवर्ड डालें।"},
+  {t:"सारथी का पासवर्ड कहाँ मिलेगा / कैसे ढूँढें", k:"पासवर्ड password ढूँढें कहाँ मिलेगा भूल गया पता नहीं गलत", d:"1. नीचे 👥 सारथी टैब खोलें\n2. 'सभी लोग' में सारथी के नाम के नीचे 🔑 पासवर्ड दिखेगा\n3. 📋 कॉपी या 📲 WhatsApp दबाएँ — लॉगिन का तरीका + पासवर्ड सारथी को चला जाएगा\n(आप यहाँ 'Raj का पासवर्ड' जैसा भी पूछ सकते हैं)"},
+  {t:"सारथी ने 'पासवर्ड भूल गए' की अर्ज़ी भेजी", k:"पासवर्ड भूल गए अर्ज़ी help 🆘 अपने-आप", d:"सारथी लॉगिन पेज पर '🔑 पासवर्ड भूल गए' दबाता है → आपके फ़ोन में घंटी + आवाज़ → पीली पट्टी में '👉 खोलें' → '📲 WhatsApp पर पासवर्ड भेजें' (हमेशा उसके रजिस्टर्ड नंबर पर, ताकि कोई दूसरा न ले)। बाद में भी: 🔔 सूचना → 🆘 सारथी अर्ज़ियाँ।"},
+  {t:"सारथी का मोबाइल नंबर बदल गया", k:"मोबाइल नंबर बदल गया बदला नया नंबर खो गया सिम", d:"सारथी लॉगिन पेज पर '📱 मोबाइल नंबर बदल गया' से नया नंबर भेजता है → आपको घंटी → 🆘 अर्ज़ियाँ में '🔁 नए नंबर से खाता बनाएँ' → नया खाता (वही नाम, शिफ्ट, सैलरी) बनेगा, पुराना बंद होगा → '📲 नए नंबर के WhatsApp पर भेजें'।"},
+  {t:"नई जॉइनिंग अपने-आप मंज़ूर कैसे होती है", k:"अपने-आप मंज़ूर auto approve जॉइनिंग ऑटो", d:"हायरिंग फ़ॉर्म में लाइव फ़ोटो + ID फ़ोटो हों तो लॉगिन अपने-आप चालू हो जाता है और आपको घंटी के साथ रिपोर्ट मिलती है। अधूरी KYC वाले ⏳ मंज़ूरी बाकी में रहते हैं। एडमिन (पूरी) अनुमति कभी अपने-आप नहीं मिलती — वह आप 👥 सारथी में 'एडमिन अनुमति दें' से देते हैं।"},
+  {t:"रुका / अधूरा काम कैसे पता चले", k:"रुका अधूरा काम अटका पेंडिंग याद reminder", d:"कोई आदेश 2 घंटे में पूरा न हो तो सारथी के फ़ोन में हर 30 मिनट घंटी + बोलकर याद आती है, और आपको '... आदेश 2 घंटे से अधूरे (नाम)' की घंटी वाली रिपोर्ट। हाज़िरी फ़ोटो छूटे या 30 km से दूर जाए तो भी घंटी। 🔔 सूचना → 'पेंडिंग काम सुनाओ' से पूरी सूची।"},
+  {t:"पासवर्ड रिकॉर्ड में नहीं है या लॉगिन हमेशा गलत बताए तो नया पासवर्ड", k:"नया पासवर्ड बदलें बदलना रीसेट reset पासवर्ड नहीं दिख रहा गलत लॉगिन नहीं हो रहा", d:"सबसे आसान: 👥 सारथी → उस सारथी के नीचे 🔁 नया पासवर्ड (या बोलें \"नगमा का नया पासवर्ड बनाओ\") → ~30 मिनट के अंदर नया पासवर्ड 🔑 में → \"उसका पासवर्ड भेजो\" → WhatsApp। पुराना तरीका:\n1. Firebase Console → Authentication → Users में उस मोबाइल नंबर वाला लॉगिन हटाएँ\n2. 👥 सारथी टैब → 'नया सारथी जोड़ें' में नाम + वही मोबाइल नंबर डालें (पासवर्ड अपने-आप बनता है)\n3. 'सारथी जोड़ें' दबाएँ → नया 🔑 पासवर्ड लिस्ट में दिखेगा, WhatsApp से भेजें"},
   {t:"एडमिन (आपका) पासवर्ड भूल गए तो", k:"एडमिन मेरा पासवर्ड भूल गया रीसेट लिंक gmail", d:"लॉगिन पेज पर ऊपर अपनी Gmail लिखें → नीचे 'रीसेट लिंक भेजें' दबाएँ → Gmail में आए लिंक से नया पासवर्ड बनाएँ → उसी Gmail + नए पासवर्ड से लॉगिन करें।"},
-  {t:"नई जॉइनिंग की मंज़ूरी कैसे दें", k:"नई जॉइनिंग joining मंज़ूरी approve नया वर्कर फ़ॉर्म आया एक्सेस अनुमति", d:"1. घंटी/सूचना आए तो '👉 खोलें / मंज़ूरी दें' दबाएँ (या 👥 वर्कर टैब)\n2. ⏳ मंज़ूरी बाकी वाले वर्कर पर 🪪 KYC दबाकर फ़ोटो/ID/वीडियो देखें\n3. ठीक हो तो '✅ मंज़ूरी दें' → अब वह लॉगिन कर सकता है\n4. उसका 🔑 पासवर्ड 📲 WhatsApp से भेज दें"},
-  {t:"किसी वर्कर को पूरी अनुमति (एडमिन) कैसे दें / हटाएँ", k:"पूरी अनुमति एडमिन अनुमति permission access हटाएँ", d:"👥 वर्कर टैब → उस वर्कर के नीचे 'एडमिन अनुमति दें' दबाएँ। हटानी हो तो वहीं 'अनुमति हटाएँ'। एडमिन अनुमति वाला सब कुछ देख और बदल सकता है — सोच-समझकर दें।"},
-  {t:"किसी का खाता बंद कैसे करें / फिर चालू करें", k:"खाता अकाउंट बंद ब्लॉक हटाना निकालना चालू", d:"1. 👥 वर्कर टैब → उस वर्कर के नीचे लाल 'बंद करें' → हाँ\n2. वह तुरंत लॉग आउट होगा और लॉगिन नहीं कर पाएगा\n3. वापस चालू: वहीं 'चालू करें'\n4. पूरी तरह हटाना हो तो: बंद करने के बाद Firebase Console → Authentication से उसका लॉगिन हटाएँ"},
-  {t:"नया वर्कर जोड़ना (2 तरीके)", k:"नया वर्कर जोड़ें जोड़ना हायरिंग लिंक बुलाएँ invite", d:"तरीका 1 (आसान): 👥 वर्कर → 'WhatsApp से वर्कर बुलाएँ' में मोबाइल नंबर → लिंक जाएगा, वर्कर फ़ॉर्म भरेगा, फिर आप मंज़ूरी दें\nतरीका 2 (सीधा): 'नया वर्कर जोड़ें' में नाम + मोबाइल → 'वर्कर जोड़ें' → 🔑 पासवर्ड WhatsApp से भेजें"},
-  {t:"शिफ्ट, नाम या सैलरी बदलना", k:"शिफ्ट नाम सैलरी कमीशन वेतन बदलें", d:"👥 वर्कर टैब → वर्कर के नीचे ✏️ नाम / शिफ्ट बदलें / 💰 सैलरी-कमीशन बटन।"},
-  {t:"वर्कर को आदेश / कमांड कैसे भेजें", k:"आदेश कमांड भेजें सूचना हुक्म", d:"नीचे 📢 कमांड टैब → 'नई कमांड भेजें' में काम लिखें → सबको या एक वर्कर चुनें → भेजें। किसने देखा/पूरा किया 'भेजी गई कमांड' में दिखेगा, पूरा होने पर घंटी भी बजेगी।"},
-  {t:"ड्यूटी, लोकेशन और हाज़िरी कैसे देखें", k:"ड्यूटी लोकेशन जगह दूर 30 km हाज़िरी फ़ोटो रिपोर्ट excel", d:"🏠 होम पर 'अभी ड्यूटी पर' में हर वर्कर की जगह। ड्यूटी की जगह से 30 km से दूर गया तो 🚩 और घंटी। हाज़िरी फ़ोटो न दे तो भी घंटी। 'रिपोर्ट Excel' / 'ड्यूटी Excel' से फ़ाइल।"},
+  {t:"नई जॉइनिंग की मंज़ूरी कैसे दें", k:"नई जॉइनिंग joining मंज़ूरी approve नया वर्कर फ़ॉर्म आया एक्सेस अनुमति", d:"1. घंटी/सूचना आए तो '👉 खोलें / मंज़ूरी दें' दबाएँ (या 👥 सारथी टैब)\n2. ⏳ मंज़ूरी बाकी वाले सारथी पर 🪪 KYC दबाकर फ़ोटो/ID/वीडियो देखें\n3. ठीक हो तो '✅ मंज़ूरी दें' → अब वह लॉगिन कर सकता है\n4. उसका 🔑 पासवर्ड 📲 WhatsApp से भेज दें"},
+  {t:"किसी सारथी को पूरी अनुमति (एडमिन) कैसे दें / हटाएँ", k:"पूरी अनुमति एडमिन अनुमति permission access हटाएँ", d:"👥 सारथी टैब → उस सारथी के नीचे 'एडमिन अनुमति दें' दबाएँ। हटानी हो तो वहीं 'अनुमति हटाएँ'। एडमिन अनुमति वाला सब कुछ देख और बदल सकता है — सोच-समझकर दें।"},
+  {t:"किसी का खाता बंद कैसे करें / फिर चालू करें", k:"खाता अकाउंट बंद ब्लॉक हटाना निकालना चालू", d:"1. 👥 सारथी टैब → उस सारथी के नीचे लाल 'बंद करें' → हाँ\n2. वह तुरंत लॉग आउट होगा और लॉगिन नहीं कर पाएगा\n3. वापस चालू: वहीं 'चालू करें'\n4. पूरी तरह हटाना हो तो: बंद करने के बाद Firebase Console → Authentication से उसका लॉगिन हटाएँ"},
+  {t:"नया सारथी जोड़ना (2 तरीके)", k:"नया वर्कर जोड़ें जोड़ना हायरिंग लिंक बुलाएँ invite", d:"तरीका 1 (आसान): 👥 सारथी → 'WhatsApp से सारथी बुलाएँ' में मोबाइल नंबर → लिंक जाएगा, सारथी फ़ॉर्म भरेगा, फिर आप मंज़ूरी दें\nतरीका 2 (सीधा): 'नया सारथी जोड़ें' में नाम + मोबाइल → 'सारथी जोड़ें' → 🔑 पासवर्ड WhatsApp से भेजें"},
+  {t:"शिफ्ट, नाम या सैलरी बदलना", k:"शिफ्ट नाम सैलरी कमीशन वेतन बदलें", d:"👥 सारथी टैब → सारथी के नीचे ✏️ नाम / शिफ्ट बदलें / 💰 सैलरी-कमीशन बटन।"},
+  {t:"सारथी को आदेश / कमांड कैसे भेजें", k:"आदेश कमांड भेजें सूचना हुक्म", d:"नीचे 📢 कमांड टैब → 'नई कमांड भेजें' में काम लिखें → सबको या एक सारथी चुनें → भेजें। किसने देखा/पूरा किया 'भेजी गई कमांड' में दिखेगा, पूरा होने पर घंटी भी बजेगी।"},
+  {t:"ड्यूटी, लोकेशन और हाज़िरी कैसे देखें", k:"ड्यूटी लोकेशन जगह दूर 30 km हाज़िरी फ़ोटो रिपोर्ट excel", d:"🏠 होम पर 'अभी ड्यूटी पर' में हर सारथी की जगह। ड्यूटी की जगह से 30 km से दूर गया तो 🚩 और घंटी। हाज़िरी फ़ोटो न दे तो भी घंटी। 'रिपोर्ट Excel' / 'ड्यूटी Excel' से फ़ाइल।"},
   {t:"घंटी और बोलकर सूचना (चालू/बंद)", k:"घंटी रिंग सूचना notification आवाज़ बोलकर alert चालू बंद", d:"नीचे बाएँ 🔔 सूचना बटन → 'पेंडिंग काम सुनाओ', 'घंटी जाँचें', चालू/बंद। नई जॉइनिंग, रिपोर्ट, ड्यूटी, आदेश पूरा, प्लान अर्ज़ी पर घंटी बजती है (ऐप खुला या पीछे चलता हो तब)।"},
   {t:"सारे पेज और APK ठीक हैं या नहीं", k:"पेज साइट apk लिंक खुल नहीं रहा down जाँच वेरिफाई verify", d:"बोलें \"सिस्टम जाँचो\" — AI फ़ोन से ही सारे 11 पेज/APK खोलकर देखता है और ❌ वाले का नाम बताता है। इसके अलावा GitHub रोज़ 9:11, 2:11 और 7:11 बजे अपने-आप सब जाँचता है (Health check)। हर पेज अलग है — एक खराब हो तो बाकी चलते रहते हैं।"},
-  {t:"वर्कर का जवाब और नंबर/पासवर्ड की सुरक्षा", k:"जवाब reply रिप्लाई सुरक्षा सेफ safe नंबर पासवर्ड", d:"वर्कर ऐप में आदेश पर ✍️ जवाब लिखता है → आपको घंटी + \"Raj का जवाब: …\" → पट्टी से ↩️ जवाब दें (उसके ऐप में घंटी के साथ)। 📢 कमांड में हर आदेश के नीचे सारे जवाब। पासवर्ड अब सिर्फ़ मालिक देख सकते हैं (एडमिन अनुमति वाले भी नहीं); नंबर सिर्फ़ लॉगिन वाले एडमिन देखते हैं।"},
-  {t:"फ़ाइल या लिंक वर्कर से शेयर करना", k:"फ़ाइल लिंक शेयर अपलोड file", d:"नीचे 📁 फ़ाइलें टैब → 'फ़ाइल / लिंक शेयर करें' → नाम + फ़ाइल/लिंक → भेजें। सब वर्कर देख सकेंगे।"},
-  {t:"DIP ग्राहक को प्लान / License देना", k:"dip प्लान license अर्ज़ी device ग्राहक ट्रायल", d:"नीचे ⚡ DIP टैब → '📝 प्लान की अर्ज़ियाँ' में ✅ प्लान दें, या '🔑 प्लान दें (Device ID से)' में Device ID डालें।"},
+  {t:"सारथी का जवाब और नंबर/पासवर्ड की सुरक्षा", k:"जवाब reply रिप्लाई सुरक्षा सेफ safe नंबर पासवर्ड", d:"सारथी ऐप में आदेश पर ✍️ जवाब लिखता है → आपको घंटी + \"Raj का जवाब: …\" → पट्टी से ↩️ जवाब दें (उसके ऐप में घंटी के साथ)। 📢 कमांड में हर आदेश के नीचे सारे जवाब। पासवर्ड अब सिर्फ़ मालिक देख सकते हैं (एडमिन अनुमति वाले भी नहीं); नंबर सिर्फ़ लॉगिन वाले एडमिन देखते हैं।"},
+  {t:"फ़ाइल या लिंक सारथी से शेयर करना", k:"फ़ाइल लिंक शेयर अपलोड file", d:"नीचे 📁 फ़ाइलें टैब → 'फ़ाइल / लिंक शेयर करें' → नाम + फ़ाइल/लिंक → भेजें। सब सारथी देख सकेंगे।"},
+  {t:"DIP लाभ मित्र को प्लान / License देना", k:"dip प्लान license अर्ज़ी device ग्राहक ट्रायल", d:"नीचे ⚡ DIP टैब → '📝 प्लान की अर्ज़ियाँ' में ✅ प्लान दें, या '🔑 प्लान दें (Device ID से)' में Device ID डालें।"},
   {t:"ऐप अपडेट (नया APK) कैसे करें", k:"अपडेट update apk नया संस्करण वर्ज़न install", d:"साइट वाले बदलाव ऐप दोबारा खोलते ही आ जाते हैं। फ़ोन वाला नया APK आए तो links पेज से डाउनलोड करके Install दबाएँ — Uninstall की ज़रूरत नहीं।"}
 ];
 const GUIDE_WORKER = [
@@ -1503,9 +1504,9 @@ async function pwFacts(){
     if(false) try{ }catch(_){ kycPw[u.id] = ""; }
     const mob = u.mobile || showId(u.email), st = u.status==="pending" ? " (⏳ मंज़ूरी बाकी)" : u.active===false ? " (बंद)" : "";
     all.push(`${u.name}${st}: ${mob} / ${pw || "रिकॉर्ड में नहीं"}`);
-    out.push({t:`${u.name} — लॉगिन जानकारी${st}`, k:`${u.name} ${mob}`, d:`मोबाइल (लॉगिन): ${mob}\nपासवर्ड: ${pw || "रिकॉर्ड में नहीं — 'नया पासवर्ड कैसे बनाएँ' पूछें"}\n👥 वर्कर टैब में 📲 WhatsApp से भेजें`, s: u.status==="pending" ? "baki" : "info"});
+    out.push({t:`${u.name} — लॉगिन जानकारी${st}`, k:`${u.name} ${mob}`, d:`मोबाइल (लॉगिन): ${mob}\nपासवर्ड: ${pw || "रिकॉर्ड में नहीं — 'नया पासवर्ड कैसे बनाएँ' पूछें"}\n👥 सारथी टैब में 📲 WhatsApp से भेजें`, s: u.status==="pending" ? "baki" : "info"});
   }
-  out.push({t:"सभी वर्कर के लॉगिन और पासवर्ड", k:"सभी सब वर्कर लिस्ट पासवर्ड लॉगिन", d: all.join("\n"), s:"info"});
+  out.push({t:"सभी सारथी के लॉगिन और पासवर्ड", k:"सभी सब वर्कर लिस्ट पासवर्ड लॉगिन", d: all.join("\n"), s:"info"});
   return out;
 }
 
@@ -1566,7 +1567,7 @@ async function showHelpList(){
       ${!h.done&&h.type==="pw"&&u&&!pw?`<span class="muted">पासवर्ड रिकॉर्ड में नहीं — 'नंबर बदला' की तरह नया खाता बनाएँ: </span><button class="ok sm" data-hn="${esc(h.id)}">🔁 नया पासवर्ड वाला खाता</button>`:""}
       ${!h.done&&h.type==="mob"&&u&&isOwner?`<button class="ok sm" data-hn="${esc(h.id)}">🔁 नए नंबर से खाता बनाएँ</button>`:""}
       ${!h.done?`<button class="sec sm" data-hok="${esc(h.id)}">✅ हो गया</button>`:""}<button class="sec sm" data-hdel="${esc(h.id)}">🗑️</button></div></div>`); }
-  p.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="between"><h3 style="margin:0">🆘 वर्कर की अर्ज़ियाँ</h3><button class="sec sm" id="hlX">बंद</button></div>
+  p.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="between"><h3 style="margin:0">🆘 सारथी की अर्ज़ियाँ</h3><button class="sec sm" id="hlX">बंद</button></div>
     <p class="muted">पासवर्ड हमेशा रजिस्टर्ड नंबर के WhatsApp पर जाता है, ताकि कोई दूसरा न ले सके।</p>${rows.join("")||"<p class='muted'>कोई अर्ज़ी नहीं 🎉</p>"}</div>`;
   $("#hlX").onclick=()=>p.classList.add("hidden");
   const done=id=>updateDoc(doc(db,"help",id),{done:true,doneAt:serverTimestamp()}).catch(()=>{});
@@ -1576,7 +1577,7 @@ async function showHelpList(){
   p.querySelectorAll("[data-hn]").forEach(b=>b.onclick=async()=>{ const h=hs.find(x=>x.id===b.dataset.hn), u=us.find(x=>x.mobile===h.mobile || x.email===h.mobile+"@"+MOB_DOMAIN);
     if(!isOwner) return toast("यह सिर्फ़ मुख्य एडमिन कर सकते हैं");
     const nm = h.type==="mob" ? h.newMobile : h.mobile;
-    if(h.type==="pw") return toast("पासवर्ड रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर 👥 वर्कर → 'नया वर्कर जोड़ें' से दोबारा जोड़ें");
+    if(h.type==="pw") return toast("पासवर्ड रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर 👥 सारथी → 'नया सारथी जोड़ें' से दोबारा जोड़ें");
     if(!confirm(`${u.name} का नया खाता ${nm} नंबर से बनाएँ? पुराना खाता (${h.mobile}) बंद हो जाएगा।`)) return;
     b.disabled=true; b.textContent="बना रहा है…";
     const tmp=initializeApp(firebaseConfig,"mv"+Date.now()), pass=genPw2();
@@ -1616,7 +1617,7 @@ async function stuckCmds(){
 }
 let vaStuckN = -1;
 function watchStuck(){
-  const chk = async () => { try{ const st=await stuckCmds(); if(st.length > vaStuckN && vaStuckN >= 0) vaPush(`${st.length} आदेश समय से अधूरे (टाइमर या 2 घंटे) — ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,30)}" (${x.left.slice(0,3).join(", ")})`).join("; ")}। वर्कर को अपने-आप याद दिलाया जा रहा है`, ()=>go("cmd")); vaStuckN=st.length; }catch(_){} };
+  const chk = async () => { try{ const st=await stuckCmds(); if(st.length > vaStuckN && vaStuckN >= 0) vaPush(`${st.length} आदेश समय से अधूरे (टाइमर या 2 घंटे) — ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,30)}" (${x.left.slice(0,3).join(", ")})`).join("; ")}। सारथी को अपने-आप याद दिलाया जा रहा है`, ()=>go("cmd")); vaStuckN=st.length; }catch(_){} };
   setTimeout(()=>{ vaStuckN=0; chk(); }, 60e3); sub((()=>{ const iv=setInterval(chk, 30*60e3); return ()=>clearInterval(iv); })());
 }
 /* वर्कर के फ़ोन में: 2 घंटे से अधूरा आदेश हो तो हर 30 मिनट घंटी + बोलकर याद */
@@ -1697,7 +1698,7 @@ let pMsg = "";
 const pLinks = p => { const L=[]; const m=mobDigits(p.mobile), w=mobDigits(p.wa)||m, tg=String(p.tg||"").replace(/^@/,""), t=encodeURIComponent(pMsg||"");
   if(!canEdit){ if(w) L.push(["💬 WhatsApp","https://wa.me/91"+w+(t?"?text="+t:"")]); L.push(tg?["✈️ Telegram","https://t.me/"+tg]:["✈️ ID नहीं","#"]); return L; }   // वर्कर: अपने ग्राहक से WhatsApp/Telegram   // वर्कर: ग्राहक से Telegram पर, WhatsApp सिर्फ़ ज़रूरी काम पर
   if(m) L.push(["📞 कॉल","tel:+91"+m]); if(w) L.push(["💬 WhatsApp","https://wa.me/91"+w+(t?"?text="+t:"")]); if(tg) L.push(["✈️ Telegram","https://t.me/"+tg]); if(p.mail) L.push(["✉️ Gmail","mailto:"+p.mail+(t?"?subject="+encodeURIComponent("DIP")+"&body="+t:"")]); return L; };
-document.addEventListener("click", e => { const h=e.target.closest('a[href="#"]'); if(h && !canEdit){ e.preventDefault(); toast("ग्राहक से उसका Telegram ID माँगकर follow-up में लिखें"); } }, true);
+document.addEventListener("click", e => { const h=e.target.closest('a[href="#"]'); if(h && !canEdit){ e.preventDefault(); toast("लाभ मित्र से उसका Telegram ID माँगकर follow-up में लिखें"); } }, true);
 const pText = p => `${p.kind}: ${p.name}\n📱 मोबाइल: ${p.mobile||"—"}\n💬 WhatsApp: ${p.wa||p.mobile||"—"}\n✉️ Gmail: ${p.mail||"—"}\n✈️ Telegram: ${p.tg||"—"}${p.extra?`\nℹ️ ${p.extra}`:""}`;
 /* showPeople → owner.js */
 
@@ -1716,7 +1717,7 @@ async function auditList(hours=24){
 async function undoAudit(a){
   if(!isOwner) return "वापस सिर्फ़ मुख्य एडमिन ले सकते हैं।";
   if(a.undone) return "यह बदलाव पहले ही वापस हो चुका है।";
-  if(Date.now() - (toD(a.at)?.getTime()||0) > 24*3600e3) return "24 घंटे से पुराना बदलाव वापस नहीं होता — वर्कर टैब से हाथ से बदलें।";
+  if(Date.now() - (toD(a.at)?.getTime()||0) > 24*3600e3) return "24 घंटे से पुराना बदलाव वापस नहीं होता — सारथी टैब से हाथ से बदलें।";
   await updUser(a.uid, a.before); await updateDoc(doc(db,"audit",a.id),{undone:true}).catch(()=>{});
   return `↩️ वापस ले लिया: ${a.name} — ${a.act}`;
 }
@@ -1735,21 +1736,21 @@ async function sysCheck(){
   const us = (await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!==OWNER_UID && u.role!=="admin");
   const act = us.filter(u=>u.active!==false && u.status!=="pending");
   const pend = us.filter(u=>u.status==="pending");
-  if(pend.length) I.push({sev:"⚠️", text:`${pend.length} नई जॉइनिंग की मंज़ूरी बाकी: ${pend.map(u=>u.name).join(", ")}`, fix: isOwner ? {label:"✅ KYC पूरी वालों को मंज़ूरी", run: async()=>{ await autoApprove(); return "✅ KYC पूरी वालों को मंज़ूरी दे दी। बाकी की KYC अधूरी — 👥 वर्कर में 🪪 देखें।"; }} : null});
-  try{ const hs=(await getDocs(collection(db,"help"))).docs.map(d=>d.data()).filter(h=>!h.done); if(hs.length) I.push({sev:"🆘", text:`${hs.length} वर्कर अर्ज़ी बाकी (पासवर्ड/नंबर): ${hs.map(h=>h.name).slice(0,3).join(", ")}`, fix:{label:"🆘 अर्ज़ियाँ खोलें", run: async()=>{ setTimeout(showHelpList,200); return "🆘 अर्ज़ियाँ खोल दीं।"; }}}); }catch(_){}
-  try{ const st=await stuckCmds(); if(st.length) I.push({sev:"⏰", text:`${st.length} आदेश समय से अधूरे: ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,25)}" (${x.left.slice(0,2).join(", ")})`).join("; ")}`, fix:{label:"🔁 सबको याद भेजो", run: async()=>{ let n=0; for(const c of st) for(const name of c.left){ const u=us.find(x=>x.name===name); if(!u) continue; await addDoc(collection(db,"commands"),{text:`🔁 याद: ${c.text}\n(${c.hrs} घंटे से अधूरा — काम करके ✅ हो गया दबाएँ)`,to:u.id,toName:u.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"🤖 AI",createdAt:serverTimestamp()}); n++; } return `🔁 ${n} वर्कर को याद भेज दी।`; }}}); }catch(_){}
+  if(pend.length) I.push({sev:"⚠️", text:`${pend.length} नई जॉइनिंग की मंज़ूरी बाकी: ${pend.map(u=>u.name).join(", ")}`, fix: isOwner ? {label:"✅ KYC पूरी वालों को मंज़ूरी", run: async()=>{ await autoApprove(); return "✅ KYC पूरी वालों को मंज़ूरी दे दी। बाकी की KYC अधूरी — 👥 सारथी में 🪪 देखें।"; }} : null});
+  try{ const hs=(await getDocs(collection(db,"help"))).docs.map(d=>d.data()).filter(h=>!h.done); if(hs.length) I.push({sev:"🆘", text:`${hs.length} सारथी अर्ज़ी बाकी (पासवर्ड/नंबर): ${hs.map(h=>h.name).slice(0,3).join(", ")}`, fix:{label:"🆘 अर्ज़ियाँ खोलें", run: async()=>{ setTimeout(showHelpList,200); return "🆘 अर्ज़ियाँ खोल दीं।"; }}}); }catch(_){}
+  try{ const st=await stuckCmds(); if(st.length) I.push({sev:"⏰", text:`${st.length} आदेश समय से अधूरे: ${st.slice(0,2).map(x=>`"${String(x.text).slice(0,25)}" (${x.left.slice(0,2).join(", ")})`).join("; ")}`, fix:{label:"🔁 सबको याद भेजो", run: async()=>{ let n=0; for(const c of st) for(const name of c.left){ const u=us.find(x=>x.name===name); if(!u) continue; await addDoc(collection(db,"commands"),{text:`🔁 याद: ${c.text}\n(${c.hrs} घंटे से अधूरा — काम करके ✅ हो गया दबाएँ)`,to:u.id,toName:u.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"🤖 AI",createdAt:serverTimestamp()}); n++; } return `🔁 ${n} सारथी को याद भेज दी।`; }}}); }catch(_){}
   let duty=[]; try{ duty=(await getDocs(query(collection(db,"duty"),orderBy("start","desc"),limit(200)))).docs.map(d=>({id:d.id,...d.data()})); }catch(_){}
   const open = duty.filter(d=>!d.end), idle = open.filter(d=>d.idleAlert), far = open.filter(d=>d.awayKm>LIMIT_KM);
-  if(idle.length) I.push({sev:"📸", text:`${idle.length} वर्कर ने हाज़िरी फ़ोटो नहीं दी: ${idle.map(d=>d.name).join(", ")}`, fix:{label:"📞 पहले वाले को कॉल", run: async()=>{ const u=us.find(x=>x.id===idle[0].uid); if(u&&u.mobile) window.open("tel:+91"+u.mobile); return `📞 ${idle[0].name} को कॉल खोल दी।`; }}});
-  if(far.length) I.push({sev:"🚩", text:`${far.length} वर्कर ड्यूटी की जगह से ${LIMIT_KM} km से दूर: ${far.map(d=>`${d.name} (${d.awayKm} km)`).join(", ")}`, fix:null});
+  if(idle.length) I.push({sev:"📸", text:`${idle.length} सारथी ने हाज़िरी फ़ोटो नहीं दी: ${idle.map(d=>d.name).join(", ")}`, fix:{label:"📞 पहले वाले को कॉल", run: async()=>{ const u=us.find(x=>x.id===idle[0].uid); if(u&&u.mobile) window.open("tel:+91"+u.mobile); return `📞 ${idle[0].name} को कॉल खोल दी।`; }}});
+  if(far.length) I.push({sev:"🚩", text:`${far.length} सारथी ड्यूटी की जगह से ${LIMIT_KM} km से दूर: ${far.map(d=>`${d.name} (${d.awayKm} km)`).join(", ")}`, fix:null});
   const inToday = new Set(duty.filter(d=>(toD(d.start)?.getTime()||0)>=day0).map(d=>d.uid));
   const absent = act.filter(u=>!u.canEdit && !inToday.has(u.id) && (u.shift==="evening" ? now.getHours()>=15 : now.getHours()>=10));
-  if(absent.length) I.push({sev:"🕘", text:`आज ${absent.length} वर्कर ड्यूटी पर नहीं आए: ${absent.map(u=>u.name).join(", ")}`, fix:{label:"📢 उन्हें ड्यूटी की याद भेजो", run: async()=>{ for(const u of absent) await addDoc(collection(db,"commands"),{text:"🕘 आपकी ड्यूटी अभी शुरू नहीं हुई — ऐप में ड्यूटी शुरू करें या एडमिन को बताएँ।",to:u.id,toName:u.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"🤖 AI",createdAt:serverTimestamp()}); return `📢 ${absent.length} वर्कर को ड्यूटी की याद भेज दी।`; }}});
+  if(absent.length) I.push({sev:"🕘", text:`आज ${absent.length} सारथी ड्यूटी पर नहीं आए: ${absent.map(u=>u.name).join(", ")}`, fix:{label:"📢 उन्हें ड्यूटी की याद भेजो", run: async()=>{ for(const u of absent) await addDoc(collection(db,"commands"),{text:"🕘 आपकी ड्यूटी अभी शुरू नहीं हुई — ऐप में ड्यूटी शुरू करें या एडमिन को बताएँ।",to:u.id,toName:u.name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"🤖 AI",createdAt:serverTimestamp()}); return `📢 ${absent.length} सारथी को ड्यूटी की याद भेज दी।`; }}});
   const mobs = {}; us.filter(u=>u.active!==false).forEach(u=>{ const m=u.mobile||String(u.email).split("@")[0]; if(m) (mobs[m]=mobs[m]||[]).push(u.name); });
   const dup = Object.entries(mobs).filter(([m,n])=>n.length>1);
-  if(dup.length) I.push({sev:"⚠️", text:`एक ही नंबर दो चालू खातों में: ${dup.map(([m,n])=>`${m} (${n.join(" + ")})`).join("; ")} — एक बंद करें`, fix:{label:"👥 वर्कर खोलें", run: async()=>{ go("workers"); return "👥 वर्कर टैब खोल दिया।"; }}});
+  if(dup.length) I.push({sev:"⚠️", text:`एक ही नंबर दो चालू खातों में: ${dup.map(([m,n])=>`${m} (${n.join(" + ")})`).join("; ")} — एक बंद करें`, fix:{label:"👥 सारथी खोलें", run: async()=>{ go("workers"); return "👥 सारथी टैब खोल दिया।"; }}});
   if(isOwner){ const noPw=[]; for(const u of act.filter(x=>!x.canEdit)){ if(!(await findPw(u))) noPw.push(u.name); }
-    if(noPw.length) I.push({sev:"🔑", text:`${noPw.length} चालू वर्कर का पासवर्ड रिकॉर्ड में नहीं: ${noPw.join(", ")} — भूल गए तो नया खाता बनाना पड़ेगा`, fix:null}); }
+    if(noPw.length) I.push({sev:"🔑", text:`${noPw.length} चालू सारथी का पासवर्ड रिकॉर्ड में नहीं: ${noPw.join(", ")} — भूल गए तो नया खाता बनाना पड़ेगा`, fix:null}); }
   const admins = us.filter(u=>u.canEdit && u.active!==false); if(admins.length) I.push({sev:"👑", text:`एडमिन अनुमति वाले: ${admins.map(u=>u.name).join(", ")} (ठीक है ना?)`, fix:null, info:true});
   try{ const au = await auditList(24); if(au.length) I.push({sev:"📜", text:`पिछले 24 घंटे में ${au.length} बदलाव (${[...new Set(au.map(a=>a.byName))].join(", ")} ने)`, fix:{label:"📜 देखें / वापस लें", run: async()=>{ setTimeout(showAudit,200); return "📜 बदलाव का रिकॉर्ड खोल दिया।"; }}, info:true}); }catch(_){}
   try{ const sc = await siteCheck(); if(sc.bad.length) I.push({sev:"🌐", text:`${sc.bad.length} पेज/APK नहीं खुल रहे: ${sc.bad.join(", ")}`, fix:null}); else I.push({sev:"🌐", text:`सारे ${sc.ok} पेज और APK ठीक खुल रहे हैं`, fix:null, info:true}); }catch(_){}
@@ -1758,13 +1759,13 @@ async function sysCheck(){
 /* 🌐 हर पेज + APK की जाँच (फ़ोन से ही, फ़्री) — एक पेज खराब हो तो बाकी पर असर नहीं, बस यहाँ ❌ दिखेगा */
 async function siteCheck(){
   const G = "https://thakurdip881-cloud.github.io/master-connector/";
-  const L = [["MASTER CONNECTOR",G],["AI (पूछें)",G+"voice-ai.js"],["DIP Master AI साइट",G+"dip/"],["DIP Control Panel",G+"dip/admin.html"],["टूर ग्राहक साइट",G+"tour/"],["लिंक पेज",G+"links.html"],["APK संस्करण सूची",G+"apps/versions.json"],["APK DIP Master AI",G+"dip/DIP-Master-AI.apk"],["APK 30% Partner",G+"apps/30-Partner.apk"],["APK सहायक",G+"apps/DIP-Sahayak.apk"],["APK सफ़ाई",G+"apps/DIP-Safai.apk"]];
+  const L = [["MASTER CONNECTOR",G],["AI (पूछें)",G+"voice-ai.js"],["DIP Master AI साइट",G+"dip/"],["DIP Control Panel",G+"dip/admin.html"],["टूर लाभ मित्र साइट",G+"tour/"],["लिंक पेज",G+"links.html"],["APK संस्करण सूची",G+"apps/versions.json"],["APK DIP Master AI",G+"dip/DIP-Master-AI.apk"],["APK 30% Partner",G+"apps/30-Partner.apk"],["APK सहायक",G+"apps/DIP-Sahayak.apk"],["APK सफ़ाई",G+"apps/DIP-Safai.apk"]];
   const res = await Promise.all(L.map(async ([n,u]) => { try{ const r = await fetch(u + (u.includes("?")?"&":"?") + "t=" + Date.now(), { method:"HEAD", cache:"no-store" }); return r.ok ? null : n; }catch(_){ return n; } }));
   const bad = res.filter(Boolean); return { ok: L.length - bad.length, bad };
 }
 function sysReport(r){
   const bad = r.I.filter(x=>!x.info);
-  const head = `🩺 सिस्टम जाँच: ${r.act} चालू वर्कर, ${r.open} अभी ड्यूटी पर। ${bad.length ? `${bad.length} बातें ध्यान देने की:` : "✅ कोई गड़बड़ी नहीं।"}`;
+  const head = `🩺 सिस्टम जाँच: ${r.act} चालू सारथी, ${r.open} अभी ड्यूटी पर। ${bad.length ? `${bad.length} बातें ध्यान देने की:` : "✅ कोई गड़बड़ी नहीं।"}`;
   const text = head + "\n" + r.I.map((x,i)=>`${i+1}. ${x.sev} ${x.text}`).join("\n");
   const fixes = r.I.filter(x=>x.fix).map(x=>x.fix).slice(0,6);
   const safe = r.I.filter(x=>x.fix && /मंज़ूरी|याद/.test(x.fix.label)).map(x=>x.fix);
@@ -1785,7 +1786,7 @@ function startVoiceAI(){
   if(!canEdit) return;   // वर्कर के लिए नीचे दाएँ 🤖 AI बॉक्स है
   if(!window.DipVoiceAI){ if(vaTry++<20) setTimeout(startVoiceAI,500); return; }
   DipVoiceAI.init({ title: canEdit ? "MASTER CONNECTOR" : "मेरा काम", bottom: 78, action: aiAction,
-    chips: canEdit ? ["कतार दिखाओ","कतार चलाओ","सिस्टम जाँचो","आज की रिपोर्ट","आज क्या बदला?","गलती से हुआ बदलाव वापस लो","Raj का डेटा दिखाओ","सबका डेटा","Raj को काम दो","रुका काम पूरा करो","सबको मंज़ूरी दो","सबको आदेश: आज समय पर आएँ","Raj का पासवर्ड भेजो","नगमा को पूरी अनुमति दो","आज का हाल बताओ","कितने काम बाकी हैं?","वर्कर लॉगिन कैसे करें?","पासवर्ड कहाँ मिलेगा?","सभी वर्कर के पासवर्ड","नई जॉइनिंग मंज़ूरी कैसे?","खाता बंद कैसे करें?","मोबाइल नंबर बदल गया","रुका काम कैसे पता चले?"] : ["मेरे कितने आदेश बाकी हैं?","मेरी ड्यूटी का हाल","आज का हाल बताओ"],
+    chips: canEdit ? ["कतार दिखाओ","कतार चलाओ","सिस्टम जाँचो","आज की रिपोर्ट","आज क्या बदला?","गलती से हुआ बदलाव वापस लो","Raj का डेटा दिखाओ","सबका डेटा","Raj को काम दो","रुका काम पूरा करो","सबको मंज़ूरी दो","सबको आदेश: आज समय पर आएँ","Raj का पासवर्ड भेजो","नगमा को पूरी अनुमति दो","आज का हाल बताओ","कितने काम बाकी हैं?","सारथी लॉगिन कैसे करें?","पासवर्ड कहाँ मिलेगा?","सभी सारथी के पासवर्ड","नई जॉइनिंग मंज़ूरी कैसे?","खाता बंद कैसे करें?","मोबाइल नंबर बदल गया","रुका काम कैसे पता चले?"] : ["मेरे कितने आदेश बाकी हैं?","मेरी ड्यूटी का हाल","आज का हाल बताओ"],
     facts: async () => {
       const F = [], now = new Date(), day0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const acksQ = canEdit ? query(collection(db,"acks"),orderBy("at","desc"),limit(1500)) : query(collection(db,"acks"),where("uid","==",me.uid),limit(500));
@@ -1798,11 +1799,11 @@ function startVoiceAI(){
         const us = await getDocs(collection(db,"users")), users = us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.id!==OWNER_UID && u.role!=="admin");
         const todayIn = new Set(duty.filter(r=>{const t=toD(r.start); return t && t>=day0;}).map(r=>r.uid));
         const absent = users.filter(u=>u.active!==false && u.status!=="pending" && !todayIn.has(u.id));
-        F.push({t:`${open.length} वर्कर अभी ड्यूटी पर हैं`, d: open.map(r=>`${r.name} (${shiftName(r.shift)}, ${fmtT(r.start)} से${r.awayKm?`, ${r.awayKm} km`:""})`).join(", "), s:"info", k:"ड्यूटी कौन चालू"});
-        F.push({t: far.length ? `⚠️ ${far.length} वर्कर ड्यूटी की जगह से ${LIMIT_KM} km से दूर हैं` : "कोई वर्कर दूर नहीं है", d: far.map(r=>`${r.name} — ${r.awayKm} km`).join(", "), s: far.length?"baki":"info", k:"दूर ड्यूटी जगह location"});
-        F.push({t: absent.length ? `आज ${absent.length} वर्कर ड्यूटी पर नहीं आए` : "आज सभी वर्कर ड्यूटी पर आ चुके हैं", d: absent.map(u=>`${u.name} (${shiftName(u.shift)})`).join(", "), s: absent.length?"baki":"info", k:"ड्यूटी नहीं आए गैरहाज़िर absent"});
+        F.push({t:`${open.length} सारथी अभी ड्यूटी पर हैं`, d: open.map(r=>`${r.name} (${shiftName(r.shift)}, ${fmtT(r.start)} से${r.awayKm?`, ${r.awayKm} km`:""})`).join(", "), s:"info", k:"ड्यूटी कौन चालू"});
+        F.push({t: far.length ? `⚠️ ${far.length} सारथी ड्यूटी की जगह से ${LIMIT_KM} km से दूर हैं` : "कोई सारथी दूर नहीं है", d: far.map(r=>`${r.name} — ${r.awayKm} km`).join(", "), s: far.length?"baki":"info", k:"दूर ड्यूटी जगह location"});
+        F.push({t: absent.length ? `आज ${absent.length} सारथी ड्यूटी पर नहीं आए` : "आज सभी सारथी ड्यूटी पर आ चुके हैं", d: absent.map(u=>`${u.name} (${shiftName(u.shift)})`).join(", "), s: absent.length?"baki":"info", k:"ड्यूटी नहीं आए गैरहाज़िर absent"});
         const pend = users.filter(u=>u.status==="pending");
-        if(pend.length) F.push({t:`${pend.length} नए वर्कर की मंज़ूरी बाकी है`, d: pend.map(u=>u.name).join(", ")+" — 👥 टीम टैब में मंज़ूर करें", s:"baki", k:"वर्कर मंज़ूरी नया फ़ॉर्म join"});
+        if(pend.length) F.push({t:`${pend.length} नए सारथी की मंज़ूरी बाकी है`, d: pend.map(u=>u.name).join(", ")+" — 👥 टीम टैब में मंज़ूर करें", s:"baki", k:"वर्कर मंज़ूरी नया फ़ॉर्म join"});
         cs.docs.forEach(d=>{ const c=d.data(), dn=acks.filter(a=>a.cmd===d.id && a.status==="done");
           const need = c.to==="all" ? users.filter(u=>u.active!==false).length : 1, ok = dn.length>=need;
           F.push({t:`आदेश "${c.text}" (${c.toName||"सब"})`, d: ok ? "सबने कर दिया" : `${dn.length}/${need} ने ✅ किया`+(dn.length?` — ${dn.map(a=>a.name).join(", ")}`:""), s: ok?"done":"baki", k:"आदेश"}); });
