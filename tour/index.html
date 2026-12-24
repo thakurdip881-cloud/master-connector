@@ -199,8 +199,8 @@ function showAuth(reg){
     <label>Telegram ID (अगर है)</label><input id="rT" placeholder="@username" autocapitalize="none">
     <label>आईडी/ID (मर्ज़ी से — बाद में भी)</label><select id="rIt"><option value="aadhaar">आधार (UID)</option><option value="pan">PAN</option><option value="voter">वोटर ID</option><option value="dl">ड्राइविंग लाइसेंस</option><option value="passport">पासपोर्ट</option></select>
     <label>ID नंबर (मर्ज़ी से)</label><input id="rI" autocapitalize="characters" inputmode="numeric" placeholder="1234 5678 9012"><p class="muted" id="rIh">आधार: सुरक्षा के लिए सिर्फ़ आखिरी 4 अंक सेव होंगे।</p>
-    <label>पासवर्ड (खाली छोड़ें — अपने-आप बन जाएगा, बाद में बदल सकते हैं)</label><input id="rP" type="password" autocomplete="new-password">
-    <label>पासवर्ड फिर से (भरें तो)</label><input id="rP2" type="password" autocomplete="new-password">
+    <label class="req">पासवर्ड बनाएँ (कम से कम 6 अक्षर) — लॉगिन के लिए यही चाहिए, याद रखें</label><input id="rP" type="password" autocomplete="new-password">
+    <label class="req">पासवर्ड फिर से</label><input id="rP2" type="password" autocomplete="new-password">
     <label>🆔 दोस्त या सारथी का ID — जिसने आपको link भेजा</label><div class="row" style="gap:10px;margin:2px 0 4px"><label style="color:var(--ink)"><input type="radio" name="rK" value="friend" checked style="width:auto"> 👥 दोस्त</label><label style="color:var(--ink)"><input type="radio" name="rK" value="worker" style="width:auto"> 👷 सारथी</label></div><input id="rRef" maxlength="30" placeholder="जैसा ID मिला वैसा लिखें" value="${esc(refClean(REF).length<=12?refClean(REF):"")}"><p class="muted" style="margin:2px 0 0">यह आपके दोस्त का ID है, आपका अपना ID अलग बनेगा। अभी नहीं पता तो खाली छोड़ें — 7 दिन के अंदर भर दें।</p>
     <label class="row" style="color:var(--ink);margin-top:10px"><input type="checkbox" id="rC" style="width:auto;flex:none"> <span class="req">मैं सहमति देता/देती हूँ कि मेरी जानकारी सिर्फ़ यात्रा के रिकॉर्ड के लिए DIP Tour & Travels देख सकेगा।</span></label>
     <label class="row" style="color:var(--ink);margin-top:8px"><input type="checkbox" id="rS" style="width:auto;flex:none" checked> <span>🔐 पासवर्ड इस फ़ोन में याद रखें</span></label>
@@ -228,11 +228,11 @@ function showAuth(reg){
     if(name.length<3) return toast("पूरा नाम लिखें"); if(!m) return toast("सही 10 अंक का मोबाइल नंबर डालें"); if($("#rW").value && !mob($("#rW").value)) return toast("WhatsApp नंबर सही नहीं");
     if(mail && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(mail)) return toast("सही Gmail लिखें"); if(tg && !/^[A-Za-z0-9_]{5,32}$/.test(tg)) return toast("Telegram ID सही नहीं");
     if(raw && it==="aadhaar" && !/^[2-9]\d{11}$/.test(raw)) return toast("आधार 12 अंक का होना चाहिए"); if(raw && it==="pan" && !/^[A-Z]{5}\d{4}[A-Z]$/.test(raw)) return toast("PAN सही नहीं"); if(raw && raw.length<5) return toast("ID नंबर सही डालें");
-    if(p && p.length<6) return toast("पासवर्ड कम से कम 6 अक्षर"); if(p && p!==$("#rP2").value) return toast("दोनों पासवर्ड एक जैसे नहीं"); if(!$("#rC").checked) return toast("सहमति पर ✔ लगाएँ");
+    if(p.length<6) return toast("पासवर्ड कम से कम 6 अक्षर बनाएँ"); if(p!==$("#rP2").value) return toast("दोनों पासवर्ड एक जैसे नहीं"); if(!$("#rC").checked) return toast("सहमति पर ✔ लगाएँ");
     const rcTxt=$("#rRef").value, rK=(document.querySelector('input[name="rK"]:checked')||{}).value||"friend"; let refUid="", refX=null;
     if(refClean(rcTxt).length>=3){ refX=await resolveRef(rcTxt,rK,""); if(refX&&refX.ref) refUid=refX.ref; }
     else if(REF && refClean(REF).length>12) refUid=REF;   // पुराना लंबा link
-    const pw=p||("dip"+Math.random().toString(36).slice(-5)+Math.floor(Math.random()*90+10)), loc=$("#rLoc")?$("#rLoc").value.trim():"", idNo=raw?(it==="aadhaar"?"XXXX-XXXX-"+raw.slice(-4):raw):"", b=$("#rGo"); b.disabled=true; b.textContent="रजिस्टर हो रहा है…";
+    const pw=p, loc=$("#rLoc")?$("#rLoc").value.trim():"", idNo=raw?(it==="aadhaar"?"XXXX-XXXX-"+raw.slice(-4):raw):"", b=$("#rGo"); b.disabled=true; b.textContent="रजिस्टर हो रहा है…";
     try{ const c=await createUserWithEmailAndPassword(auth,m+"@"+DOM,pw);
       const rec={uid:c.user.uid,name,mobile:m,wa,mail,tg:tg?"@"+tg:"",idType:raw?it:"",idNo,loc,consent:true,at:serverTimestamp(),src:srcOf(),...(refX?(({ref,...o})=>o)(refX):{})};
       try{ sessionStorage.setItem("tourNew","1"); }catch(_){}
