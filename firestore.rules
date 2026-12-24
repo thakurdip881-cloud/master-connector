@@ -347,6 +347,20 @@ service cloud.firestore {
       allow create, update: if signed() && request.auth.uid == uid && exists(/databases/$(db)/documents/live/$(uid)) && get(/databases/$(db)/documents/live/$(uid)).data.get('status', '') == 'enrolled'
         && request.resource.data.keys().hasOnly(['kind', 'at', 'n', 'ver', 'data']) && request.resource.data.data is string && request.resource.data.data.size() < 260000;
     }
+    // 💻 24-12: लैपटॉप जोड़ने की चिट्ठी. बनाए सिर्फ़ मालिक; जिसके पास 14 अक्षर का गुप्त लिंक हो वही पढ़/जवाब दे; 12 घंटे बाद बंद; सूची कोई नहीं देख सकता
+    function lapTaza(code) { return get(/databases/$(db)/documents/lap/$(code)).data.at > request.time - duration.value(12, 'h'); }
+    match /lap/{code} {
+      allow get: if code.matches('^[a-z0-9]{14,24}$');
+      allow create: if isOwner() && code.matches('^[a-z0-9]{14,24}$') && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      allow update: if resource.data.at > request.time - duration.value(12, 'h') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['o', 'n', 'lm', 'a', 'an', 'pm'])
+        && request.resource.data.get('o', '').size() < 60000 && request.resource.data.get('a', '').size() < 60000 && request.resource.data.get('lm', '').size() < 4000 && request.resource.data.get('pm', '').size() < 12000 && request.resource.data.get('n', '').size() < 40 && request.resource.data.get('an', '').size() < 40;
+      allow delete: if isOwner();
+    }
+    match /lapImg/{code} {
+      allow get: if code.matches('^[a-z0-9]{14,24}$');
+      allow create, update: if exists(/databases/$(db)/documents/lap/$(code)) && lapTaza(code) && request.resource.data.keys().hasOnly(['d', 'k']) && request.resource.data.d is string && request.resource.data.d.size() < 500000 && request.resource.data.k is string && request.resource.data.k.size() < 40;
+      allow delete: if isOwner();
+    }
     match /screenReq/{uid} {
       allow read: if isOwner() || (signed() && request.auth.uid == uid);
       allow write: if isOwner();
