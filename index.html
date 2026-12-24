@@ -77,7 +77,7 @@ a{color:var(--pri2);word-break:break-all}
 </style>
 </head>
 <body>
-<header><div style="display:flex;align-items:center"><span class="diya" style="--s:44px;margin-right:10px"><img class="b" src="img/diya-base.png" alt=""><span class="g"></span><img class="f" src="img/flame.png" alt=""></span><h1>MASTER CONNECTOR<small id="who">लोड हो रहा है…</small></h1></div><button class="sec sm hidden" id="logoutBtn" style="display:none!important">लॉग आउट</button><button class="hidden" id="aiBtn" style="width:auto;max-width:46%;background:#fff;color:#123;border-radius:14px;padding:6px 10px;font-size:12px;line-height:1.25;text-align:left;display:flex;gap:6px;align-items:center"><span style="font-size:22px">🤖</span><span id="aiTxt">AI सहायक</span></button></header>
+<header><div style="display:flex;align-items:center"><img src="img/dp.webp" alt="" width="46" height="46" style="border-radius:50%;margin-right:10px;border:2px solid #f5c518;object-fit:cover"><h1>MASTER CONNECTOR<small id="who">लोड हो रहा है…</small></h1></div><button class="sec sm hidden" id="logoutBtn" style="display:none!important">लॉग आउट</button><button class="hidden" id="aiBtn" style="width:auto;max-width:46%;background:#fff;color:#123;border-radius:14px;padding:6px 10px;font-size:12px;line-height:1.25;text-align:left;display:flex;gap:6px;align-items:center"><span style="font-size:22px">🤖</span><span id="aiTxt">AI सहायक</span></button></header>
 <main id="app"><div class="card">लोड हो रहा है…</div></main>
 <nav id="nav" class="hidden"></nav>
 <div id="toast" class="toast hidden"></div>
@@ -178,7 +178,7 @@ const shrink = (file, max=640, q=0.6) => new Promise((res,rej) => { if(!file) re
 const GOOGLE_ON = true;   // Firebase में Google लॉगिन चालू है (30 Nov 2026)
 const ageYears = d => { const b=new Date(d); if(isNaN(b)) return -1; const n=new Date(); let a=n.getFullYear()-b.getFullYear(); if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate())) a--; return a; };
 const ID_TYPES = {aadhaar:"आधार कार्ड", pan:"PAN कार्ड", voter:"वोटर ID", dl:"ड्राइविंग लाइसेंस"};
-const DIYA = sz => `<div class="diyaBig"><span class="diya" style="--s:${sz}px"><img class="b" src="img/diya-base.png" alt=""><span class="g"></span><img class="f" src="img/flame.png" alt=""></span></div>`;
+const DIYA = sz => `<div style="text-align:center;margin-bottom:8px"><img src="sarthi-panel.webp" alt="MASTER CONNECTOR" style="width:${Math.min(300,sz*2)}px;max-width:100%;border-radius:18px"></div>`;   // 24-12 मालिक: अपनी दी हुई डीपी
 const DIP_PANEL = "https://thakurdip881-cloud.github.io/master-connector/dip/admin.html";
 const NATIVE = window.MCNative || null;   // Android ऐप के अंदर: फ़ोन लॉक होने पर भी duty location जाँच
 /* ⏱️ #51 ड्यूटी की मिनट-मिनट टाइमलाइन — पहले से सेव हुई चीज़ों से (नया डेटा नहीं लिखता, नेट कम खर्च) */
