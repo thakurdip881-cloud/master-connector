@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📚 सॉफ्टवेयर सीखो — आसान हिंदी में</title>
+<style>
+  :root{ --bg:#0f1420; --card:#19202e; --ink:#eef2f8; --soft:#aab3c2; --line:#2a3344; --ok:#2ec28b; --accent:#5aa0ff; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,"Noto Sans Devanagari",Arial,sans-serif; line-height:1.65; }
+  .wrap{ max-width:720px; margin:0 auto; padding:16px 14px 60px; }
+  header{ text-align:center; padding:10px 0 6px; }
+  h1{ font-size:26px; margin:6px 0; }
+  .sub{ color:var(--soft); font-size:15px; margin:0 0 10px; }
+  .card{ background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 15px; margin:12px 0; }
+  .card h2{ font-size:19px; margin:0 0 6px; }
+  .num{ display:inline-block; background:var(--accent); color:#071225; font-weight:700; border-radius:8px; padding:1px 9px; margin-left:6px; font-size:15px; }
+  code{ background:#0c1018; color:#ffd58a; padding:2px 7px; border-radius:6px; font-size:14px; display:inline-block; margin:2px 0; }
+  .try{ background:#101826; border:1px dashed #3a4a63; border-radius:12px; padding:12px; margin-top:10px; text-align:center; }
+  button.go{ background:var(--ok); color:#042018; border:0; border-radius:12px; font-size:18px; font-weight:700; padding:12px 18px; width:100%; margin:8px 0; }
+  #out{ font-size:20px; font-weight:700; color:var(--ok); min-height:26px; margin-top:6px; }
+  .tip{ color:var(--soft); font-size:14px; }
+  .big-toggle{ position:sticky; top:0; z-index:5; text-align:right; }
+  .big-toggle button{ background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:7px 12px; font-size:15px; }
+  html.big body{ zoom:1.28; }
+  .end{ text-align:center; color:var(--soft); margin-top:18px; font-size:15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="big-toggle"><button id="bigT">🔍 बड़ा करके देखो</button></div>
+  <header>
+    <h1>📚 सॉफ्टवेयर सीखो</h1>
+    <p class="sub">आसान हिंदी में — जिन्हें सीखने का मौका नहीं मिला, उनके लिए।<br>घबराइए मत। हर बड़ा ऐप छोटे-छोटे टुकड़ों से बनता है।</p>
+  </header>
+
+  <div class="card">
+    <h2>पेज कैसे बनता है <span class="num">1</span></h2>
+    <p>हर वेबसाइट का पन्ना छोटे टुकड़ों से बनता है — एक शीर्षक, थोड़ा लिखा, एक बटन। इन टुकड़ों की भाषा को <b>HTML</b> कहते हैं। जैसे:</p>
+    <p><code>&lt;h1&gt;राम राम&lt;/h1&gt;</code> → बड़ा शीर्षक "राम राम"<br>
+    <code>&lt;button&gt;दबाओ&lt;/button&gt;</code> → एक बटन</p>
+    <p class="tip">मतलब: आप बस बताते हैं "यहाँ शीर्षक रखो, यहाँ बटन रखो" — और पन्ना बन जाता है।</p>
+  </div>
+
+  <div class="card">
+    <h2>बटन कैसे काम करता है <span class="num">2</span></h2>
+    <p>बटन दबाने पर कुछ हो — यह काम <b>JavaScript</b> करती है। नीचे का बटन ख़ुद दबाकर देखिए:</p>
+    <div class="try">
+      <button class="go" id="demo">👇 मुझे दबाओ</button>
+      <div id="out">यहाँ नतीजा दिखेगा</div>
+    </div>
+    <p class="tip">आपने अभी जो देखा, वह सिर्फ़ 2 लाइन की JavaScript थी — "जब बटन दबे, तब गिनती बढ़ा दो।"</p>
+  </div>
+
+  <div class="card">
+    <h2>फ़ाइल और पन्ना कहाँ रहते हैं <span class="num">3</span></h2>
+    <p>हर पन्ना एक <b>फ़ाइल</b> होती है (जैसे <code>index.html</code>)। ये फ़ाइलें एक जगह रखी जाती हैं जिसे <b>साइट</b> कहते हैं (जैसे GitHub)। जब कोई आपका लिंक खोलता है, वही फ़ाइल उसके फ़ोन पर खुल जाती है।</p>
+    <p class="tip">इसीलिए एक बार बनाकर रख दो, तो लाखों लोग एक ही लिंक से खोल सकते हैं।</p>
+  </div>
+
+  <div class="card">
+    <h2>कनेक्टर क्या है <span class="num">4</span></h2>
+    <p>एक ऐप दूसरे ऐप से बात कैसे करे? बीच में एक <b>कनेक्टर</b> होता है। जैसे आपका सिस्टम Telegram से बात करता है — वहाँ का <b>बोट</b> एक कनेक्टर है, जो मैसेज लाता और ले जाता है।</p>
+    <p class="tip">कनेक्टर = दो ऐप के बीच का पुल।</p>
+  </div>
+
+  <div class="card">
+    <h2>आपके अपने ऐप की मिसाल <span class="num">5</span></h2>
+    <p>आपका <b>"लाभ मित्र"</b> फ़ॉर्म याद है?</p>
+    <p>• नाम, मोबाइल, WhatsApp के खाने → वो <b>HTML</b> हैं<br>
+    • "दर्ज करें" बटन → वो <b>JavaScript</b> है<br>
+    • भरी हुई जानकारी एक जगह (<b>डेटाबेस</b>) में जाकर जमा होती है</p>
+    <p class="tip">बस इतना ही! बड़े से बड़ा ऐप भी इन्हीं तीन चीज़ों से बनता है — खाने (HTML), काम (JavaScript), जमा (डेटाबेस)।</p>
+  </div>
+
+  <p class="end">एक-एक करके सीखिए — आप भी बना सकते हैं। 🙏<br>राम राम · जय सिया राम</p>
+</div>
+
+<script>
+  // पाठ 2 का असली उदाहरण — JavaScript यही करती है
+  var n = 0;
+  document.getElementById("demo").addEventListener("click", function(){
+    n = n + 1;
+    document.getElementById("out").textContent = "आपने बटन " + n + " बार दबाया 🎉";
+  });
+  // बड़ा करके देखो (कमज़ोर आँख वालों के लिए) — याद भी रखेगा
+  var bt = document.getElementById("bigT");
+  try{ if(localStorage.getItem("seekhoBig")==="1") document.documentElement.classList.add("big"); }catch(e){}
+  bt.addEventListener("click", function(){
+    var on = document.documentElement.classList.toggle("big");
+    try{ localStorage.setItem("seekhoBig", on ? "1" : "0"); }catch(e){}
+    bt.textContent = on ? "🔙 वापस छोटा" : "🔍 बड़ा करके देखो";
+  });
+</script>
+</body>
+</html>
