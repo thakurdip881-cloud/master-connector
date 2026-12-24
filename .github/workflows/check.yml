@@ -9,10 +9,13 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
+      - name: नया बदलाव साइट पर पहुँचने दो (झूठी लाल सूचना न आए)
+        if: github.event_name == 'push'
+        run: sleep 150
       - name: Check sites and Firebase rules
         run: |
           B='https://firestore.googleapis.com/v1/projects/master-connector-f2a0d/databases/(default)/documents'
-          for u in "https://thakurdip881-cloud.github.io/master-connector/" "https://thakurdip881-cloud.github.io/master-connector/dip/" "https://thakurdip881-cloud.github.io/master-connector/dip/admin.html" "https://github-netlify-deploy-0cc412.netlify.app/"; do
+          for u in "https://thakurdip881-cloud.github.io/master-connector/" "https://thakurdip881-cloud.github.io/master-connector/dip/" "https://thakurdip881-cloud.github.io/master-connector/dip/admin.html" "https://thakurdip881-cloud.github.io/master-connector/training/"; do
             echo "SITE $(curl -s -o /dev/null -w '%{http_code}' "$u") $u"; done
           echo "ASSETLINKS $(curl -s -o /dev/null -w '%{http_code}' https://thakurdip881-cloud.github.io/.well-known/assetlinks.json) $(curl -s https://thakurdip881-cloud.github.io/.well-known/assetlinks.json | grep -c 07:2A:47)"
           curl -s https://thakurdip881-cloud.github.io/master-connector/dip/admin.html | grep -c tokPaste | sed 's/^/PASTE_BUTTON_LIVE /'
@@ -25,7 +28,7 @@ jobs:
         run: |
           G='https://thakurdip881-cloud.github.io/master-connector'; BAD=0
           chk(){ # नाम URL कम-से-कम-बाइट [ज़रूरी शब्द]
-            r=$(curl -sL --max-time 30 -o /tmp/f -w '%{http_code}' "$2"); n=$(stat -c%s /tmp/f 2>/dev/null || echo 0); ok=1
+            for i in 1 2 3; do r=$(curl -sL --max-time 30 -o /tmp/f -w '%{http_code}' "$2"); [ "$r" = "200" ] && break; sleep 20; done; n=$(stat -c%s /tmp/f 2>/dev/null || echo 0); ok=1
             [ "$r" = "200" ] || ok=0; [ "$n" -ge "$3" ] || ok=0
             if [ -n "$4" ] && ! grep -q "$4" /tmp/f; then ok=0; fi
             if [ $ok = 1 ]; then echo "✅ $1 ($r, $n bytes)"; else echo "❌ $1 — कोड $r, $n bytes ${4:+(शब्द '$4' नहीं मिला)} — $2"; BAD=$((BAD+1)); fi; }
