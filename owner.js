@@ -34,6 +34,7 @@ setupDipAI = function setupDipAI(){
           const miss=us.docs.filter(d=>{ const u=d.data(); return u.role!=="admin"&&u.active!==false&&u.status!=="pending"&&!onT.has(d.id); }).map(d=>d.data());
           if(new Date().getHours()>=11) ok("आज की ड्यूटी शुरू",!miss.length,miss.length?miss.length+" सारथी ने 11 बजे तक ड्यूटी शुरू नहीं की: "+miss.slice(0,4).map(u=>u.name).join(", "):"सबने शुरू की"); }
         ok("ड्यूटी",!stale.length,stale.length?stale.length+" ड्यूटी 14 घंटे से ज़्यादा खुली: "+stale.map(d=>d.name).slice(0,3).join(", "):"ठीक");
+        { const _T=new Date(); _T.setHours(0,0,0,0); const _td=ds.docs.map(d=>d.data()).filter(d=>(toD(d.start)||0)>=_T); const _no=_td.filter(d=>!(d.upd&&toD(d.updAt)&&toD(d.updAt)>=_T)); if(_td.length) ok("आज का अपडेट",!_no.length,_no.length?_no.length+" ने आज अपडेट नहीं भेजा: "+_no.map(d=>d.name).filter(Boolean).slice(0,5).join(", "):_td.length+" ने आज अपडेट भेज दिया"); }
       }catch(e){ ok("Firebase डेटाबेस",0,"नहीं खुला: "+errMsg(e)); }
       try{ const T0=new Date(); T0.setHours(0,0,0,0); const au=(await getDocs(query(collection(db,"audit"),orderBy("at","desc"),limit(30)))).docs.map(d=>d.data()).filter(a=>a.by!==OWNER_UID&&(toD(a.at)||0)>=T0);
         ok("दूसरों के बदलाव (आज)",!au.length,au.length?au.length+" बदलाव किसी और ने किए: "+au.slice(0,3).map(a=>(a.byName||"?")+" → "+(a.name||"")+" ("+(a.act||"")+")").join(", "):"कोई नहीं"); }catch(_){}
