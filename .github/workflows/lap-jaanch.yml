@@ -1,0 +1,10 @@
+name: Lap jaanch
+on: { push: { branches: [lap-jaanch] } }
+permissions: { contents: read }
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i playwright-core@1.49 >/dev/null 2>&1; node tools/lapj.js
