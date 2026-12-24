@@ -959,6 +959,8 @@ aiAction0 = async function aiAction0(q){
   const ownerOnly = () => isOwner ? null : "यह काम सिर्फ़ मुख्य एडमिन कर सकते हैं।";
   const yes = (text, run) => ({ text: text + "\n\n✅ हाँ दबाएँ या बोलें \"हाँ\"", say: text + "। करूँ? हाँ या नहीं बोलें।", confirm: true, buttons: [{ label: "✅ हाँ, करो", run }, { label: "❌ नहीं", run: async () => "ठीक है, नहीं किया।" }] });
 
+  // 📚 सीखो
+  if(has(/सीखो|सीखना|सीखूँ|सीखूं|सीखें|सिखाओ|learn|कैसे बनता|सॉफ्टवेयर सीख/)){ const B=location.pathname.replace(/[^/]*$/,""); return { text:"📚 सीखने के दो पन्ने तैयार हैं — देखकर सीखिए, अपने लोगों को भी दिखाइए:", say:"सीखने के दो पन्ने खोल रहा हूँ।", buttons:[{label:"📚 सॉफ्टवेयर सीखो (आसान)", run:async()=>{ try{ window.open(B+"seekho/","_blank"); }catch(_){} return "📚 खोल दिया।"; }},{label:"📋 30% Partner के सारे काम", run:async()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} return "📋 खोल दिया।"; }}] }; }
   // 🔊 आवाज़
   if(has(/आवाज़|आवाज|awaz|voice|धीरे बोल|मर्द आवाज|औरत आवाज|महिला आवाज|पुरुष आवाज/)){ setTimeout(()=>{ try{ window.showVoice&&window.showVoice(); }catch(_){} },150); return "🔊 आवाज़ की सेटिंग खोल रहा हूँ — मर्द/औरत और रफ़्तार चुनिए, तुरंत सुनकर देखिए।"; }
   // 🧠 याददाश्त
