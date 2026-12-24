@@ -105,10 +105,10 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="23";
+const OWN_V="24";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
 let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=3").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind};"); }).catch(e=>{ __tmP=null; throw e; }));
-let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=1").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=1").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
+let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=1").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=2").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
 const isSoft=()=>!canEdit && !!profile && profile.kind==="soft";
@@ -494,8 +494,8 @@ async function showJoin(){
       try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"🆕 नया वर्कर फ़ॉर्म — "+name,_template:"table",_captcha:"false","नाम":name,"मोबाइल":m,"Gmail":mail,"जॉब (घंटे)":hours+" घंटा","Telegram":tg?"@"+tg:"—","घर का पता":addr,"घर की लोकेशन":home?`https://maps.google.com/?q=${home.lat},${home.lng}`:"—","जन्म तिथि":$("#jd").value,"ID":(ID_TYPES[idt]||idt)+" (आखिरी 4: "+idRaw.slice(-4)+")","शिफ्ट":inv.shift==="evening"?"शाम":"सुबह","समय":new Date().toLocaleString("hi-IN"),"मंज़ूरी के लिए":"https://thakurdip881-cloud.github.io/master-connector/ → वर्कर टैब"})}).catch(()=>{}); }catch(_){}
       try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(e){}
       app.innerHTML = `<div class="card">${DIYA(110)}<h3>✅ फ़ॉर्म जमा हो गया, ${esc(name)}!</h3>
-        <p>अब दूसरी सीढ़ी: यह ऐप फ़ोन में डाल लीजिए। 2 मिनट में आपका खाता अपने-आप चालू हो जाएगा, फिर नीचे वाले नंबर और पासवर्ड से लॉगिन कीजिए।</p>
-        <a href="${APK_URL}"><button class="ok" style="width:100%">📥 MASTER CONNECTOR ऐप डाउनलोड करें</button></a>
+        <p>अब दूसरी सीढ़ी: ऐप डाउनलोड कीजिए, या बिना डाउनलोड यहीं खोलिए। दोनों एक जैसे चलते हैं। 2 मिनट में आपका खाता अपने-आप चालू हो जाएगा, फिर नीचे वाले नंबर और पासवर्ड से लॉगिन कीजिए।</p>
+        <a href="${APK_URL}"><button class="ok" style="width:100%">📥 MASTER CONNECTOR ऐप डाउनलोड करें</button></a><a href="${location.pathname}"><button class="sec" style="width:100%;margin-top:8px">🌐 या बिना डाउनलोड, यहीं खोलो</button></a>
         <p>1. ऐप इंस्टॉल करें (फ़ोन पूछे तो Allow)।<br>2. Location और Notification की अनुमति दें।<br>3. मंज़ूरी के बाद लॉगिन: मोबाइल <b>${m}</b> और पासवर्ड <b>${esc(pw)}</b> <button class="pwcp" data-pw="${esc(pw)}" style="padding:2px 10px;font-size:13px;width:auto">📋 कॉपी</button>${GOOGLE_ON?" — या सीधे <b>Google से लॉगिन</b>":""}।<br>4. <b>ड्यूटी शुरू करें</b> दबाएँ।</p></div>`;
     }catch(e){
       try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(_){} gApp=null; gUser=null; $("#je").value=""; $("#jg").textContent="🔗 Google से ईमेल जोड़ें";
@@ -1163,6 +1163,9 @@ const todayKey=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.g
 // हर लाभ मित्र की आखिरी "अगली बात" तारीख आज या पहले → बात करनी है
 const dueFups=F=>{ const seen={}, out=[]; F.forEach(f=>{ if(seen[f.cust]) return; seen[f.cust]=1; if(f.next && f.next<=todayKey() && stOf(F.filter(x=>x.cust===f.cust))!=="done") out.push(f); }); return out; };
 const FB_PAGE="https://www.facebook.com/share/1FJjuNrZew/";   // मालिक का दिया Facebook पेज (24-12)
+/* 18:51 मालिक: "ऐप और लिंक, दोनों देना है, जो जिसे ठीक लगे" */
+const TOUR_WEB=c=>"https://thakurdip881-cloud.github.io/master-connector/tour/"+(c?"?ref="+encodeURIComponent(c):"");
+const mitraMsg=c=>"राम राम 🙏 30% Partner में आपका स्वागत है। दोनों में से जो आसान लगे, वह चुनें:\n\n📲 ऐप डाउनलोड करें:\n"+TOUR_APK+(c?"\n(रजिस्टर करते समय यह ID भरें: "+c+")":"")+"\n\n🌐 या बिना डाउनलोड, सीधे खोलें:\n"+TOUR_WEB(c);
 const TOUR_APK="https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk";
 const tMail=(subject,data,cc)=>{ try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"table",_captcha:"false",...(cc?{_cc:cc}:{}),...data})}).catch(()=>{}); }catch(_){} };
 /* 🧳 लाभ मित्र लिस्ट — टूर वाला पूरा हिस्सा (मैसेज, लेन-देन, सूचना) हटाया; सिर्फ़ सूची (user ने कहा) */

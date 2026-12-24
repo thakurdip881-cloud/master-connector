@@ -509,10 +509,10 @@ pageWorkers = function pageWorkers(){
   if($("#swOpen")) $("#swOpen").onclick=()=>go("swb");
   if(isOwner){
     const joinMsg_=c=>window.__tm.joinMsg(c,""), joinSend_=(m,t,v)=>window.__tm.joinSend(m,t,v);
-    let kS=true; const kaun=v=>{ kS=v; $("#kS").className=v?"ok":"sec"; $("#kM").className=v?"sec":"ok"; $("#kSh").style.display=v?"":"none"; $("#kH").textContent=v?"सारथी को मास्टर कनेक्टर ऐप (APK) और एक बार वाला कोड जाएगा।":"लाभ मित्र को उनका अपना ऐप (APK) और आपकी ID जाएगी। वे सीधे आपके नाम जुड़ेंगे।"; }; $("#kS").onclick=()=>kaun(true); $("#kM").onclick=()=>kaun(false);
+    let kS=true; const kaun=v=>{ kS=v; $("#kS").className=v?"ok":"sec"; $("#kM").className=v?"sec":"ok"; $("#kSh").style.display=v?"":"none"; $("#kH").textContent=v?"सारथी को पहले छोटे फ़ॉर्म का लिंक जाएगा, फ़ॉर्म भरते ही वहीं ऐप और लिंक, दोनों मिलेंगे।":"लाभ मित्र को ऐप (APK) और सीधा लिंक, दोनों जाएँगे, आपकी ID के साथ। वे सीधे आपके नाम जुड़ेंगे।"; }; $("#kS").onclick=()=>kaun(true); $("#kM").onclick=()=>kaun(false);
     const sendInvite = async (via) => {
       const m=mobDigits($("#im").value); if(!m) return toast("सही 10 अंक का मोबाइल नंबर डालें");
-      if(!kS){ try{ await teamLoad(); let c=""; try{ c=await myRefCode(me.uid); }catch(_){} joinSend_(m,"राम राम 🙏 30% Partner में आपका स्वागत है।\n\n1️⃣ यह ऐप डाउनलोड करके खोलें:\n"+TOUR_APK+(c?"\n\n2️⃣ रजिस्टर करते समय यह ID भरें: "+c:""),via); $("#im").value=""; toast((via==="sms"?"SMS":"WhatsApp")+" खुल रहा है, वहाँ Send दबाएँ"); }catch(e){ toast(errMsg(e)); } return; }
+      if(!kS){ try{ await teamLoad(); let c=""; try{ c=await myRefCode(me.uid); }catch(_){} joinSend_(m,mitraMsg(c),via); $("#im").value=""; toast((via==="sms"?"SMS":"WhatsApp")+" खुल रहा है, वहाँ Send दबाएँ"); }catch(e){ toast(errMsg(e)); } return; }
       const code=newCode(); try{ await teamLoad(); }catch(_){ return toast("नेट देखें, फिर दबाएँ"); }
       const b=via==="sms"?$("#invSms"):$("#inv"); b.disabled=true;
       try{
