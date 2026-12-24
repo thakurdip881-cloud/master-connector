@@ -136,6 +136,15 @@
    "kaise": "localStorage में dipai_vg (m/f/खाली) और dipai_rate रखा जाता है। owner.js का showVoice पॉपअप ये सेट करता है; ai-agent.js और index.html का speak() इन्हें पढ़कर वैसी आवाज़/रफ़्तार से बोलते हैं। वेब की speechSynthesis से — कोई नया APK नहीं।",
    "file": "owner.js (showVoice, आवाज़ कमांड) · index.html (speak) · ai-agent.js (पहले से) · sw.js",
    "toote_to": "आवाज़ न बदले तो फ़ोन में hi-IN की मर्द/औरत आवाज़ न हो सकती है — फ़ोन सेटिंग में Text-to-Speech आवाज़ें डाउनलोड करें। ऐप दोबारा खोलें।"
+  },
+  {
+   "id": "kaam-page",
+   "naam": "📋 सारे काम का पन्ना (सीखने के लिए)",
+   "tareekh": "25 दिसंबर 2026",
+   "kya": "एक पन्ना जहाँ 30% Partner के सारे काम, कनेक्टर (मास्टर कनेक्टर, कमाई, रिमोट, फ़ाइल, WhatsApp/Telegram/Facebook, Java, फ़्री कनेक्टर), चैनल, रोज़ के काम, और कौन से मुफ़्त औज़ार (Firebase/GitHub/Gemini/Telegram/Cloudflare) साफ़ दिखते हैं — हर काम के आगे बोलने वाला हुक्म भी। मालिक और उसके लोग देखकर सीख सकें।",
+   "kaise": "master-connector/kaam/index.html — अलग, हल्का पन्ना (कोई लॉगिन नहीं)। सामग्री connectors.js की क्षमता-सूची और ai-agent के फ़ीचर से ली गई। 🔍 बड़ा करके देखो बटन भी।",
+   "file": "kaam/index.html",
+   "toote_to": "पन्ना न खुले तो लिंक दोबारा खोलें। सामग्री बदलनी हो तो इसी फ़ाइल में।"
   }
  ]
 }
