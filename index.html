@@ -1847,5 +1847,18 @@ function startVoiceAI(){
 <script src="voice-ai.js" defer></script>
 <script src="samjhao.js" defer></script>
 <script src="naam.js" defer></script>
+<style>
+#bigT{position:fixed;left:10px;bottom:14px;z-index:9000;background:#0f3d6e;color:#fff;border:2px solid #fff;border-radius:24px;padding:10px 15px;font:700 15px system-ui,"Noto Sans Devanagari",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer}
+html.big body{zoom:1.28}
+</style>
+<script>(function(){try{
+  var H=document.documentElement, on=localStorage.getItem("dipBig")==="1";
+  if(on) H.classList.add("big");
+  var b=document.createElement("button"); b.id="bigT";
+  var set=function(v){ b.textContent=v?"\ud83d\udd0d \u091b\u094b\u091f\u093e \u0915\u0930\u094b":"\ud83d\udd0d \u092c\u0921\u093c\u093e \u0915\u0930\u0915\u0947 \u0926\u0947\u0916\u094b"; };
+  set(on);
+  b.onclick=function(){ var v=H.classList.toggle("big"); try{ localStorage.setItem("dipBig",v?"1":"0"); }catch(e){} set(v); };
+  (document.body||H).appendChild(b);
+}catch(e){}})();</script>
 </body>
 </html>
