@@ -64,11 +64,11 @@ setupDipAI = function setupDipAI(){
     qUn=onSnapshot(query(collection(db,"aiQ"),where("at",">=",Timestamp.fromDate(t0)),limit(30)), async snap=>{
       const k=localStorage.getItem("dipai_key"); if(!k) return; let on=false; try{ on=await host.workerAIToday(); }catch(_){} if(!on) return;
       for(const d of snap.docs){ const x=d.data(); if(x.a||busyQ.has(d.id)||String(x.q||"").startsWith("🆘")) continue;   /* 🆘 का जवाब मालिक देंगे, AI नहीं */  busyQ.add(d.id);
-        const sys="तुम MASTER CONNECTOR के सारथी-सहायक हो। जवाब बोलकर सुनाया जाएगा — इमोजी, * या लिस्ट-चिह्न मत लगाओ, 2-4 छोटे वाक्य। सारथी: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, लाभ मित्र से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ");
+        const sys="तुम MASTER CONNECTOR के सारथी-सहायक हो। जवाब बोलकर सुनाया जाएगा — इमोजी, * या लिस्ट-चिह्न मत लगाओ, 2-4 छोटे वाक्य। सारथी: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, लाभ मित्र से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ")+(window.__YAAD?" मालिक की याददाश्त (इसी के हिसाब से जवाब दो): "+window.__YAAD:"");
         const parts=[{text:String(x.q||"").slice(0,600)}]; if(x.scr){ try{ const sd=await getDoc(doc(db,"screens",x.uid)); const im=sd.exists()?safeImg(sd.data().img):""; if(im){ parts.unshift({inline_data:{mime_type:"image/jpeg",data:im.split(",")[1]}}); parts.push({text:"(ऊपर सारथी की फ़ोन स्क्रीन की फ़ोटो है — उसे देखकर बताओ कि क्या दबाना है)"}); } }catch(_){} }
         let out=""; for(const m of ["gemini-flash-lite-latest","gemini-flash-latest"]){ try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts}],generationConfig:{maxOutputTokens:500,temperature:0.4,thinkingConfig:{thinkingBudget:0}}})}); if(r.ok){ const j=await r.json(); out=(j.candidates?.[0]?.content?.parts||[]).map(z=>z.text||"").join("").trim(); if(out) break; } }catch(_){} }
         if(out) try{ await updateDoc(d.ref,{a:out.slice(0,1500),aAt:serverTimestamp()}); }catch(_){} else busyQ.delete(d.id); } }, ()=>{}); };
-  const start=()=>{ window.DipAgent.init(host); relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
+  const start=()=>{ window.DipAgent.init(host); try{ onSnapshot(doc(db,"pLive","yaad"), s=>{ window.__YAAD=(s.data()||{}).t||""; }, ()=>{}); }catch(_){} relay(); rd("sw.js",/const C\s*=\s*"([^"]+)"/,"MASTER CONNECTOR"); rd("dip/sw.js",/CACHE\s*=\s*'([^']+)'/,"DIP ऐप"); fetch("apps/versions.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(j=>{ const N={partner:"30% Partner",sahayak:"DIP सहायक",safai:"DIP सफ़ाई"}; Object.keys(j||{}).forEach(k=>{ VER[N[k]||k]="v"+String(j[k]).slice(0,12); }); }).catch(()=>{}); };
   if(window.DipAgent) return start();
   const s=document.createElement("script"); s.src="ai-agent.js?v=21"; s.onload=start; document.head.appendChild(s);
 };
@@ -168,6 +168,23 @@ showWorkerLog = async function showWorkerLog(u, duties, onlyOn){
     try{ showLive(u.id,u.name||"सारथी",()=>showWorkerLog(u,duties,onlyOn)); }catch(err){ toast(errMsg(err)); ww.disabled=false; } };
 };
 /* 🗑️ डिलीट बटन — मालिक का स्विच (बटन या बोलकर: "डिलीट बटन चालू / बंद"); चालू होने पर हर वर्कर/ग्राहक पर 🗑️ हटाएँ */
+const YAAD_SEED = `मालिक: दिलीप ठाकुर। सनातनी हिंदू। अभिवादन सिर्फ़ "राम राम" या "जय सिया राम", नाम से नहीं।
+सबसे ज़रूरी: काम रुके नहीं — एक की वजह से बाक़ी लोगों का नुकसान न हो।
+किसी को "वर्कर" या "ग्राहक" मत कहो — नाम से, या "सारथी" और "लाभ मित्र" कहो।
+पैसे का वादा, बुकिंग/टूर पैकेज, किसी और का डेटा, पासवर्ड/चाबी — कभी नहीं।
+हर जवाब छोटा, आसान हिंदी में। डाँट, ताना या दोष वाले शब्द कभी नहीं — अपनापन और हौसले से।
+जो सीखना चाहे उसे सिखाओ — सीखना नीयत से होता है, ज़ोर से नहीं।
+न पता हो तो साफ़ कहो "मालिक से पूछें" — अंदाज़ा मत लगाओ।`;
+window.showYaad = async function(){
+  const p=$("#popup"); if(!p) return; p.classList.remove("hidden");
+  p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">🧠 याददाश्त</h3><button class="sec sm" id="yx">बंद</button></div>
+    <p class="muted" style="font-size:13px">आपकी दुनिया की ज़रूरी बातें — नियम, तौर-तरीका, तय बातें। 30% Partner इन्हें याद रखकर जवाब देता है। एक बात एक लाइन में। जब चाहें बदलें।</p>
+    <textarea id="yT" rows="12" style="width:100%;box-sizing:border-box" placeholder="लोड हो रहा है…"></textarea>
+    <button class="ok" id="yS" style="width:100%;margin-top:8px">💾 याददाश्त सेव करें</button></div>`;
+  $("#yx").onclick=()=>p.classList.add("hidden");
+  try{ const s=await getDoc(doc(db,"pLive","yaad")); let t=(s.exists()&&s.data().t)?s.data().t:""; $("#yT").value=t||YAAD_SEED; }catch(e){ $("#yT").value=YAAD_SEED; }
+  $("#yS").onclick=async()=>{ try{ const v=($("#yT").value||"").slice(0,8000); await setDoc(doc(db,"pLive","yaad"),{t:v,at:serverTimestamp(),by:me.uid},{merge:true}); try{ window.__YAAD=v; }catch(_){} toast("✅ याददाश्त सेव — 30% Partner अब इन्हें याद रखेगा"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
+};
 window.mcDelOn = () => { try{ return isOwner && localStorage.getItem("mcDelOn")==="1"; }catch(_){ return false; } };
 window.mcDelSet = v => { try{ localStorage.setItem("mcDelOn", v?"1":"0"); }catch(_){} document.querySelectorAll(".delSw").forEach(b=>{ b.textContent=v?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"; b.style.background=v?"#c0262d":""; }); try{ window.__mcDelT && __mcDelT(); }catch(_){} try{ window.__mcDelW && __mcDelW(); }catch(_){} };
 const delSwBtn = () => isOwner ? `<button class="sec sm delSw" style="width:auto${mcDelOn()?";background:#c0262d":""}" onclick="mcDelSet(!mcDelOn())">${mcDelOn()?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"}</button>` : "";
@@ -925,6 +942,8 @@ aiAction0 = async function aiAction0(q){
   const ownerOnly = () => isOwner ? null : "यह काम सिर्फ़ मुख्य एडमिन कर सकते हैं।";
   const yes = (text, run) => ({ text: text + "\n\n✅ हाँ दबाएँ या बोलें \"हाँ\"", say: text + "। करूँ? हाँ या नहीं बोलें।", confirm: true, buttons: [{ label: "✅ हाँ, करो", run }, { label: "❌ नहीं", run: async () => "ठीक है, नहीं किया।" }] });
 
+  // 🧠 याददाश्त
+  if(has(/याददाश्त|यादाश्त|yaad|याद रख|याद रखो|याद कर लो/)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showYaad&&window.showYaad(); }catch(_){} },200); return "🧠 याददाश्त खोल रहा हूँ — यहाँ आपकी दुनिया की ज़रूरी बातें रहती हैं, 30% Partner इन्हें याद रखकर जवाब देता है। जब चाहें बदल सकते हैं।"; }
   // 🩺 सिस्टम जाँच / गड़बड़ी / हाल
   if(has(/सिस्टम|गड़बड़|गडबड|समस्या|प्रॉब्लम|problem|दिक्कत|हाल|स्थिति|स्टेटस|status|सब ठीक|क्या चल/) && !has(/कैसे/)) return sysReport(await sysCheck());
   // 🌙 आज की रिपोर्ट
