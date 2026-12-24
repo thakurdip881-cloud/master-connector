@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
                 Intent pick;
                 try { pick = p.createIntent(); } catch (Exception e) { pick = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*"); }
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
-                Intent go = Intent.createChooser(pick, "दस्तावेज़ की फ़ोटो चुनें");
+                Intent go = Intent.createChooser(pick, "फ़ोटो चुनें");
                 if (hasCamera()) {
                     try {
                         ContentValues cv = new ContentValues();
@@ -92,8 +92,17 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        if (b != null) web.restoreState(b); else web.loadUrl(APP_URL);
+        String r = refOf(getIntent());
+        if (b != null) web.restoreState(b); else web.loadUrl(r.isEmpty() ? APP_URL : APP_URL + "?ref=" + r);
     }
+
+    /** 🔗 सारथी के लिंक वाले पेज से "ऐप में खोलो" दबाने पर उसी सारथी की ID साथ आती है (dipmitra://tour?ref=ID) */
+    private static String refOf(Intent i) {
+        try { Uri u = i == null ? null : i.getData(); if (u == null || !"dipmitra".equals(u.getScheme())) return ""; String r = u.getQueryParameter("ref"); return r == null ? "" : r.replaceAll("[^A-Za-z0-9]", "").substring(0, Math.min(40, r.replaceAll("[^A-Za-z0-9]", "").length())); } catch (Exception e) { return ""; }
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) { super.onNewIntent(i); String r = refOf(i); if (!r.isEmpty()) web.loadUrl(APP_URL + "?ref=" + r); }
 
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
