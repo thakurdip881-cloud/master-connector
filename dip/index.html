@@ -527,7 +527,7 @@ function applyLang(){
 function setLang(l){ LANG=l; try{localStorage.setItem('dip_lang',l);}catch(e){} applyLang(); tagUpd(); }
 function tagUpd(){ const d=$('sysTag'); if(!d) return; let on=false; try{ on=!!(B&&B.running); }catch(e){} d.classList.toggle('run',on); d.textContent=LANG==='en'?(on?'ON':'OFF'):(on?'चालू':'बंद'); }
 ['langSel','langSel2'].forEach(id=>{ const e=document.getElementById(id);
-  e.innerHTML=LGROUPS.map(([g,ls])=>`<optgroup label="${g}">`+ls.map(k=>`<option value="${k}">🌐 ${LNAMES[k]}</option>`).join('')+'</optgroup>').join('');
+  e.innerHTML=[['भाषा',['hi','en']]].map(([g,ls])=>`<optgroup label="${g}">`+ls.map(k=>`<option value="${k}">🌐 ${LNAMES[k]}</option>`).join('')+'</optgroup>').join('');
   e.onchange=()=>setLang(e.value); });
 
 const LV=[1,3,6,18,36,108,216,648,1296,3888];   // Level Chart
