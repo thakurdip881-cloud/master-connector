@@ -127,6 +127,15 @@
    "kaise": "owner.js के relay() में: Gemini fetch पर 12s का AbortController टाइम-आउट; जवाब खाली आए तो yaadFaq() चलता है जो सवाल के शब्द GUIDE_W + window.__YAAD (याददाश्त) की लाइनों से मिलाकर सबसे सही लाइन लौटाता है।",
    "file": "owner.js (relay: yaadFaq, timeout, fallback) · sw.js",
    "toote_to": "जवाब न आए तो ऐप दोबारा खोलें (नया mc आएगा)। याददाश्त भरी हो तो फॉलबैक जवाब और अच्छे आते हैं।"
+  },
+  {
+   "id": "awaz",
+   "naam": "🔊 आवाज़ चुनना (मर्द/औरत + रफ़्तार)",
+   "tareekh": "25 दिसंबर 2026",
+   "kya": "अब 30% Partner की आवाज़ चुन सकते हैं — मर्द या औरत, और धीरे/सामान्य/तेज़। 'आवाज़' बोलते/लिखते ही सेटिंग खुलती है; चुनते ही तुरंत सुनाई देता है। थोपने वाली बात ख़त्म — आपकी पसंद की आवाज़।",
+   "kaise": "localStorage में dipai_vg (m/f/खाली) और dipai_rate रखा जाता है। owner.js का showVoice पॉपअप ये सेट करता है; ai-agent.js और index.html का speak() इन्हें पढ़कर वैसी आवाज़/रफ़्तार से बोलते हैं। वेब की speechSynthesis से — कोई नया APK नहीं।",
+   "file": "owner.js (showVoice, आवाज़ कमांड) · index.html (speak) · ai-agent.js (पहले से) · sw.js",
+   "toote_to": "आवाज़ न बदले तो फ़ोन में hi-IN की मर्द/औरत आवाज़ न हो सकती है — फ़ोन सेटिंग में Text-to-Speech आवाज़ें डाउनलोड करें। ऐप दोबारा खोलें।"
   }
  ]
 }

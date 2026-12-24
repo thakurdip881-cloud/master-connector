@@ -186,6 +186,22 @@ window.showYaad = async function(){
   try{ const s=await getDoc(doc(db,"pLive","yaad")); let t=(s.exists()&&s.data().t)?s.data().t:""; $("#yT").value=t||YAAD_SEED; }catch(e){ $("#yT").value=YAAD_SEED; }
   $("#yS").onclick=async()=>{ try{ const v=($("#yT").value||"").slice(0,8000); await setDoc(doc(db,"pLive","yaad"),{t:v,at:serverTimestamp(),by:me.uid},{merge:true}); try{ window.__YAAD=v; }catch(_){} toast("✅ याददाश्त सेव — 30% Partner अब इन्हें याद रखेगा"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
 };
+window.showVoice = function(){
+  const p=$("#popup"); if(!p) return; p.classList.remove("hidden");
+  const demo=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("राम राम, मैं आपका तीस प्रतिशत पार्टनर हूँ।"); u.lang="hi-IN"; u.rate=+(localStorage.getItem("dipai_rate")||0.95); const vs=speechSynthesis.getVoices().filter(v=>/hi/i.test(v.lang)), gg=localStorage.getItem("dipai_vg"); const vv=vs.find(v=>gg==="f"?/female|swara|lekha|f$/i.test(v.name):gg==="m"?/male|madhur|hemant|m$/i.test(v.name)&&!/female/i.test(v.name):0)||(gg?vs[gg==="f"?0:vs.length-1]:null); if(vv)u.voice=vv; speechSynthesis.speak(u); }catch(_){} };
+  p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🔊 आवाज़ चुनें</h3><button class="sec sm" id="vx">बंद</button></div>
+    <p class="muted" style="font-size:13px">30% Partner किस आवाज़ में और कितनी धीरे बोले। चुनते ही सुनाई देगा।</p>
+    <p style="margin:10px 0 4px;font-weight:600">कौन सी आवाज़</p>
+    <div class="row" style="gap:6px"><button class="sec vg" data-g="m" style="flex:1">👨 मर्द</button><button class="sec vg" data-g="f" style="flex:1">👩 औरत</button><button class="sec vg" data-g="" style="flex:1">अपने-आप</button></div>
+    <p style="margin:12px 0 4px;font-weight:600">रफ़्तार</p>
+    <div class="row" style="gap:6px"><button class="sec vr" data-r="0.8" style="flex:1">🐢 धीरे</button><button class="sec vr" data-r="0.95" style="flex:1">सामान्य</button><button class="sec vr" data-r="1.1" style="flex:1">🐇 तेज़</button></div>
+    <div id="vmsg" class="muted" style="margin-top:10px;font-size:13px">👆 कोई भी चुनिए — आवाज़ तुरंत सुनाई देगी।</div></div>`;
+  const mark=()=>{ const g=localStorage.getItem("dipai_vg")||"", r=localStorage.getItem("dipai_rate")||"0.95"; p.querySelectorAll(".vg").forEach(b=>{ b.style.background=(b.dataset.g===g)?"#2ec28b":""; b.style.color=(b.dataset.g===g)?"#042018":""; }); p.querySelectorAll(".vr").forEach(b=>{ b.style.background=(b.dataset.r===r)?"#2ec28b":""; b.style.color=(b.dataset.r===r)?"#042018":""; }); };
+  $("#vx").onclick=()=>{ try{ speechSynthesis.cancel(); }catch(_){} p.classList.add("hidden"); };
+  p.querySelectorAll(".vg").forEach(b=>b.onclick=()=>{ localStorage.setItem("dipai_vg",b.dataset.g); mark(); const e=$("#vmsg"); if(e) e.textContent="✅ आवाज़ चुनी — सुनिए।"; demo(); });
+  p.querySelectorAll(".vr").forEach(b=>b.onclick=()=>{ localStorage.setItem("dipai_rate",b.dataset.r); mark(); const e=$("#vmsg"); if(e) e.textContent="✅ रफ़्तार चुनी — सुनिए।"; demo(); });
+  mark();
+};
 window.mcDelOn = () => { try{ return isOwner && localStorage.getItem("mcDelOn")==="1"; }catch(_){ return false; } };
 window.mcDelSet = v => { try{ localStorage.setItem("mcDelOn", v?"1":"0"); }catch(_){} document.querySelectorAll(".delSw").forEach(b=>{ b.textContent=v?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"; b.style.background=v?"#c0262d":""; }); try{ window.__mcDelT && __mcDelT(); }catch(_){} try{ window.__mcDelW && __mcDelW(); }catch(_){} };
 const delSwBtn = () => isOwner ? `<button class="sec sm delSw" style="width:auto${mcDelOn()?";background:#c0262d":""}" onclick="mcDelSet(!mcDelOn())">${mcDelOn()?"🗑️ डिलीट बटन: चालू":"🗑️ डिलीट बटन: बंद"}</button>` : "";
@@ -943,6 +959,8 @@ aiAction0 = async function aiAction0(q){
   const ownerOnly = () => isOwner ? null : "यह काम सिर्फ़ मुख्य एडमिन कर सकते हैं।";
   const yes = (text, run) => ({ text: text + "\n\n✅ हाँ दबाएँ या बोलें \"हाँ\"", say: text + "। करूँ? हाँ या नहीं बोलें।", confirm: true, buttons: [{ label: "✅ हाँ, करो", run }, { label: "❌ नहीं", run: async () => "ठीक है, नहीं किया।" }] });
 
+  // 🔊 आवाज़
+  if(has(/आवाज़|आवाज|awaz|voice|धीरे बोल|मर्द आवाज|औरत आवाज|महिला आवाज|पुरुष आवाज/)){ setTimeout(()=>{ try{ window.showVoice&&window.showVoice(); }catch(_){} },150); return "🔊 आवाज़ की सेटिंग खोल रहा हूँ — मर्द/औरत और रफ़्तार चुनिए, तुरंत सुनकर देखिए।"; }
   // 🧠 याददाश्त
   if(has(/याददाश्त|यादाश्त|yaad|याद रख|याद रखो|याद कर लो/)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showYaad&&window.showYaad(); }catch(_){} },200); return "🧠 याददाश्त खोल रहा हूँ — यहाँ आपकी दुनिया की ज़रूरी बातें रहती हैं, 30% Partner इन्हें याद रखकर जवाब देता है। जब चाहें बदल सकते हैं।"; }
   // 🩺 सिस्टम जाँच / गड़बड़ी / हाल
