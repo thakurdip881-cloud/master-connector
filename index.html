@@ -271,6 +271,8 @@ function workerAIBtn(){ if($("#wAiBox")) return;
     const dk="wai_"+todayKey(), n=+(localStorage.getItem(dk)||0); if(n>=30) return speak("आज के तीस सवाल पूरे हो गए, कल फिर पूछें");
     localStorage.setItem(dk,String(n+1));
     let on=false; try{ const d=await getDoc(doc(db,"aiCfg","worker")); on=d.exists()&&d.data().day===todayKey(); }catch(_){}
+    // 24-12 मालिक: "AI खुद समझाए, लोग मुझे परेशान न करें" → सीधा तुरंत जवाब, रोज़ चालू करने की ज़रूरत नहीं (स्क्रीन दिखाने वाला सवाल पहले जैसा)
+    if(!scr&&window.DipSamjhao){ mode("talk","🤖 सोच रहा हूँ…"); let a=""; try{ a=await DipSamjhao.ask("sarthi",q,(window.__guideTxt||"")+" "+GUIDE_WORKER.map(x=>x.t+": "+x.d).join(" ")); }catch(_){} if(a){ show(a); return speak(a); } }
     if(!on){ const f=faq(q); const t=(f?f+" ":"")+"मालिक ने आज AI चालू नहीं किया है, ज़्यादा जानकारी के लिए मालिक से पूछें।"; show(t); return speak(t); }
     if(scr){ try{ if(NATIVE&&typeof NATIVE.shotNow==="function"&&NATIVE.shotNow()){ mode("talk","📸 स्क्रीन ले रहा हूँ…"); await new Promise(r=>setTimeout(r,6000)); } else { scr=false; speak("स्क्रीन दिखाने के लिए ड्यूटी में स्क्रीन जाँच चालू होनी चाहिए, अभी बिना स्क्रीन के पूछ रहा हूँ"); } }catch(_){ scr=false; } }
     mode("talk","🤖 सोच रहा हूँ…");
@@ -1782,6 +1784,7 @@ function startVoiceAI(){
 </script>
 <script src="connector-audit.js" defer></script>
 <script src="voice-ai.js" defer></script>
+<script src="samjhao.js" defer></script>
 <script src="naam.js" defer></script>
 </body>
 </html>
