@@ -15,7 +15,7 @@ ul{padding-left:22px;margin:0 0 16px}label{display:flex;gap:10px;align-items:cen
 <label for="n">आपका नाम</label><input type="text" id="n" maxlength="24" autocomplete="name"><label><input type="checkbox" id="cam"> कैमरा भी दिखाओ</label><p></p>
 <button id="go">✅ हाँ, जोड़ो</button></section>
 <section id="b" hidden><p>जुड़े हुए हैं। अब यह पेज खुला रहने दीजिए और अपना काम कीजिए।</p><button class="o" id="mic">🎤 मेरी आवाज़: चालू</button><button class="o" id="scr">🖥️ दूसरी स्क्रीन चुनो</button><button class="r" id="end">⏹ बंद करो</button></section>
-<p id="st" role="status"></p><audio id="au" autoplay></audio></main>
+<p id="st" role="status"></p><section id="km" hidden></section><audio id="au" autoplay></audio></main>
 <script src="peerjs.min.js"></script><script>
 const $=i=>document.getElementById(i),C=(location.hash.slice(1)||'').replace(/[^a-z0-9]/g,'').slice(0,24);let peer,conn,scr,me,cs,cm,on=false,rec=false;
 const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]};
@@ -28,7 +28,7 @@ $('go').onclick=async()=>{$('go').disabled=true;try{scr=await navigator.mediaDev
 function join(){if(!on)return;st('जुड़ रहे हैं…');try{peer&&peer.destroy()}catch(e){}peer=new Peer(undefined,Object.assign({config:ICE,debug:0},window.__peerSrv||{}));
  peer.on('open',()=>{conn=peer.connect('dip30lap-'+C,{reliable:true,metadata:{name:$('n').value.trim()||'लैपटॉप'}});let ok=false;
   conn.on('open',()=>{ok=true;st('✅ जुड़ गए');conn.send({t:'hi',name:$('n').value.trim()||'लैपटॉप',cam:!!(me&&me.getVideoTracks().length),mic:!!(me&&me.getAudioTracks().length)});call()});
-  conn.on('data',d=>{if(!d)return;if(d.t==='rec'){rec=!!d.on;bar()}if(d.t==='end')end(1)});conn.on('close',()=>{if(on){rec=false;bar();st('सामने वाला अभी नहीं है। दोबारा जोड़ रहे हैं…');setTimeout(join,4000)}});});
+  conn.on('data',d=>{if(!d)return;if(d.t==='rec'){rec=!!d.on;bar()}if(d.t==='kaam')kaam(d.d);if(d.t==='end')end(1)});conn.on('close',()=>{if(on){rec=false;bar();st('सामने वाला अभी नहीं है। दोबारा जोड़ रहे हैं…');setTimeout(join,4000)}});});
  peer.on('call',c=>{c.answer();c.on('stream',s=>{$('au').srcObject=s;$('au').play().catch(()=>{})})});
  peer.on('error',e=>{if(!on)return;st(e.type==='peer-unavailable'?'सामने वाले का इंतज़ार है। वे ऐप खोलते ही जुड़ जाएँगे…':'नेट की दिक्कत, दोबारा जोड़ रहे हैं…');setTimeout(join,5000)})}
 function call(){cs=peer.call('dip30lap-'+C,scr,{metadata:{k:'scr'}});if(me)cm=peer.call('dip30lap-'+C,me,{metadata:{k:'me'}})}
@@ -36,4 +36,8 @@ $('mic').onclick=()=>{if(!me)return;const t=me.getAudioTracks()[0];if(!t)return;
 $('scr').onclick=async()=>{try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:10,max:15}},audio:false}),o=scr;scr=s;s.getVideoTracks()[0].onended=end;o.getTracks().forEach(t=>{t.onended=null;t.stop()});const x=cs&&cs.peerConnection&&cs.peerConnection.getSenders().find(y=>y.track&&y.track.kind==='video');x?x.replaceTrack(s.getVideoTracks()[0]):call()}catch(e){}};
 function end(o){if(!on)return;on=false;rec=false;bar();try{conn&&conn.open&&o!==1&&conn.send({t:'left'})}catch(e){}[scr,me].forEach(s=>s&&s.getTracks().forEach(t=>t.stop()));setTimeout(()=>{try{peer.destroy()}catch(e){}},400);$('b').hidden=true;$('a').hidden=false;$('go').disabled=false;st(o===1?'सामने वाले ने बंद किया। अब कुछ नहीं दिख रहा।':'बंद हो गया। अब कुछ नहीं दिख रहा।')}
 $('end').onclick=()=>end();
+// 🔧 मालिक "कंप्यूटर पर भी दिखाओ" दबाए तो DIP Master की कमियों का चलता काम यहाँ भी
+let KM=null,KT=0;const cl=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');function kaam(d){KM=Array.isArray(d)?d.slice(0,12):null;KT=Date.now();km()}
+function km(){const b=$('km');b.hidden=!KM;if(!KM)return;b.replaceChildren();const mk=(t,x,s)=>{const e=document.createElement(t);e.textContent=x;if(s)e.style.cssText=s;return e};const n=KM.filter(x=>x.s==='done').length;b.append(mk('h2','DIP Master की कमियाँ: '+n+' ठीक, '+(KM.length-n)+' बाकी'),mk('p','काम करने वाला: 30% Partner'));for(const x of KM){const r=mk('div','','border:1px solid #8888;border-radius:12px;padding:12px;margin:0 0 10px');const t=x.s==='run'?x.dt+Date.now()-KT:x.dt;r.append(mk('b','कमी '+(+x.i)+' · '+(x.w?'🕒 लाइन में':x.s==='done'?'✅ ठीक हो गई':x.s==='run'?'⏳ काम चल रहा है':x.s==='fail'?'⚠️ नहीं हुई':'🟡 बाकी')+(t>0?' · '+cl(Math.round(t/1000)):'')),mk('div',String(x.n).slice(0,200),'background:'+(x.s==='done'?'#86efac':'#fde047')+';color:#111;padding:4px 8px;border-radius:6px;margin:6px 0;font-weight:700'));(x.l||[]).slice(0,3).forEach(l=>r.append(mk('div',String(l).slice(0,160),'font-size:15px')));b.append(r)}}
+setInterval(()=>{if(KM&&KM.some(x=>x.s==='run'))km()},1000);
 </script></body></html>
