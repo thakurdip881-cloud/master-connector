@@ -106,10 +106,10 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="25";
+const OWN_V="26";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
-let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=5").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind,hisabU,kagazU};"); }).catch(e=>{ __tmP=null; throw e; }));
-let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=2").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=4").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
+let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=6").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind,hisabU,kagazU,pooraRecord};"); }).catch(e=>{ __tmP=null; throw e; }));
+let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=3").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=4").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
 const isSoft=()=>!canEdit && !!profile && profile.kind==="soft";
@@ -539,6 +539,7 @@ onAuthStateChanged(auth, async user => {
     profile = snap.data();
   } catch(e){ app.innerHTML = `<div class="card">प्रोफ़ाइल लोड नहीं हुई: ${esc(errMsg(e))}</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
   if(profile.active === false && !isOwner){ if(profile.status==="pending") sub(onSnapshot(ref, s2 => { const p2=s2.data(); if(p2 && p2.active!==false) location.reload(); }, ()=>{})); app.innerHTML = profile.status==="pending" ? `<div class="card"><h3>⏳ मंज़ूरी का इंतज़ार</h3><p class="muted">आपका फ़ॉर्म मिल गया है। एडमिन के मंज़ूरी देते ही आप यहाँ ड्यूटी लगा सकेंगे। मंज़ूरी मिलते ही यह पेज अपने-आप खुल जाएगा — दोबारा लॉगिन नहीं करना पड़ेगा।</p></div>` : `<div class="card">आपका अकाउंट बंद कर दिया गया है।</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
+  if(isOwner&&!(await malikPhone())) return;   // 🔐 मालिक के फ़ोन
   canEdit = isOwner;   // 🔒 24-12 मालिक: पूरा डेटा सिर्फ़ मालिक. canEdit वाला आदमी = टीम लीडर, उसे सिर्फ़ अपनी टीम (team.js)
   try{ localStorage.setItem("mcLast", JSON.stringify({name:profile.name||"", id:profile.mobile||String(user.email||"").replace("@"+MOB_DOMAIN,"")})); }catch(_){}
   $("#logoutBtn").classList.remove("hidden");
@@ -751,6 +752,7 @@ function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
   const mapCard=canEdit?`${isOwner?`<div class="card" id="n9dev" style="border:2px solid #14213d"><b>📱 यह फ़ोन: ${esc(window.__devName||localStorage.getItem("mc_devname")||"—")}</b> · मालिक खाता<div class="muted" id="n9devs" style="font-size:13px">मालिक के फ़ोन देख रहा हूँ…</div></div>`:""}<div class="card" style="border:3px solid #c0262d;background:#fff5f5"><h3 style="margin:0">📌 अभी का काम (हमेशा सामने)</h3>
       <div class="row" style="gap:6px;margin-top:6px"><input id="pinT" value="${esc(pin)}" placeholder="जैसे: DIP Master AI टेस्ट करना" style="flex:3"><button class="ok" id="pinS" style="flex:1;width:auto">📌 रखो</button></div>
       ${pin?`<p style="margin:6px 0 0;font-size:17px;font-weight:700;color:#c0262d">🔔 ${esc(pin)}</p>`:""}</div>
+    <button id="n9rec" style="width:100%;margin-bottom:6px;background:#14213d">📚 पूरा रिकॉर्ड: किसने, कब, क्या लिखा और किया</button>
     <button class="sec" id="n9list" style="width:100%;margin-bottom:6px">📄 सबकी सूची (PDF) — सारथी + लाभ मित्र</button>
     <button class="sec" id="n9clean" style="width:100%;margin-bottom:10px">🧹 सफ़ाई — किसे रखना, किसे हटाना (सारथी + लाभ मित्र)</button>
     <div class="card"><h3 style="margin:0 0 6px">🗺️ कौन सा ऐप किसके लिए</h3>${MAP.map(([i,n,d,u,a])=>`<div style="border-bottom:1px solid #e5e7eb;padding:6px 0"><b>${i} ${esc(n)}</b><div class="muted" style="font-size:13px">${esc(d)}</div><div class="row" style="gap:6px;margin-top:4px">${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">🌐 खोलो</button></a>`:""}${a?`<a href="${esc(a)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">📲 APK</button></a>`:""}</div></div>`).join("")}</div>`:"";
@@ -766,6 +768,7 @@ function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
   if(!canEdit && $("#p7s")){ const n=dayN(profile&&profile.createdAt), P=PAATH7[Math.min(n,6)];
     $("#p7s").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("दिन "+(n+1)+" का पाठ। "+P[0]+"। "+P[1].join("। ")); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){} };
     $("#p7d").onclick=()=>{ try{ localStorage.setItem("mcP7_"+n,"1"); }catch(_){} setDoc(doc(db,"acks","P7D"+(n+1)+"_"+me.uid),{cmd:"P7D"+(n+1),uid:me.uid,name:(profile&&profile.name)||"",status:"done",at:serverTimestamp()}).catch(()=>{}); /* 📘 मालिक तक */ $("#p7d").textContent="✅ आज का पाठ पूरा"; $("#p7d").className="sec"; toast("✅ शाबाश — आज का पाठ पूरा"); }; }
+  if(canEdit && $("#n9rec")) $("#n9rec").onclick=async()=>{ try{ await teamLoad(); window.__tm.pooraRecord(); }catch(e){ toast(errMsg(e)); } };
   if(canEdit && $("#n9clean")) $("#n9clean").onclick=cleanPage;
   if(isOwner && $("#n9devs")) getDoc(doc(db,"users",me.uid)).then(d=>{ const D=(d.data()||{}).devices||{}, e=$("#n9devs"); if(!e) return; const k=Object.keys(D); e.textContent=k.length?"मालिक के फ़ोन (एक ही खाता): "+k.map(n=>{ const t=toD(D[n]); return n+(t?" ("+t.toLocaleDateString("hi-IN")+")":""); }).join(", "):"अभी सिर्फ़ यही फ़ोन"; }).catch(()=>{});
   if(canEdit && $("#n9list")) $("#n9list").onclick=listPdf;
@@ -1237,10 +1240,11 @@ async function pageMyCust(){
     $("#mcL").innerHTML=C.map(c=>{ const fs=F.filter(f=>f.cust===c.id), lf=fs[0], due=dueFups(fs).length>0, x={name:c.name,mobile:c.mobile,wa:c.wa||c.mobile,mail:"",tg:c.tg||""};
       return `<div data-cid="${esc(c.id)}"><div class="between"><b>${esc(c.name)}</b><span>${due?`<span class="pill bad">⏰ आज बात करें</span> `:""}<span class="pill">${stName(stOf(fs))}</span></span></div><span class="muted">📱 ${esc(canEdit?(c.mobile||"—"):String(c.mobile||"—").replace(/^(\d{2})\d+(\d{3})$/,"$1xxxxx$2"))}${c.at?` · जुड़े: ${fmtD(c.at)}`:""}</span>
         ${lf?`<p class="muted" style="margin:4px 0">📝 ${fmtD(lf.at)}: ${esc(lf.note)}${lf.next?` · ⏰ ${esc(lf.next)}`:""}</p>`:`<p class="muted" style="margin:4px 0">📝 अभी कोई follow-up नहीं</p>`}
-        <div class="row" style="gap:6px;flex-wrap:wrap">${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}<button class="sec sm fup" data-id="${esc(c.id)}" style="width:auto">📝 follow-up लिखें</button><button class="sm wcht" data-id="${esc(c.id)}" style="width:auto">💬 बात करें</button></div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}<button class="sec sm fup" data-id="${esc(c.id)}" style="width:auto">📝 follow-up लिखें</button><button class="sm wcht" data-id="${esc(c.id)}" style="width:auto">💬 बात करें</button><button class="sm wcsa" data-id="${esc(c.id)}" style="width:auto;background:#0e8a6a">🤝 साथ जाओ</button></div>
         ${open===c.id?`<div style="margin-top:6px"><textarea id="fN" rows="2" maxlength="300" placeholder="क्या बात हुई? (जैसे: गोवा टूर में रुचि, अगले हफ़्ते बताएँगे)"></textarea><div class="row" style="gap:6px"><div style="flex:1"><label>स्थिति</label><select id="fSt">${STAGES.map(([k,l])=>`<option value="${k}"${stOf(fs)===k?" selected":""}>${l}</option>`).join("")}</select></div><div style="flex:1"><label>अगली बात कब</label><input type="date" id="fD" min="${today}"></div></div><button class="ok" id="fS" style="width:100%;margin-top:6px">💾 सेव करें</button></div>`:""}</div>`; }).join("") || `<p class="muted">अभी कोई लाभ मित्र नहीं। ऊपर वाला link लाभ मित्रों को भेजें।</p>`;
     const seen=id=>{ try{ const k="cv_"+todayKey()+"_"+id; if(localStorage.getItem(k)) return; localStorage.setItem(k,"1"); setDoc(doc(db,"cview",me.uid+"_"+todayKey()),{uid:me.uid,name:profile.name||"",d:todayKey(),m:{[id]:serverTimestamp()}},{merge:true}).catch(()=>{}); }catch(_){} };
     $("#mcL").querySelectorAll(".wcht").forEach(b=>b.onclick=()=>{ seen(b.dataset.id); wcOpen(C.find(x=>x.id===b.dataset.id)); });
+    $("#mcL").querySelectorAll(".wcsa").forEach(b=>b.onclick=async()=>{ const c=C.find(x=>x.id===b.dataset.id); if(!c) return; seen(c.id); try{ await saathLoad(); window.__saath.saathA(c.id,c.name||"",true); }catch(e){ toast(errMsg(e)); } });
     $("#mcL").querySelectorAll(".fup").forEach(b=>b.onclick=()=>{ seen(b.dataset.id); open=open===b.dataset.id?"":b.dataset.id; draw(); const t=$("#fN"); if(t) t.focus(); });
     $("#mcL").querySelectorAll("a[href]").forEach(a=>a.addEventListener("click",()=>{ const r=a.closest("[data-cid]"); if(r) seen(r.dataset.cid); }));
     const sv=$("#fS"); if(sv) sv.onclick=async()=>{ const c=C.find(x=>x.id===open), note=$("#fN").value.trim(), next=$("#fD").value||""; if(!c) return; if(note.length<2) return toast("क्या बात हुई, लिखें");
@@ -1702,6 +1706,14 @@ document.addEventListener("click", e => { const h=e.target.closest('a[href="#"]'
 const pText = p => `${p.kind}: ${p.name}\n📱 मोबाइल: ${p.mobile||"—"}\n💬 WhatsApp: ${p.wa||p.mobile||"—"}\n✉️ Gmail: ${p.mail||"—"}\n✈️ Telegram: ${p.tg||"—"}${p.extra?`\nℹ️ ${p.extra}`:""}`;
 /* showPeople → owner.js */
 
+/* 🔐 24-12 मालिक: "मालिक का एक्सेस सिर्फ़ मेरे 5 फ़ोन पर, किसी और को कभी नहीं" → हर लॉगिन अपना नाम दर्ज करे; ताला (firestore.rules) लगने पर सिर्फ़ मंज़ूर फ़ोन */
+const phoneNaam=()=>{ const u=navigator.userAgent, m=u.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|\)|;)/); return (m?m[1]:/Windows/.test(u)?"लैपटॉप (Windows)":/iPhone/.test(u)?"iPhone":/Mac/.test(u)?"Mac":"ब्राउज़र").trim().slice(0,40)+(NATIVE?" · ऐप":" · ब्राउज़र"); };
+async function malikPhone(){ let id=""; try{ id=String((await auth.currentUser.getIdTokenResult()).claims.auth_time||""); }catch(_){ return true; } window.__meraPhone=id; if(!id) return true; const ref=doc(db,"ownerDev",id); let d=null, lock=false; try{ const s=await getDoc(ref); d=s.exists()?s.data():null; }catch(_){ return true; }
+  if(!d){ d={name:phoneNaam(),app:"MASTER CONNECTOR",ua:navigator.userAgent.slice(0,190),at:serverTimestamp(),ok:false,st:"new"}; try{ await setDoc(ref,d); }catch(_){} } try{ lock=(await getDoc(doc(db,"ownerLock","on"))).exists(); }catch(_){ return true; } if(!lock||d.ok===true) return true;
+  app.innerHTML=`<div class="card" style="text-align:center"><h3>🔐 यह फ़ोन मालिक की सूची में नहीं है</h3><p>आपके Telegram पर एक बटन गया है: <b>"✅ हाँ फ़ोन ${esc(id.slice(-4))}"</b>। वह दबाते ही यहाँ अपने-आप खुल जाएगा।</p><p class="muted">या अपने मंज़ूर फ़ोन में: सारथी पेज → 🔐 मालिक के फ़ोन</p></div>`; $("#logoutBtn").classList.remove("hidden"); sub(onSnapshot(ref,s=>{ if(s.data()&&s.data().ok===true) location.reload(); },()=>{})); return false; }
+/* ↩️ 29-11 का छूटा हिस्सा: सारथी की सेटिंग के अलावा बाकी बदलाव भी 24 घंटे तक वापस (लाभ मित्र किसका, हिसाब, चैनल लिंक, टीम) */
+async function badlo(col,id,data,act,name){ const ref=doc(db,col,id); let old=null; try{ const s=await getDoc(ref); old=s.exists()?s.data():null; }catch(_){} if(data===null) await deleteDoc(ref); else await setDoc(ref,data,{merge:true}); const before={}; if(data===null||!old) Object.assign(before,old||{}); else Object.keys(data).forEach(k=>before[k]=old[k]??null); try{ await addDoc(collection(db,"audit"),{at:serverTimestamp(),by:me.uid,byName:"30% Partner",uid:"",name:name||"",act,col,docId:id,naya:!old,hata:data===null,before}); }catch(_){} }
+
 /* 📜 बदलाव का रिकॉर्ड + ↩️ वापस लेना — users में हर बदलाव audit में (कौन, क्या, कब, पहले क्या था) */
 const ACT_NAME = d => d.canEdit===true ? "👑 एडमिन अनुमति दी" : d.canEdit===false && Object.keys(d).length===1 ? "👑 अनुमति हटाई" : d.active===false ? "🔒 खाता बंद" : d.status==="auto"||d.status==="approved" ? "✅ मंज़ूरी/चालू" : d.active===true ? "🔓 खाता चालू" : d.shift ? `🕘 शिफ्ट: ${shiftName(d.shift)}` : d.name ? `✏️ नाम: ${d.name}` : d.pay ? "💰 सैलरी बदली" : "बदलाव";
 async function updUser(id, data){
@@ -1718,7 +1730,8 @@ async function undoAudit(a){
   if(!isOwner) return "वापस सिर्फ़ मुख्य एडमिन ले सकते हैं।";
   if(a.undone) return "यह बदलाव पहले ही वापस हो चुका है।";
   if(Date.now() - (toD(a.at)?.getTime()||0) > 24*3600e3) return "24 घंटे से पुराना बदलाव वापस नहीं होता — सारथी टैब से हाथ से बदलें।";
-  await updUser(a.uid, a.before); await updateDoc(doc(db,"audit",a.id),{undone:true}).catch(()=>{});
+  if(a.col){ const ref=doc(db,a.col,a.docId); if(a.naya) await deleteDoc(ref); else if(a.hata) await setDoc(ref,a.before); else { const o={}; Object.entries(a.before||{}).forEach(([k,v])=>o[k]=v===null?deleteField():v); await updateDoc(ref,o); } }
+  else await updUser(a.uid, a.before); await updateDoc(doc(db,"audit",a.id),{undone:true}).catch(()=>{});
   return `↩️ वापस ले लिया: ${a.name} — ${a.act}`;
 }
 async function showAudit(){
@@ -1726,7 +1739,7 @@ async function showAudit(){
   let L=[]; try{ L = await auditList(24*7); }catch(e){ p.innerHTML=`<div class="card"><p>रिकॉर्ड नहीं खुला: ${esc(errMsg(e))}</p><button class="sec" onclick="this.closest('.popup').classList.add('hidden')">बंद</button></div>`; return; }
   p.innerHTML=`<div class="card" style="max-height:85vh;overflow:auto"><div class="between"><h3 style="margin:0">📜 बदलाव का रिकॉर्ड (7 दिन)</h3><button class="sec sm" id="auX">बंद</button></div>
     ${L.map(a=>`<div style="border-bottom:1px solid #e5e7eb;padding:7px 0;${a.undone?"opacity:.5":""}"><b>${esc(a.act)}</b> — ${esc(a.name)}<br><span class="muted">${a.at?fmtD(a.at)+" "+fmtT(a.at):""} · किया: ${esc(a.byName)}${a.undone?" · ↩️ वापस हुआ":""}</span>
-      ${isOwner&&!a.undone&&Date.now()-(toD(a.at)?.getTime()||0)<24*3600e3?`<div><button class="sec sm" data-un="${esc(a.id)}">↩️ वापस लें</button></div>`:""}</div>`).join("")||"<p class='muted'>कोई बदलाव नहीं</p>"}</div>`;
+      ${isOwner&&!a.undone&&(a.col||a.before)&&Date.now()-(toD(a.at)?.getTime()||0)<24*3600e3?`<div><button class="sec sm" data-un="${esc(a.id)}">↩️ वापस लें</button></div>`:""}</div>`).join("")||"<p class='muted'>कोई बदलाव नहीं</p>"}</div>`;
   $("#auX").onclick=()=>p.classList.add("hidden");
   p.querySelectorAll("[data-un]").forEach(b=>b.onclick=async()=>{ if(!confirm("यह बदलाव वापस लें?")) return; toast(await undoAudit(L.find(x=>x.id===b.dataset.un))); showAudit(); });
 }

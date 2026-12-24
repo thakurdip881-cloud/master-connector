@@ -11,7 +11,10 @@ service cloud.firestore {
   match /databases/{db}/documents {
 
     function signed()   { return request.auth != null; }
-    function isOwner()  { return signed() && request.auth.uid == 'Y7u25ODNNLOFBiiePyM7oR7Ts6n2'; }
+    function malik()    { return signed() && request.auth.uid == 'Y7u25ODNNLOFBiiePyM7oR7Ts6n2'; }
+    // 🔐 24-12 मालिक: "मालिक का एक्सेस सिर्फ़ मेरे 5 फ़ोन पर". ताला लगा हो (ownerLock/on) तो सिर्फ़ मंज़ूर फ़ोन का लॉगिन; ताला न हो तो पहले जैसा
+    function yahPhone() { return /databases/$(db)/documents/ownerDev/$(string(request.auth.token.auth_time)); }
+    function isOwner()  { return malik() && (!exists(/databases/$(db)/documents/ownerLock/on) || (exists(yahPhone()) && get(yahPhone()).data.ok == true)); }
     function userDoc(u) { return /databases/$(db)/documents/users/$(u); }
     function me()       { return get(userDoc(request.auth.uid)).data; }
     function active()   { return isOwner() || (signed() && exists(userDoc(request.auth.uid)) && me().active != false); }
@@ -20,6 +23,20 @@ service cloud.firestore {
     function inTeam(u)  { return lead() && u is string && get(userDoc(u)).data.get('boss', '') == request.auth.uid; }   // मेरा जोड़ा हुआ आदमी
     function inviteDoc(c)  { return /databases/$(db)/documents/invites/$(c); }
     function inviteOpen(c) { return exists(inviteDoc(c)) && get(inviteDoc(c)).data.used == false && get(inviteDoc(c)).data.exp > request.time; }
+
+    // ---------- 🔐 मालिक के फ़ोन ----------
+    match /ownerDev/{id} {
+      allow read: if malik();
+      allow create: if malik() && id == string(request.auth.token.auth_time) && request.resource.data.keys().hasOnly(['name', 'app', 'ua', 'at', 'ok', 'st'])
+        && request.resource.data.ok == false && request.resource.data.name is string && request.resource.data.name.size() <= 60 && request.resource.data.ua is string && request.resource.data.ua.size() <= 200;
+      allow update, delete: if isOwner();
+    }
+    match /ownerLock/{d} {
+      allow read: if malik();
+      // ताला तभी लगे जब यही फ़ोन मंज़ूर हो, ताकि मालिक खुद बाहर न हो
+      allow create, update: if d == 'on' && isOwner() && exists(yahPhone()) && get(yahPhone()).data.ok == true;
+      allow delete: if isOwner();
+    }
 
     // ---------- यूज़र्स ----------
     match /users/{uid} {
@@ -223,7 +240,10 @@ service cloud.firestore {
     }
 
     // ---------- 🧳 DIP Tour & Travels ग्राहक (वर्कर से अलग डेटा) ----------
-    function tCust() { return signed() && request.auth.token.email is string && request.auth.token.email.matches('.*@customer[.]diptour[.]app'); }
+    // cust: बॉट से "सिर्फ़ नंबर" वाला लॉगिन (सिर्फ़ सर्वर लगा सकता है)
+    function tCust() { return signed() && (request.auth.token.get('email', '').matches('.*@customer[.]diptour[.]app') || request.auth.token.get('cust', false) == true); }
+    // 🤝 मेरा अपना लाभ मित्र (मेरी ID से जुड़ा)
+    function meraMitra(uid) { return active() && exists(/databases/$(db)/documents/tCustomers/$(uid)) && get(/databases/$(db)/documents/tCustomers/$(uid)).data.get('ref', '') == request.auth.uid; }
     match /tour/config { allow read: if true; allow write: if editor(); }
     // 🆔 वर्कर का छोटा रेफर ID → uid (ग्राहक फ़ॉर्म पढ़ता है)
     // 👥 ग्राहक का अपना ID → uid (दूसरा ग्राहक दोस्त के रूप में भरे तो मिलान)
@@ -314,6 +334,11 @@ service cloud.firestore {
     // 🔴 लाइव (WebRTC सिग्नल) — एडमिन माँगे, वही वर्कर जवाब दे
     match /live/{uid} {
       allow read, write: if isOwner() || (signed() && request.auth.uid == uid);
+      // 24-12: सारथी सिर्फ़ अपने लाभ मित्र के पेज पर, और सिर्फ़ मदद वाले खाने; चालू तभी जब लाभ मित्र हाँ करे
+      allow get: if meraMitra(uid);
+      allow create: if meraMitra(uid) && request.resource.data.keys().hasOnly(['saSt', 'saAt']) && request.resource.data.saSt == 'bulao';
+      allow update: if meraMitra(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['saSt', 'saAt', 'saP', 'saH'])
+        && request.resource.data.get('saSt', '') in ['bulao', 'band', resource.data.get('saSt', '')] && !(request.resource.data.get('saH', '') != '' && request.resource.data.get('saH', '') != resource.data.get('saH', ''));
     }
     match /screenReq/{uid} {
       allow read: if isOwner() || (signed() && request.auth.uid == uid);

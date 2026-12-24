@@ -153,6 +153,10 @@ jobs:
                 continue; }
               const id=byChat[chat];
               { const un=String((m.from&&m.from.username)||"").toLowerCase(); if(id && un && tgDocs[id] && tgDocs[id].un!==un){ tgDocs[id].un=un; await db.doc("secrets/tg_"+id).set({un},{merge:true}); } }   // ✈️ 22-12: @username याद — "Telegram ID से लॉगिन"
+              // 🤝 लाभ मित्र ने "✅ हाँ लॉगिन CODE" दबाया
+              { const lm=text.match(/हाँ\s*लॉगिन\s+([A-Z0-9]{6})/i), cu=custByChat[chat]; if(lm&&cu){ const q=(await db.collection("loginReq").where("k","==",lm[1].toUpperCase()).limit(3).get()).docs.filter(d=>d.data().cu===cu);
+                if(q.length){ const ct=await AU.createCustomToken(cu,{cust:true}); await q[0].ref.update({st:"ok",ct,okAt:NOW}); await tg("sendMessage",{chat_id:chat,text:"✅ हो गया, ऐप अपने-आप खुल रहा है।",reply_markup:{remove_keyboard:true}}); n.lg=(n.lg||0)+1; continue; }
+                if(!id){ await tg("sendMessage",{chat_id:chat,text:"❓ यह लॉगिन माँग पुरानी हो गई। ऐप में फिर से नंबर डालकर ✈️ दबाएँ।",reply_markup:{remove_keyboard:true}}); continue; } } }
               if(!id && custByChat[chat]){ const cu=custByChat[chat], cd=(await db.doc("tCustomers/"+cu).get()).data()||{};   // 🤝 लाभ मित्र का संदेश → ऐप की बातचीत + सारथी/मालिक
                 await db.collection("tMsgs").add({uid:cu,from:"c",text:text.slice(0,500),at:NOW});
                 { const ai=await aiJ("लाभ मित्र",cd.name,text); await send(chat,ai?"🤖 "+ai+"\n\n(यह AI का जवाब है। आपकी बात टीम तक भी पहुँच गई।)":"🙏 आपका संदेश टीम को मिल गया, जवाब यहीं आएगा।"); }
@@ -175,6 +179,8 @@ jobs:
                   if((sm=text.match(/^ड्यूटी\s*(?:का)?\s*काम\s+(.+?)\s*[:：-]\s*([\s\S]{3,})$/))){ const w=findW(sm[1]); if(!w){ await send(chat,"❓ सारथी नहीं मिला: "+sm[1]); continue; } await db.doc("users/"+w).set({dutyText:sm[2].slice(0,1500)},{merge:true}); uMap[w].dutyText=sm[2]; await send(chat,"✍️ "+wName(w)+" को रोज़ शिफ्ट पर यह काम समझाया जाएगा:\n"+sm[2].slice(0,300)); n.rep++; continue; }
                   if(/^(हाज़िरी|हाजिरी|अटेंडेंस|attendance)$/i.test(text)){ await send(chat,await attToday()); n.rep++; continue; }
                 }
+                { const pm=text.match(/(हाँ|नहीं)\s*फ़ोन\s+(\d{4})$/); if(pm){ const Q=(await db.collection("ownerDev").where("st","==","pucha").get()).docs.filter(d=>d.id.slice(-4)===pm[2]); if(!Q.length){ await tg("sendMessage",{chat_id:chat,text:"❓ यह माँग पुरानी है। उस फ़ोन में ऐप दोबारा खोलें।",reply_markup:{remove_keyboard:true}}); continue; } if(pm[1]==="हाँ"){ const n5=(await db.collection("ownerDev").where("ok","==",true).get()).size; if(n5>=5){ await tg("sendMessage",{chat_id:chat,text:"⚠️ 5 फ़ोन पूरे हैं। पहले मास्टर कनेक्टर में एक हटाइए।",reply_markup:{remove_keyboard:true}}); continue; } } await Q[0].ref.update({ok:pm[1]==="हाँ",st:"dekha"}); await tg("sendMessage",{chat_id:chat,text:pm[1]==="हाँ"?"✅ फ़ोन जोड़ दिया, वहाँ अपने-आप खुल जाएगा।":"❌ उस फ़ोन को नहीं जोड़ा। अपना पासवर्ड बदल लीजिए।",reply_markup:{remove_keyboard:true}}); continue; } }
+                if(/^ताला\s*(?:खोलो|हटाओ)$/.test(text.trim())){ await db.doc("ownerLock/on").delete(); await send(chat,"🔓 ताला हटा दिया। अब आपके लॉगिन से कोई भी फ़ोन खोल सकता है। काम के बाद फिर लगा लीजिए।"); continue; }
                 if(/रिपोर्ट|report/i.test(text)){ const t=await dayReport(); await send(chat,t); await dayPdf(t,chat); continue; } await send(chat,"✈️ लिखें: रिपोर्ट · हाज़िरी · शिफ्ट लिस्ट · शिफ्ट राजू 9:00 · ड्यूटी काम राजू: … — बाकी सब अपने-आप आएगा।"); n.rep++; continue; }
             const name=uMap[id]?.name||"सारथी";
               // ✈️ बॉस 5-12: नंबर से लॉगिन — वर्कर ने "✅ हाँ लॉगिन CODE" दबाया → उसी फ़ोन में अपने-आप लॉगिन
@@ -247,6 +253,10 @@ jobs:
           // ✈️ बॉस 5-12: नंबर / Telegram ID से लॉगिन की माँग → उसी के Telegram में एक बटन
           { const LR=(await db.collection("loginReq").limit(50).get()).docs, l10=m=>String(m||"").replace(/\D/g,"").slice(-10);
             for(const d of LR){ const x=d.data(); if(Date.now()-(ms(x.at)||0)>10*60e3){ await d.ref.delete(); continue; } if(x.st!=="new") continue;
+              // 🤝 24-12: लाभ मित्र भी सिर्फ़ नंबर से (who = "c:नंबर")
+              if(/^c:/.test(String(x.who||""))){ const n10=l10(String(x.who).slice(2)), cq=n10.length===10?(await db.collection("tCustomers").where("mobile","==",n10).limit(1).get()).docs[0]:null; if(!cq){ await d.ref.update({st:"err",err:"यह नंबर रजिस्टर नहीं है। ऊपर \"नया रजिस्ट्रेशन\" दबाएँ।"}); continue; }
+                const ch=custChat[cq.id]; if(!ch){ await d.ref.update({st:"err",err:"एक बार Telegram से जुड़ना है: नीचे का बटन दबाकर बॉट खोलें, Start दबाएँ, फिर \"📱 मेरा नंबर भेजो\" दबाएँ। उसके बाद यहाँ दोबारा दबाएँ।",bot:me.result.username}); continue; }
+                const k=code().slice(0,6); await d.ref.update({st:"sent",k,cu:cq.id}); await tg("sendMessage",{chat_id:ch,text:"🔑 आपके ऐप में लॉगिन की माँग आई है।\nफ़ोन पर दिख रहा कोड: "+k+"\n\nआप ही हैं तो नीचे वाला ✅ बटन दबाएँ।\nआप नहीं हैं तो कुछ न दबाएँ।",reply_markup:{keyboard:[[{text:"✅ हाँ लॉगिन "+k}]],one_time_keyboard:true,resize_keyboard:true}}); n.lg=(n.lg||0)+1; continue; }
               const w=String(x.who||"").trim().replace(/^@/,""), dg=w.replace(/\D/g,""); let uid=null;
               if(/^[6-9]\d{9}$/.test(l10(dg)) && dg.length<=12) uid=Object.keys(uMap).find(i=>l10(uMap[i].mobile)===l10(dg))||null;
               if(!uid && /^\d{5,15}$/.test(w)) uid=byChat[w]||null;
@@ -258,6 +268,9 @@ jobs:
                 if(ownerChat) await send(ownerChat,"🔑 "+wName(uid)+" नंबर से लॉगिन करना चाहते हैं, पर उनका Telegram नहीं जुड़ा।\nउन्हें यह लिंक भेजें (एक बार Start दबाना है):\nhttps://t.me/"+me.result.username+"?start="+tgDocs[uid].code); continue; }
               const k=code().slice(0,6); await d.ref.update({st:"sent",k,uid});
               await tg("sendMessage",{chat_id:ch,text:"🔑 MASTER CONNECTOR में लॉगिन की माँग आई है।\nफ़ोन पर दिख रहा कोड: "+k+"\n\nआप ही हैं तो नीचे वाला ✅ बटन दबाएँ।\nआप नहीं हैं तो कुछ न दबाएँ और मालिक को बताएँ।",reply_markup:{keyboard:[[{text:"✅ हाँ लॉगिन "+k}]],one_time_keyboard:true,resize_keyboard:true}}); n.lg=(n.lg||0)+1; } }
+          // 🔐 24-12: ताला लगा हो और नए फ़ोन से मालिक का लॉगिन हो → मालिक से पूछो
+          try{ const OD=(await db.collection("ownerDev").where("st","==","new").limit(10).get()).docs; if(OD.length){ const lk=(await db.doc("ownerLock/on").get()).exists; for(const d of OD){ const x=d.data(); if(!lk||x.ok===true||!ownerChat){ await d.ref.update({st:"dekha"}); continue; }
+            await tg("sendMessage",{chat_id:ownerChat,text:"🔐 आपके मालिक वाले लॉगिन से एक नया फ़ोन खोल रहा है:\n"+(x.name||"")+" · "+(x.app||"")+"\nनंबर: "+d.id.slice(-4)+"\n\nयह फ़ोन आपका है तो ✅ दबाएँ। आपका नहीं है तो ❌ दबाएँ और अपना पासवर्ड बदलें।",reply_markup:{keyboard:[[{text:"✅ हाँ फ़ोन "+d.id.slice(-4)}],[{text:"❌ नहीं फ़ोन "+d.id.slice(-4)}]],one_time_keyboard:true,resize_keyboard:true}}); await d.ref.update({st:"pucha"}); } } }catch(e){ console.log("ODEV_ERR",e.code||""); }
           // 🤖 30% Partner की कमियाँ → मालिक
           { const PA=(await db.collection("pAlert").limit(20).get()).docs; for(const d of PA){ if(ownerChat) await send(ownerChat,String(d.data().text||"")); await d.ref.delete(); } }
           // 🔔 21-12: नया सदस्य (लीड) जुड़ा → मालिक को तुरंत (पहली बार सिर्फ़ गिनती शुरू, पुराने नहीं भेजता)
@@ -349,6 +362,7 @@ jobs:
             { const io=await db.collection("invites").where("openAt",">",m.lastInvOpen||a.firestore.Timestamp.fromMillis(Date.now()-36e5)).limit(1).get(); if(!io.empty){ console.log("1"); return; } }   // 👀 लिंक खुला → मालिक को तुरंत
             { const pu=await db.collection("users").where("status","==","pending").limit(1).get(); if(!pu.empty){ console.log("1"); return; } }   // 🚪 नई जॉइनिंग → तुरंत चालू
             if(m.lastTMsg){ const tq=await db.collection("tMsgs").where("at",">",m.lastTMsg).limit(5).get(); if(tq.docs.some(d=>{ const f=d.data().from; return f==="a"||f==="w"; })){ console.log("1"); return; } }   // 🤝 जवाब → 1 मिनट में Telegram
+            { const od=await db.collection("ownerDev").where("st","==","new").limit(1).get(); if(!od.empty){ console.log("1"); return; } }   // 🔐 नया फ़ोन
             { const pr=await db.collection("dipPlanReq").limit(1).get(); if(!pr.empty && Date.now()<Date.parse("2027-03-22T23:59:00+05:30")){ console.log("1"); return; } }   // 🧪 प्लान अर्ज़ी → 1 मिनट में
             { const I=new Date(Date.now()+5.5*3600e3), dk=I.toISOString().slice(0,10), nm=I.getUTCHours()*60+I.getUTCMinutes(), S=m.shifts||{}, SS=m.shiftSent||{}, SA=m.shiftAlert||{};
               for(const [id,t] of Object.entries(S)){ const x=String(t).match(/^(\d{1,2}):(\d{2})$/); if(!x) continue; const d=nm-((+x[1])*60+(+x[2])); if(d>=0&&d<180&&(SS[id]!==dk||(d>=15&&SA[id]!==dk))){ console.log("1"); return; } } }
