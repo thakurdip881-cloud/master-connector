@@ -265,6 +265,26 @@
     pickId = hit.length === 1 ? hit[0].id : null; open("link"); const i = $i("icLa"); if (i && a > 0) i.value = a;
     add("a", !all.length ? "🔗 पहले कोई लिंक सेव करें" : hit.length > 1 ? "❓ कई लिंक मिलते-जुलते हैं — लिंक चुनकर ✅ दबाएँ" : "🔗 लिंक चुनें, पॉइंट डालें और ✅ दबाएँ");
   }
+  const AUTO_IDEAS = [
+    "राम राम 🙏 घर बैठे मोबाइल से काम सीखना चाहते हैं? हमसे जुड़िए।",
+    "आज का विचार: छोटा काम रोज़ करें — बड़ा नतीजा ख़ुद बनता है। 🌱",
+    "नए साथियों का स्वागत है — ईमानदारी से काम, मिलकर आगे बढ़ना। 🤝",
+    "सीखिए, कीजिए, सिखाइए — यही असली तरक़्क़ी है। 📈",
+    "हमारी टीम हर दिन कुछ नया सीख रही है। आप भी साथ आइए। 🙂",
+    "मेहनत और भरोसा — हमारी पहचान। जुड़िए, ख़ुद देखिए। 💪",
+    "छोटी शुरुआत से बड़े सपने — बस सही साथ चाहिए। 🌟"
+  ];
+  async function autoPost(){
+    try{
+      if (S("inc_autopost","") !== "1") return;
+      const tok = S("inc_tg_tok",""), chat = S("inc_tg_chat","");
+      if (!(tok && chat)) return;
+      if (S("inc_autopost_day","") === day()) return;
+      const txt = AUTO_IDEAS[new Date().getDate() % AUTO_IDEAS.length];
+      const r = await http("POST", "https://api.telegram.org/bot" + tok + "/sendMessage", "", {chat_id: chat, text: txt.slice(0,4000), disable_web_page_preview: false});
+      if (r && r.c === 200){ put("inc_autopost_day", day()); try{ logPost("tg","ऑटो पोस्ट","bot"); }catch(e){} }
+    }catch(e){}
+  }
   const CMD = [
     [/^\s*(कमाई|इनकम|income)(\s*(मैनेजर|manager|पेज|दिखाओ|खोलो))?\s*$/i, () => open("hisab")],
     [/^\s*(?:कमाई|इनकम|income)\s*(?:जोड़ो|जोड़|लिखो|add)(?:\s|$)/i, (m, t) => { const a = num(t); if (!(a > 0)) { open("hisab"); return; } const e = addEntry(a, srcOf(t), ""); add("a", "✅ " + rs(e.a) + " जोड़ा — " + SRC[e.s][0] + " " + SRC[e.s][1] + "\n" + "आज की कुल कमाई: " + rs(sum(day(), day()).total)); sw("कमाई जोड़ी ✅"); }],
@@ -273,14 +293,16 @@
     [/^\s*(टेलीग्राम|telegram)\s*(के\s*)?(मैसेज|संदेश)\s*(पढ़ो|लाओ|दिखाओ)\s*$/i, async () => { open("tgin"); tgL = {L: []}; draw(); tgL = await tgRead(); draw(); }],
     [/^\s*(रेफ़रल|रेफरल|एफ़िलिएट|एफिलिएट|affiliate)\s*(लिंक)?\s*$/i, () => open("link")],
     [/^\s*(?:लिंक|रेफ़रल|रेफरल|एफ़िलिएट|एफिलिएट)\s*(?:की\s*|से\s*)?(?:पॉइंट|पॉइंट्स|पोइंट|point|points|कमाई)\s*(?:जोड़ो|जोड़)?\s*(.*)$/i, (m, t) => linkEarnSay(m[1] || "")],
-    [/^\s*(मेरा\s*)?(सामान|प्रोडक्ट)\s*(बेचो|दिखाओ)?\s*$/i, () => open("prod")]
+    [/^\s*(मेरा\s*)?(सामान|प्रोडक्ट)\s*(बेचो|दिखाओ)?\s*$/i, () => open("prod")],
+    [/^\s*(?:ऑटो\s*पोस्ट|आटो\s*पोस्ट|auto\s*post)\s*(?:चालू|चलाओ|शुरू|on|ऑन)\s*$/i, () => { put("inc_autopost","1"); const set = S("inc_tg_tok","") && S("inc_tg_chat",""); add("u","ऑटो पोस्ट चालू"); add("a", set ? "✅ ऑटो पोस्ट चालू — अब रोज़ अपने-आप एक सेफ़ मैसेज आपके Telegram चैनल में जाएगा। रोकना हो तो बोलें: ऑटो पोस्ट बंद।" : "✅ ऑटो पोस्ट चालू कर दिया — पर पहले 💰 कमाई → ⚙️ में अपना Telegram बॉट और चैनल डालिए, तभी पोस्ट जाएगी।"); try{ autoPost(); }catch(e){} }],
+    [/^\s*(?:ऑटो\s*पोस्ट|आटो\s*पोस्ट|auto\s*post)\s*(?:बंद|रोको|off|ऑफ)\s*$/i, () => { put("inc_autopost",""); add("u","ऑटो पोस्ट बंद"); add("a","⏹️ ऑटो पोस्ट बंद — अब अपने-आप कुछ नहीं जाएगा।"); }]
   ];
   if (typeof localCmd === "function"){ const o = localCmd; window.localCmd = function(t){
     for (const [rx, f] of CMD){ const m = String(t || "").match(rx); if (m){ add("u", t); f(m, t); return true; } }
     return o.apply(this, arguments); }; }
 
   // रात 9 बजे के बाद पहली बार ऐप खुले तो आज का हिसाब (दिन में 1 बार, नेट नहीं)
-  setTimeout(() => { const h = new Date().getHours(); if (h >= 21 && S("inc_daily", "") !== day() && E().length){ put("inc_daily", day()); toast("💰 आज की कमाई: " + rs(sum(day(), day()).total) + " — बोलें: आज की कमाई"); } }, 30000);
+  setTimeout(() => { try{ autoPost(); }catch(e){} const h = new Date().getHours(); if (h >= 21 && S("inc_daily", "") !== day() && E().length){ put("inc_daily", day()); toast("💰 आज की कमाई: " + rs(sum(day(), day()).total) + " — बोलें: आज की कमाई"); } }, 30000);
 
   window.DipIncome = {open, addEntry, analysis, makeContent, tgRead, sum, gem};
   if (!window.DipAllow) window.DipAllow = allow;   // 🤖 बॉट मैनेजर भी यही ✅ Allow इस्तेमाल करता है
