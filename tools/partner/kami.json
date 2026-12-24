@@ -1,0 +1,142 @@
+[
+ {
+  "id": "net",
+  "n": "अपडेट वाले पेज पर अभी भी Netlify लिखा है, जबकि साइट GitHub पर है",
+  "c": "पेज से Netlify हट गया, फ़ाइल सीधे सही जगह चढ़ती है",
+  "f": "dip/update.html",
+  "ed": [
+   [
+    "GitHub में जाएगा → Netlify अपने-आप ऐप अपडेट करेगा",
+    "GitHub में जाएगा → साइट अपने-आप अपडेट होगी"
+   ],
+   [
+    "✅ ऐप अपने-आप तभी अपडेट होगा जब Netlify की साइट इसी GitHub repo से जुड़ी हो।",
+    "✅ ऐप GitHub की साइट से चलता है, इसलिए फ़ाइल चढ़ते ही ऐप अपने-आप अपडेट होता है।"
+   ],
+   [
+    "GitHub में जाने के बाद Netlify को ऐप अपडेट करने में",
+    "GitHub में जाने के बाद साइट अपडेट होने में"
+   ],
+   [
+    "💡 हर अपडेट पर Netlify थोड़े credits लेता है — कई बदलाव हों तो एक साथ चढ़ाएँ।",
+    "💡 यह मुफ़्त है, कोई credits नहीं कटते।"
+   ],
+   [
+    "GitHub में पहुँच गया। Netlify 1–2 मिनट में ऐप अपडेट कर देगा, फिर APK खोलकर देखें।",
+    "GitHub में पहुँच गया। 1–2 मिनट में ऐप अपडेट हो जाएगा, फिर APK खोलकर देखें।"
+   ],
+   [
+    "value=\"thakurdip881-cloud/Dip\"",
+    "value=\"thakurdip881-cloud/master-connector\""
+   ],
+   [
+    "Only select repositories → Dip",
+    "Only select repositories → master-connector"
+   ],
+   [
+    "id=\"pName\" value=\"index.html\"",
+    "id=\"pName\" value=\"dip/index.html\""
+   ],
+   [
+    "id=\"rName\" value=\"index.html\"",
+    "id=\"rName\" value=\"dip/index.html\""
+   ],
+   [
+    "id=\"folder\" placeholder=\"जैसे: site\"",
+    "id=\"folder\" value=\"dip\" placeholder=\"dip\""
+   ],
+   [
+    "$('repo').value=S.get('repo',$('repo').value);",
+    "{ const o=S.get('repo',$('repo').value); $('repo').value=/\\/dip$/i.test(o)?'thakurdip881-cloud/master-connector':o; }"
+   ]
+  ]
+ },
+ {
+  "id": "uid",
+  "n": "फ़ॉर्म में UID ज़रूरी है, जबकि उसका काम सिर्फ़ PIN वापस लाना है",
+  "c": "फ़ॉर्म से UID हट गया, भूला PIN मोबाइल नंबर से बदलता है",
+  "f": "dip/index.html",
+  "ed": [
+   [
+    "  <label>UID <span class=\"req\">*</span></label><input id=\"rUid\" inputmode=\"numeric\" placeholder=\"गेम की UID\">",
+    "  <input id=\"rUid\" type=\"hidden\">"
+   ],
+   [
+    ":!/^[A-Za-z0-9]{3,20}$/.test(d.uid)?(RL()==='en'?'Enter a valid UID':'सही UID भरें'):",
+    ":"
+   ],
+   [
+    "'\\n🆔 UID: '+d.uid+'\\n📍",
+    "'\\n📍"
+   ],
+   [
+    "store('dip_uid',d.uid); ",
+    "if(d.uid) store('dip_uid',d.uid); "
+   ],
+   [
+    "रजिस्ट्रेशन वाला मोबाइल नंबर और UID डालें, फिर नया PIN बनाएँ",
+    "रजिस्ट्रेशन वाला मोबाइल नंबर डालें, फिर नया PIN बनाएँ"
+   ],
+   [
+    "Enter the mobile number and UID you registered with, then set a new PIN",
+    "Enter the mobile number you registered with, then set a new PIN"
+   ],
+   [
+    "मोबाइल नंबर या UID रजिस्ट्रेशन से मेल नहीं खाता",
+    "मोबाइल नंबर रजिस्ट्रेशन से मेल नहीं खाता"
+   ],
+   [
+    "Mobile number or UID does not match registration",
+    "Mobile number does not match registration"
+   ],
+   [
+    "($('pmIn').value.trim()!==d.mobile || $('puIn').value.trim()!==d.uid)",
+    "$('pmIn').value.trim()!==d.mobile"
+   ],
+   [
+    "[$('pmL'),$('pmIn'),$('puL'),$('puIn')].forEach(x=>x.style.display=(mode==='reset')?'block':'none');",
+    "[$('pmL'),$('pmIn')].forEach(x=>x.style.display=(mode==='reset')?'block':'none'); [$('puL'),$('puIn')].forEach(x=>x.style.display='none');"
+   ]
+  ]
+ },
+ {
+  "id": "bhasha",
+  "n": "कुछ भाषाओं में बोर्ड के शब्द हिंदी या अंग्रेज़ी में ही आते हैं",
+  "c": "सूची में अब वही दो भाषाएँ हैं जो पूरी चलती हैं: हिंदी और अंग्रेज़ी",
+  "f": "dip/index.html",
+  "ed": [
+   [
+    "LGROUPS.map(([g,ls])=>`<optgroup",
+    "[['भाषा',['hi','en']]].map(([g,ls])=>`<optgroup"
+   ]
+  ]
+ },
+ {
+  "id": "plan",
+  "n": "प्लान और चालू-बंद दो जगह है, इससे उलझन होती है",
+  "c": "Control Panel में एक बटन है जो MASTER CONNECTOR वाला पेज खोलता है",
+  "f": "dip/admin.html",
+  "ed": [
+   [
+    "  <div class=\"tabs\">\n    <button data-t=\"tCtl\"",
+    "  <a class=\"btn green\" href=\"../?p=dip\" style=\"display:block;text-align:center;text-decoration:none;margin-bottom:10px\">⚡ प्लान और चालू-बंद MASTER CONNECTOR में खोलो</a>\n  <div class=\"tabs\">\n    <button data-t=\"tCtl\""
+   ],
+   [
+    "<button data-t=\"tLic\">",
+    "<button data-t=\"tLic\" style=\"display:none\">"
+   ],
+   [
+    "    <div class=\"card\">\n      <div class=\"ctlRow\"><h2 style=\"margin:0\">ऐप चालू / बंद</h2>",
+    "    <div class=\"card\">\n      <div class=\"ctlRow\" style=\"display:none\"><h2 style=\"margin:0\">ऐप चालू / बंद</h2>"
+   ],
+   [
+    "<details class=\"ctlMsgBox\">",
+    "<details class=\"ctlMsgBox\" style=\"display:none\">"
+   ],
+   [
+    "    <div class=\"card\">\n      <h2>➕ नया ग्राहक / ID जोड़ें</h2>",
+    "    <div class=\"card\" style=\"display:none\">\n      <h2>➕ नया ग्राहक / ID जोड़ें</h2>"
+   ]
+  ]
+ }
+]

@@ -1,0 +1,21 @@
+# 🤝 30% Partner का सर्वर वाला हाथ: फ़ोन बंद हो तब भी सौंपा काम करे, जाँचे, नतीजा लिखे. इसी repo की अपनी चाबी, और कोई चाबी नहीं
+name: 30 Partner ka kaam
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: ['data/kaam.json', 'tools/partner/**', '.github/workflows/partner-kaam.yml'] }
+permissions: { contents: write, pages: write }
+concurrency: { group: partner-kaam, cancel-in-progress: false }
+jobs:
+  kaam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save --prefix /tmp/pw playwright-core@1.49 >/dev/null 2>&1 && ln -s /tmp/pw/node_modules node_modules
+      - run: |
+          git config user.name "30% Partner"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node tools/partner/kaam.mjs
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          rm -f node_modules; for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 4; done
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null || true
