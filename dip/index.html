@@ -414,7 +414,7 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
   <div style="display:none"><label><span data-i="fWa"></span></label><input id="rWa" type="tel" maxlength="10" data-ip="phDigits"></div>
   <label><span data-i="fTg"></span> <span class="req">*</span></label><input id="rTg" placeholder="@username">
   <label><span id="rAppL">गेम / App</span> <span class="req">*</span></label><select id="rApp"><option value="">चुनें</option></select>
-  <label>UID <span class="req">*</span></label><input id="rUid" inputmode="numeric" placeholder="गेम की UID">
+  <input id="rUid" type="hidden">
   <label><span data-i="fCity"></span> <span class="req">*</span></label><input id="rCity" data-ip="phCity">
   <label><span id="rPinL">अपना PIN बनाएँ (4 अंक)</span> <span class="req">*</span></label><input id="rPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
   <label><span id="rPin2L">PIN दोबारा डालें</span> <span class="req">*</span></label><input id="rPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
@@ -975,7 +975,7 @@ function showReg(){
     const d={name:$('rName').value.trim(),mobile:$('rMobile').value.trim(),wa:$('rWa').value.trim(),
              tg:$('rTg').value.trim(),city:$('rCity').value.trim(),app:$('rApp').value,uid:$('rUid').value.trim(),gender:($('rGen').querySelector('.on')||{}).dataset?.g||''};
     const err=d.name.length<2?(RL()==='en'?'Enter your full name':'पूरा नाम भरें'):!d.gender?(RL()==='en'?'Select gender':'Gender चुनें'):!/^[6-9]\d{9}$/.test(d.mobile)?L('eMobile'):!/^@?[A-Za-z0-9_]{5,32}$/.test(d.tg)?L('eTg'):
-      !d.app?(RL()==='en'?'Select game / app':'गेम / App चुनें'):!/^[A-Za-z0-9]{3,20}$/.test(d.uid)?(RL()==='en'?'Enter a valid UID':'सही UID भरें'):d.city.length<2?(RL()==='en'?'Enter city / state':'शहर / राज्य भरें'):!/^\d{4}$/.test($('rPin').value)?(RL()==='en'?'Create a 4-digit PIN':'4 अंक का PIN बनाएँ'):$('rPin').value!==$('rPin2').value?(RL()==='en'?'Both PINs must match':'दोनों PIN एक जैसे होने चाहिए'):(d.wa&&!/^[6-9]\d{9}$/.test(d.wa))?L('eWa'):'';
+      !d.app?(RL()==='en'?'Select game / app':'गेम / App चुनें'):d.city.length<2?(RL()==='en'?'Enter city / state':'शहर / राज्य भरें'):!/^\d{4}$/.test($('rPin').value)?(RL()==='en'?'Create a 4-digit PIN':'4 अंक का PIN बनाएँ'):$('rPin').value!==$('rPin2').value?(RL()==='en'?'Both PINs must match':'दोनों PIN एक जैसे होने चाहिए'):(d.wa&&!/^[6-9]\d{9}$/.test(d.wa))?L('eWa'):'';
     if(err){ $('regMsg').innerHTML='<span class="loss">'+err+'</span>'; return; }
     $('regMsg').innerHTML='';
     if(d.tg[0]!=='@') d.tg='@'+d.tg;
@@ -983,10 +983,10 @@ function showReg(){
     d.device=deviceId(); d.date=new Date().toLocaleString('en-IN');
     const msg='🙏 DIP Master AI में आपका स्वागत है!\n🎁 आपका 7 दिन का फ़्री ट्रायल शुरू हो गया है।\n━━━━━━━━━━━━━━━━━━\n🆕 नया रजिस्ट्रेशन\n📊 DIP Master AI\n━━━━━━━━━━━━━━━━━━\n'+
       '👤 नाम: '+d.name+'\n⚧ Gender: '+d.gender+'\n📱 मोबाइल: '+d.mobile+'\n✈️ Telegram: '+d.tg+
-      '\n🎮 App: '+d.app+'\n🆔 UID: '+d.uid+'\n📍 शहर: '+d.city+
+      '\n🎮 App: '+d.app+'\n📍 शहर: '+d.city+
       '\n━━━━━━━━━━━━━━━━━━\n🔑 Device ID: '+d.device+'\n🕒 समय: '+d.date+(BREF?'\n🔗 किसके ज़रिए (ID): '+BREF:'')+'\n━━━━━━━━━━━━━━━━━━';
     pinSet($('rPin').value); $('rPin').value=$('rPin2').value='';
-    store('dip_reg',JSON.stringify(d)); store('dip_uid',d.uid); if(d.app) store('dip_app',d.app); uidShow(); apLabel();
+    store('dip_reg',JSON.stringify(d)); if(d.uid) store('dip_uid',d.uid); if(d.app) store('dip_app',d.app); uidShow(); apLabel();
     afterReg(); closeReg(); hideRegUI();
     setTimeout(()=>openTG(msg),150);
   };
@@ -1000,13 +1000,13 @@ function askReg(then){ if(regData()){ if(then) then(); return; } regThen=then||n
 /* ---------- Init ---------- */
 /* ---------- PIN लॉक (यूज़र खुद अपना PIN बनाता है, भूलने पर मोबाइल + UID से खुद रीसेट) ---------- */
 const PT={hi:{t_unlock:'PIN डालें',s_unlock:'ऐप खोलने के लिए अपना 4 अंक का PIN डालें',go:'🔓 खोलें',forgot:'PIN भूल गए?',
-  t_reset:'नया PIN बनाएँ',s_reset:'रजिस्ट्रेशन वाला मोबाइल नंबर और UID डालें, फिर नया PIN बनाएँ',t_create:'अपना PIN बनाएँ',s_create:'आगे से ऐप इसी PIN से खुलेगा',
+  t_reset:'नया PIN बनाएँ',s_reset:'रजिस्ट्रेशन वाला मोबाइल नंबर डालें, फिर नया PIN बनाएँ',t_create:'अपना PIN बनाएँ',s_create:'आगे से ऐप इसी PIN से खुलेगा',
   m:'रजिस्ट्रेशन वाला मोबाइल नंबर',u:'रजिस्ट्रेशन वाली UID',n1:'नया PIN (4 अंक)',n2:'नया PIN दोबारा',save:'✅ PIN सेव करें',back:'← वापस',
-  eWrong:'गलत PIN, दोबारा कोशिश करें',eMatch:'मोबाइल नंबर या UID रजिस्ट्रेशन से मेल नहीं खाता',e4:'4 अंक का PIN डालें',eSame:'दोनों PIN एक जैसे होने चाहिए',ok:'✅ नया PIN सेव हो गया'},
+  eWrong:'गलत PIN, दोबारा कोशिश करें',eMatch:'मोबाइल नंबर रजिस्ट्रेशन से मेल नहीं खाता',e4:'4 अंक का PIN डालें',eSame:'दोनों PIN एक जैसे होने चाहिए',ok:'✅ नया PIN सेव हो गया'},
  en:{t_unlock:'Enter PIN',s_unlock:'Enter your 4-digit PIN to open the app',go:'🔓 Open',forgot:'Forgot PIN?',
-  t_reset:'Create a new PIN',s_reset:'Enter the mobile number and UID you registered with, then set a new PIN',t_create:'Create your PIN',s_create:'The app will open with this PIN from now on',
+  t_reset:'Create a new PIN',s_reset:'Enter the mobile number you registered with, then set a new PIN',t_create:'Create your PIN',s_create:'The app will open with this PIN from now on',
   m:'Registered mobile number',u:'Registered UID',n1:'New PIN (4 digits)',n2:'New PIN again',save:'✅ Save PIN',back:'← Back',
-  eWrong:'Wrong PIN, try again',eMatch:'Mobile number or UID does not match registration',e4:'Enter a 4-digit PIN',eSame:'Both PINs must match',ok:'✅ New PIN saved'}};
+  eWrong:'Wrong PIN, try again',eMatch:'Mobile number does not match registration',e4:'Enter a 4-digit PIN',eSame:'Both PINs must match',ok:'✅ New PIN saved'}};
 function pinHash(p){ const b=sha256js(new TextEncoder().encode('dip|'+deviceId()+'|'+p)); return [...b].map(x=>x.toString(16).padStart(2,'0')).join(''); }
 function pinSet(p){ store('dip_pin',pinHash(p)); }
 function pinHas(){ return !!store('dip_pin'); }
@@ -1020,12 +1020,12 @@ function pinShow(mode){ const T=PT[RL()], r=mode!=='unlock';
   $('pinIn').onkeyup=e=>{ if($('pinIn').value.length===4) $('pinGo').click(); };
   $('pinForgot').onclick=()=>pinShow('reset'); $('pinBack').onclick=()=>pinShow('unlock');
   $('pinSave').onclick=()=>{ const d=regData()||{}, a=$('pn1').value, b=$('pn2').value;
-    if(mode==='reset' && ($('pmIn').value.trim()!==d.mobile || $('puIn').value.trim()!==d.uid)){ $('pinMsg').innerHTML='<span class="loss">'+T.eMatch+'</span>'; return; }
+    if(mode==='reset' && $('pmIn').value.trim()!==d.mobile){ $('pinMsg').innerHTML='<span class="loss">'+T.eMatch+'</span>'; return; }
     if(!/^\d{4}$/.test(a)){ $('pinMsg').innerHTML='<span class="loss">'+T.e4+'</span>'; return; }
     if(a!==b){ $('pinMsg').innerHTML='<span class="loss">'+T.eSame+'</span>'; return; }
     pinSet(a); $('pinMsg').innerHTML='<span class="win">'+T.ok+'</span>'; setTimeout(()=>{ $('pinLock').style.display='none'; },700); };
   // "create" मोड में मोबाइल/UID की ज़रूरत नहीं
-  [$('pmL'),$('pmIn'),$('puL'),$('puIn')].forEach(x=>x.style.display=(mode==='reset')?'block':'none');
+  [$('pmL'),$('pmIn')].forEach(x=>x.style.display=(mode==='reset')?'block':'none'); [$('puL'),$('puIn')].forEach(x=>x.style.display='none');
 }
 
 /* ---------- ADMIN CONFIG: Control Panel (admin.html) से आता है ---------- */
