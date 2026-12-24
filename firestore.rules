@@ -3,7 +3,7 @@ rules_version = '2';
 // MASTER CONNECTOR + DIP Master AI — एक ही Firebase के सुरक्षा नियम
 // Firebase Console → Firestore Database → Rules में यह पूरा पेस्ट करके Publish करें।
 //   • मालिक = OWNER_UID (आपका अकाउंट) — सब कुछ
-//   • canEdit वाला एडमिन: कमांड, फ़ाइलें, DIP ON/OFF, ग्राहक
+//   • 24-12 मालिक: "मेरे लोग और नंबर किसी को न दिखें" → canEdit वाला अब टीम लीडर है: सिर्फ़ अपने जोड़े लोग (boss) और उनके लाभ मित्र. मालिक का डेटा कभी नहीं
 //   • वर्कर: अपनी ड्यूटी, अपने लिए आई कमांड, फ़ाइलें देखना
 //   • नया वर्कर: DIP Control Panel के हायरिंग लिंक से खुद जुड़ता है
 // =====================================================================
@@ -15,17 +15,21 @@ service cloud.firestore {
     function userDoc(u) { return /databases/$(db)/documents/users/$(u); }
     function me()       { return get(userDoc(request.auth.uid)).data; }
     function active()   { return isOwner() || (signed() && exists(userDoc(request.auth.uid)) && me().active != false); }
-    function editor()   { return isOwner() || (active() && me().canEdit == true); }
+    function editor()   { return isOwner(); }   // पूरा डेटा सिर्फ़ मालिक
+    function lead()     { return signed() && exists(userDoc(request.auth.uid)) && me().active != false && me().get('canEdit', false) == true; }
+    function inTeam(u)  { return lead() && u is string && get(userDoc(u)).data.get('boss', '') == request.auth.uid; }   // मेरा जोड़ा हुआ आदमी
     function inviteDoc(c)  { return /databases/$(db)/documents/invites/$(c); }
     function inviteOpen(c) { return exists(inviteDoc(c)) && get(inviteDoc(c)).data.used == false && get(inviteDoc(c)).data.exp > request.time; }
 
     // ---------- यूज़र्स ----------
     match /users/{uid} {
-      allow read: if (signed() && request.auth.uid == uid) || editor();
+      allow read: if (signed() && request.auth.uid == uid) || editor() || (lead() && resource.data.get('boss', '') == request.auth.uid);
       allow create: if (isOwner() && (uid == request.auth.uid || request.resource.data.role != 'admin'))
         // नया वर्कर हायरिंग लिंक से — लिंक वाली भूमिका ही, बदलाव की अनुमति नहीं
         || (signed() && request.auth.uid == uid && !exists(userDoc(uid))
-          && request.resource.data.keys().hasOnly(['name', 'email', 'mobile', 'role', 'canEdit', 'active', 'status', 'shift', 'invite', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['name', 'email', 'mobile', 'role', 'canEdit', 'active', 'status', 'shift', 'invite', 'createdAt', 'boss'])
+          // किसकी टीम में: जो जुड़ने वाले कोड में लिखा है वही
+          && request.resource.data.get('boss', '') == get(inviteDoc(request.resource.data.invite)).data.get('boss', '')
           && request.resource.data.invite is string && inviteOpen(request.resource.data.invite)
           && request.resource.data.role == get(inviteDoc(request.resource.data.invite)).data.role
           && request.resource.data.canEdit == false
@@ -77,7 +81,7 @@ service cloud.firestore {
     // ---------- वर्कर की काम की रिपोर्ट (हर 12 घंटे) — वर्कर अपनी भेजे/देखे, एडमिन सब देखे ----------
     // 🙋 वर्कर की माँगें (छुट्टी / दिक्कत / बैटरी) + मालिक की तारीफ़/चेतावनी — बैच 6
     match /wreq/{id} {
-      allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
+      allow read: if editor() || (signed() && resource.data.uid == request.auth.uid) || inTeam(resource.data.uid);
       allow create: if (active() && request.resource.data.uid == request.auth.uid
           && request.resource.data.kind in ['leave', 'issue', 'bat', 'lesson']
           && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'text', 'from', 'to', 'status', 'at'])
@@ -102,7 +106,7 @@ service cloud.firestore {
       allow update: if isOwner() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c']) && request.resource.data.c == resource.data.get('c', 0) + 1);
     }
     match /reports/{id} {
-      allow read: if editor() || (signed() && resource.data.uid == request.auth.uid);
+      allow read: if editor() || (signed() && resource.data.uid == request.auth.uid) || inTeam(resource.data.uid);
       allow create: if active() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'name', 'mobile', 'text', 'cnt', 'amt', 'note', 'mail', 'at'])
         && request.resource.data.text is string && request.resource.data.text.size() <= 600;
@@ -115,7 +119,7 @@ service cloud.firestore {
 
     // ---------- ड्यूटी (हाज़िरी + 30 km location जाँच) ----------
     match /duty/{id} {
-      allow read: if editor() || (active() && resource.data.uid == request.auth.uid);
+      allow read: if editor() || (active() && resource.data.uid == request.auth.uid) || inTeam(resource.data.uid);
       allow create: if active() && request.resource.data.uid == request.auth.uid && request.resource.data.end == null;
       allow update: if editor() || (active() && resource.data.uid == request.auth.uid && resource.data.end == null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['end', 'lastLat', 'lastLng', 'awayKm', 'lastAt', 'startLat', 'startLng', 'idleAlert', 'idleAt', 'chkAt', 'chkImg', 'vidRec', 'watchAt', 'scrOff', 'scrOn']));
@@ -125,7 +129,8 @@ service cloud.firestore {
     // ---------- कमांड बोर्ड ----------
     match /commands/{id} {
       allow read: if editor() || (active() && (resource.data.to == 'all' || resource.data.to == request.auth.uid));
-      allow create: if editor() && request.resource.data.text is string
+      allow create: if (editor() || (inTeam(request.resource.data.to) && request.resource.data.by == request.auth.uid && request.resource.data.kind == 'msg'))
+        && request.resource.data.text is string
         && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
         && request.resource.data.to is string;
       allow update: if false;
@@ -143,8 +148,11 @@ service cloud.firestore {
     // ---------- हायरिंग लिंक (लंबा random code, एक बार चलता है) ----------
     match /invites/{code} {
       allow get: if true;
-      allow list, delete: if editor();
-      allow create: if editor() && code.size() >= 16
+      allow list: if editor() || (lead() && resource.data.get('boss', '') == request.auth.uid);
+      allow delete: if editor();
+      // टीम लीडर सिर्फ़ अपनी टीम के लिए कोड बना सकता है
+      allow create: if (editor() || (lead() && request.resource.data.boss == request.auth.uid && request.resource.data.by == request.auth.uid && request.resource.data.role == 'worker'))
+        && code.size() >= 16
         && request.resource.data.role in ['worker', 'trainee']
         && request.resource.data.used == false && request.resource.data.exp is timestamp;
       allow update: if signed() && resource.data.used == false && resource.data.exp > request.time
@@ -205,7 +213,7 @@ service cloud.firestore {
     }
     match /tCustomers/{uid} {
       // वर्कर सिर्फ़ अपने link (ref) से जुड़े ग्राहक देख सके
-      allow read: if editor() || (tCust() && request.auth.uid == uid) || (active() && resource.data.ref == request.auth.uid);
+      allow read: if editor() || (tCust() && request.auth.uid == uid) || (active() && resource.data.get('ref', '') == request.auth.uid) || inTeam(resource.data.get('ref', ''));
       allow create: if tCust() && request.auth.uid == uid && !exists(/databases/$(db)/documents/tCustomers/$(uid))
         && request.resource.data.keys().hasOnly(['uid', 'name', 'mobile', 'wa', 'mail', 'tg', 'idType', 'idNo', 'consent', 'at', 'ref', 'refCode', 'refBy', 'refRaw', 'refKind', 'src'])
         && (!('src' in request.resource.data) || (request.resource.data.src is string && request.resource.data.src.size() <= 20))
@@ -252,7 +260,7 @@ service cloud.firestore {
 
     // ---------- 🧳 ग्राहक follow-up — वर्कर सिर्फ़ अपने ग्राहक का लिखे/देखे, मालिक सब देखे ----------
     match /followups/{id} {
-      allow read: if editor() || (active() && resource.data.uid == request.auth.uid);
+      allow read: if editor() || (active() && resource.data.uid == request.auth.uid) || inTeam(resource.data.uid);
       allow create: if active() && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'wname', 'cust', 'cname', 'note', 'next', 'at', 'stage'])
         && (!('stage' in request.resource.data) || request.resource.data.stage in ['', 'new', 'talk', 'booking', 'done'])

@@ -1,0 +1,28 @@
+import {initializeTestEnvironment as I, assertSucceeds as Y, assertFails as N} from "@firebase/rules-unit-testing";
+import {doc,getDoc,getDocs,setDoc,updateDoc,addDoc,collection,query,where,writeBatch,Timestamp,orderBy,limit} from "firebase/firestore";
+import fs from "fs";
+const O="Y7u25ODNNLOFBiiePyM7oR7Ts6n2"; const env=await I({projectId:"demo-x",firestore:{rules:fs.readFileSync("firestore.rules","utf8"),host:"127.0.0.1",port:8080}});
+await env.withSecurityRulesDisabled(async c=>{const d=c.firestore(); const S=(p,v)=>setDoc(doc(d,p),v);
+ await S("users/"+O,{name:"M",role:"admin",canEdit:true,active:true}); await S("users/lead",{name:"L",role:"worker",canEdit:true,active:true}); await S("users/lead2",{name:"L2",role:"worker",canEdit:true,active:true});
+ await S("users/w1",{name:"W1",role:"worker",canEdit:false,active:true}); await S("users/w2",{name:"W2",role:"worker",canEdit:false,active:true}); await S("users/t1",{name:"T1",role:"worker",canEdit:false,active:true,boss:"lead"});
+ await S("tCustomers/cO",{uid:"cO",name:"x"}); await S("tCustomers/c1",{uid:"c1",name:"x",ref:"w1"}); await S("tCustomers/cL",{uid:"cL",name:"x",ref:"lead"}); await S("tCustomers/cT",{uid:"cT",name:"x",ref:"t1"});
+ for(const u of ["w1","t1"]) { await S("duty/d"+u,{uid:u,end:null}); await S("reports/r"+u,{uid:u,text:"a"}); await S("followups/f"+u,{uid:u,note:"n"}); await S("kyc/"+u,{uid:u}); await S("logins/l"+u,{uid:u}); await S("wreq/q"+u,{uid:u}); }
+ await S("tMsgs/m1",{uid:"cO",from:"c",text:"a"}); await S("tDocs/k1",{uid:"cO"}); await S("tTxn/x1",{uid:"cO"}); await S("dipCustomers/z",{name:"z"}); await S("aiQ/a1",{uid:"w1",q:"a"}); await S("help/h1",{name:"a"}); await S("audit/u",{a:1}); await S("secrets/w1",{pw:"1"});
+ const exp=Timestamp.fromMillis(Date.now()+1e8); await S("invites/OOOOOOOOOOOOOOOOOOOO",{role:"worker",used:false,exp,by:O,mobile:"9"}); await S("invites/LLLLLLLLLLLLLLLLLLLL",{role:"worker",used:false,exp,by:"lead",boss:"lead",mobile:"9"}); });
+const D=u=>env.authenticatedContext(u).firestore(); let ok=0,bad=0; const T=async(n,p)=>{try{await p;ok++;console.log("ok  "+n)}catch(e){bad++;console.log("BAD "+n+" :: "+String(e.message).slice(0,160))}};
+const C=(d,c,...q)=>getDocs(q.length?query(collection(d,c),...q):collection(d,c));
+const all=["users","tCustomers","duty","reports","followups","invites","dipCustomers","help","audit","aiQ","wreq","logins","tMsgs","tDocs","tTxn","acks"];
+for(const c of all) await T("owner list "+c,Y(C(D(O),c)));
+for(const u of ["lead","w1"]) for(const c of all) await T(u+" cannot list "+c,N(C(D(u),c)));
+for(const u of ["lead","lead2","w1","w2","t1"]) { await T(u+" cannot see owner",N(getDoc(doc(D(u),"users/"+O)))); await T(u+" own doc",Y(getDoc(doc(D(u),"users/"+u)))); }
+for(const u of ["lead","w2","t1"]) { await T(u+" cannot see w1",N(getDoc(doc(D(u),"users/w1")))); await T(u+" cannot see w1 cust",N(getDoc(doc(D(u),"tCustomers/c1")))); await T(u+" cannot kyc",N(getDoc(doc(D(u),"kyc/w1")))); await T(u+" cannot secrets",N(getDoc(doc(D(u),"secrets/w1")))); await T(u+" cannot duty w1",N(C(D(u),"duty",where("uid","==","w1")))); }
+const L=D("lead"); await T("lead team list",Y(C(L,"users",where("boss","==","lead")))); for(const c of ["duty","reports","followups","wreq"]) await T("lead team "+c,Y(C(L,c,where("uid","==","t1"))));
+await T("lead team cust",Y(C(L,"tCustomers",where("ref","==","t1")))); await T("lead own cust",Y(C(L,"tCustomers",where("ref","==","lead")))); await T("lead not w1 cust",N(C(L,"tCustomers",where("ref","==","w1")))); await T("lead kyc team no",N(getDoc(doc(L,"kyc/t1"))));
+await T("lead2 not lead team",N(C(D("lead2"),"users",where("boss","==","lead")))); await T("lead invites own",Y(C(L,"invites",where("boss","==","lead"))));
+const msg=(by,to)=>({text:"hi",to,toName:"",kind:"msg",ref:"",autoOpen:false,by,byName:""}); await T("lead msg team",Y(addDoc(collection(L,"commands"),msg("lead","t1")))); await T("lead msg w1 no",N(addDoc(collection(L,"commands"),msg("lead","w1")))); await T("lead msg all no",N(addDoc(collection(L,"commands"),msg("lead","all"))));
+await T("lead cannot take person",N(updateDoc(doc(L,"users/w1"),{boss:"lead"}))); await T("w1 cannot self lead",N(updateDoc(doc(D("w1"),"users/w1"),{canEdit:true})));
+const exp=Timestamp.fromMillis(Date.now()+1e8), inv=(o)=>({role:"worker",mobile:"9",shift:"morning",used:false,exp,...o}); await T("lead invite",Y(setDoc(doc(L,"invites/AAAAAAAAAAAAAAAAAAAA"),inv({by:"lead",boss:"lead"})))); await T("lead invite no boss",N(setDoc(doc(L,"invites/BBBBBBBBBBBBBBBBBBBB"),inv({by:"lead"})))); await T("w1 invite no",N(setDoc(doc(D("w1"),"invites/CCCCCCCCCCCCCCCCCCCC"),inv({by:"w1",boss:"w1"})))); await T("owner invite",Y(setDoc(doc(D(O),"invites/DDDDDDDDDDDDDDDDDDDD"),inv({by:O}))));
+const join=(uid,code,o)=>{const d=D(uid),b=writeBatch(d);b.update(doc(d,"invites/"+code),{used:true,usedBy:uid,usedAt:Timestamp.now()});b.set(doc(d,"users/"+uid),{name:"N",email:"a",mobile:"9",role:"worker",canEdit:false,active:true,status:"auto",shift:"morning",invite:code,createdAt:Timestamp.now(),...o});return b.commit()};
+await T("join wrong boss no",N(join("n0","LLLLLLLLLLLLLLLLLLLL",{}))); await T("join lead team",Y(join("n1","LLLLLLLLLLLLLLLLLLLL",{boss:"lead"}))); await T("join owner",Y(join("n2","OOOOOOOOOOOOOOOOOOOO",{}))); await T("lead sees joined",Y(getDoc(doc(L,"users/n1")))); await T("lead not n2",N(getDoc(doc(L,"users/n2"))));
+await T("w1 own cust",Y(C(D("w1"),"tCustomers",where("ref","==","w1")))); await T("w1 own duty",Y(C(D("w1"),"duty",where("uid","==","w1")))); await T("w1 cmds",Y(C(D("w1"),"commands",where("to","in",["all","w1"]),limit(100))));
+console.log("RESULT ok",ok,"bad",bad); await env.cleanup(); process.exit(bad?1:0);
