@@ -75,6 +75,16 @@ service cloud.firestore {
     // ---------- मालिक ने किसका वीडियो/कागज़ देखकर जाँच लिया ----------
     match /jaanch/{uid} { allow read, write: if isOwner(); }
 
+    // ---------- 💰 हिसाब: कमाया / दिया / कटौती. लिखे सिर्फ़ मालिक; सारथी अपना देखे और "मुझे मिल गया" एक बार दबाए ----------
+    match /hisab/{id} {
+      allow read: if isOwner() || (signed() && resource.data.uid == request.auth.uid);
+      allow create: if isOwner() && request.resource.data.type in ['kamaya', 'diya', 'katauti'] && request.resource.data.amt is number
+        && request.resource.data.amt > 0 && request.resource.data.uid is string;
+      allow update: if signed() && resource.data.uid == request.auth.uid && resource.data.type == 'diya' && !('mila' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mila']) && request.resource.data.mila == request.time;
+      allow delete: if isOwner();
+    }
+
     // ---------- KYC लाइव वीडियो (30 सेकंड, छोटा) — सिर्फ़ मालिक और वो खुद ----------
     match /kycVideo/{uid} {
       allow read: if isOwner() || (signed() && request.auth.uid == uid);

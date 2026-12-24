@@ -107,8 +107,8 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
 const OWN_V="24";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
-let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=3").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind};"); }).catch(e=>{ __tmP=null; throw e; }));
-let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=2").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=3").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
+let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=4").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind};"); }).catch(e=>{ __tmP=null; throw e; }));
+let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=2").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=4").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
 const isSoft=()=>!canEdit && !!profile && profile.kind==="soft";
@@ -709,7 +709,7 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
   $("#clX").onclick=()=>p.classList.add("hidden");
   $("#clAll").onclick=async()=>{ if($("#clAllT").value.trim()!=="हटाओ") return toast("पहले डिब्बे में 'हटाओ' लिखें");
     const b=$("#clAll"), N=$("#clAllN"); b.disabled=true;
-    const COLS=["users","kyc","kycVideo","kyc2","jaanch","duty","acks","dutyVid","reports","commands","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","custVid","aiQ","wreq","help","logins","pwreset","devReq","screens","screenReq","live","secrets","dipPlanReq","dipCustomers","dipDevices"];
+    const COLS=["users","kyc","kycVideo","kyc2","jaanch","hisab","duty","acks","dutyVid","reports","commands","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","custVid","aiQ","wreq","help","logins","pwreset","devReq","screens","screenReq","live","secrets","dipPlanReq","dipCustomers","dipDevices"];
     const keep=(c,d)=>(c==="users"&&(d.id===OWNER_UID||d.data().role==="admin")) || (c==="kyc"&&d.id===OWNER_UID) || (c==="secrets"&&(d.id===OWNER_UID||d.id==="tg_"+OWNER_UID)) || ((c==="refCodes"||c==="custCodes")&&d.data().uid===OWNER_UID) ||  (c==="dipDevices"&&d.data().owner===true);
     // 💾 पहले बैकअप — फ़ोन में फ़ाइल
     const out={app:"MASTER CONNECTOR",at:new Date().toISOString(),data:{}}, snaps={};
@@ -725,7 +725,7 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
     const b=$("#clGo"); b.disabled=true; let n=0;
     for(const x of sel){ $("#clN").textContent=`⏳ ${++n}/${sel.length} हटा रहा है…`;
       try{ const refs=[];
-        if(x.k==="u"){ refs.push(doc(db,"users",x.id),doc(db,"kyc",x.id),doc(db,"kycVideo",x.id),doc(db,"kyc2",x.id),doc(db,"jaanch",x.id),doc(db,"live",x.id)); for(const c of ["duty","acks","dutyVid","reports","aiQ","wreq","followups","logins"]){ try{ (await getDocs(query(collection(db,c),where("uid","==",x.id)))).docs.forEach(d=>refs.push(d.ref)); }catch(_){} } }
+        if(x.k==="u"){ refs.push(doc(db,"users",x.id),doc(db,"kyc",x.id),doc(db,"kycVideo",x.id),doc(db,"kyc2",x.id),doc(db,"jaanch",x.id),doc(db,"live",x.id)); for(const c of ["duty","acks","dutyVid","reports","aiQ","wreq","followups","logins","hisab"]){ try{ (await getDocs(query(collection(db,c),where("uid","==",x.id)))).docs.forEach(d=>refs.push(d.ref)); }catch(_){} } }
         else { refs.push(doc(db,"tCustomers",x.id)); for(const c of ["tMsgs","tDocs"]){ try{ (await getDocs(query(collection(db,c),where("uid","==",x.id)))).docs.forEach(d=>refs.push(d.ref)); }catch(_){} } }
         while(refs.length){ const bt=writeBatch(db); refs.splice(0,400).forEach(r=>bt.delete(r)); await bt.commit(); } }catch(e){ toast(errMsg(e)); } }
     try{ await setDoc(doc(db,"pLive","safai"),{at:serverTimestamp()},{merge:true}); }catch(_){}   // पुराना लॉगिन बॉट हटाता है
