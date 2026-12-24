@@ -34,7 +34,7 @@
 | DMA | DIP Master AI साइट | https://thakurdip881-cloud.github.io/master-connector/dip/ |
 | DCP | DIP Control Panel | https://thakurdip881-cloud.github.io/master-connector/dip/admin.html |
 | TOUR | टूर ग्राहक साइट | https://thakurdip881-cloud.github.io/master-connector/tour/ |
-| TRN | ट्रेनिंग साइट | https://github-netlify-deploy-0cc412.netlify.app/ |
+| TRN | ट्रेनिंग साइट | https://thakurdip881-cloud.github.io/master-connector/training/ |
 | — | Firebase नियम पेज | https://thakurdip881-cloud.github.io/master-connector/rules.html |
 | — | सारे लिंक | https://thakurdip881-cloud.github.io/master-connector/links.html |
 

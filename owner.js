@@ -498,7 +498,7 @@ pageWorkers = function pageWorkers(){
     <label>शिफ्ट</label><select id="is"><option value="morning">सुबह</option><option value="evening">शाम</option></select>
     <div class="row" style="margin-top:12px"><button class="ok" id="inv" style="flex:1">📲 WhatsApp पर भेजें</button><button class="sec" id="invSms" style="flex:1">💬 SMS से भेजें</button></div>
     <div class="list" id="invList" style="margin-top:10px"></div></div>`:""}
-    <div class="card"><div class="between"><h3 style="margin:0">सभी लोग</h3>${delSwBtn()}</div><div class="list" id="wl" style="margin-top:8px"></div></div>
+    ${isOwner?`<button id="swOpen" style="width:100%;margin-bottom:10px;background:#1c7ed6">💻 सॉफ़्टवेयर टीम: काम दें, हाल देखें</button>`:""}<div class="card"><div class="between"><h3 style="margin:0">सभी लोग</h3>${delSwBtn()}</div><div class="list" id="wl" style="margin-top:8px"></div></div>
     ${isOwner?`<div class="card" style="border:2px dashed #e69500"><h3>🧪 ट्रायल फ़ॉर्म रीसेट</h3>
       <p class="muted">सिर्फ़ ट्रायल (पहले 10) फ़ॉर्म वाले वर्कर, उनकी KYC/फ़ोटो/वीडियो, ड्यूटी और ट्रायल बुलावे हटेंगे। असली वर्कर नहीं हटेंगे। इसके बाद गिनती फिर 1/10 से शुरू होगी।</p>
       <div><button id="trialReset" style="width:100%;background:#e69500">🧪 ट्रायल डेटा रीसेट करें</button></div><p class="muted" id="trialNote"></p></div>`:""}
@@ -507,6 +507,7 @@ pageWorkers = function pageWorkers(){
       <label>पक्का करने के लिए लिखें: <b>हटाओ</b></label><input id="wipeTxt" autocomplete="off">
       <div style="margin-top:10px"><button id="wipeGo" style="width:100%;background:#c0262d">🗑️ सब पुराना डेटा हटाएँ</button></div>
       <p class="muted" id="wipeNote"></p></div>`:""}`;
+  if($("#swOpen")) $("#swOpen").onclick=()=>go("swb");
   if(isOwner){
     const sendInvite = async (via) => {
       const m=mobDigits($("#im").value); if(!m) return toast("सही 10 अंक का मोबाइल नंबर डालें");
@@ -595,6 +596,7 @@ pageWorkers = function pageWorkers(){
         <button class="sm" data-a="ref" data-id="${u.id}" style="background:#0e8a6a">🆔 वर्कर ID / link</button>
         <button class="sec sm" data-a="pwr" data-id="${u.id}">🔁 नया पासवर्ड</button>
         <button class="sm" data-a="tg" data-id="${u.id}" style="background:${u.tgLinked?"#0a7d3b":"#229ED9"}">✈️ ${u.tgLinked?"Telegram ✔":"Telegram जोड़ें"}</button>
+        <button class="sm" data-a="kind" data-id="${u.id}" style="background:${u.kind==="soft"?"#1c7ed6":"#495057"}">${u.kind==="soft"?"💻 सॉफ़्टवेयर ✔ (मार्केटिंग में करें)":"💻 सॉफ़्टवेयर में करें"}</button>
         ${u.invite?`<button class="sec sm" data-a="kyc" data-id="${u.id}">🪪 KYC</button>`:""}
         ${mcDelOn()?`<button class="bad sm" data-a="del" data-id="${u.id}">🗑️ हटाएँ</button>`:""}
         <button class="${u.active===false?"ok":"bad"} sm" data-a="act" data-id="${u.id}">${u.status==="pending"?"✅ मंज़ूरी दें":u.active===false?"चालू करें":"बंद करें"}</button></div>`:""}</div>`;
@@ -606,6 +608,7 @@ pageWorkers = function pageWorkers(){
       const u=rows.find(r=>r.id===b.dataset.id); const r=doc(db,"users",u.id);
       try{
         if(b.dataset.a==="shift") await updUser(u.id,{shift:u.shift==="evening"?"morning":"evening"});
+        if(b.dataset.a==="kind"){ const so=u.kind==="soft"; if(!confirm(so?u.name+" को वापस मार्केटिंग वाला सारथी बनाएँ?":u.name+" को सॉफ़्टवेयर वाला सारथी बनाएँ? उसके ऐप में लाभ मित्र की जगह \"मेरा काम\" दिखेगा।")) return; await updUser(u.id,{kind:so?"":"soft"}); }
         if(b.dataset.a==="perm"){ if(!confirm(u.canEdit?"इस व्यक्ति से एडमिन अनुमति हटाएँ?":"इस व्यक्ति को बदलाव करने की अनुमति दें?")) return; await updUser(u.id,{canEdit:!u.canEdit}); }
         if(b.dataset.a==="del"){ if(!mcDelOn()) return; if(!confirm("🗑️ "+(u.name||"इस व्यक्ति")+" को पूरी तरह हटाएँ?\nवह लॉगिन नहीं कर पाएगा। यह वापस नहीं आएगा।")) return;
           await deleteDoc(r); toast("🗑️ हटाया: "+(u.name||"")); return; }

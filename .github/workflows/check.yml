@@ -43,6 +43,6 @@ jobs:
           chk "APK: DIP सफ़ाई" "$G/apps/DIP-Safai.apk" 50000
           chk "APK: MASTER CONNECTOR" "https://github.com/thakurdip881-cloud/master-connector/releases/latest/download/MasterConnector.apk" 50000
           chk "APK: टूर ग्राहक" "https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk" 50000
-          chk "ट्रेनिंग साइट" "https://github-netlify-deploy-0cc412.netlify.app/" 500
+          chk "ट्रेनिंग साइट" "$G/training/" 5000
           echo "CROSS_VERIFY_BAD $BAD"
           if [ $BAD -gt 0 ]; then echo "::error::$BAD पेज/APK में गड़बड़ी — ऊपर ❌ देखें"; exit 1; fi

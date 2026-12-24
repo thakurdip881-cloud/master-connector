@@ -105,7 +105,11 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="17";
+const OWN_V="18";
+/* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
+let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
+let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
+const isSoft=()=>!canEdit && !!profile && profile.kind==="soft";
 let pageWorkers=(...a)=>ownerLoad().then(()=>pageWorkers(...a)),
   pageHome=(...a)=>ownerLoad().then(()=>pageHome(...a)),
   pageCmd=(...a)=>ownerLoad().then(()=>pageCmd(...a)),
@@ -533,7 +537,7 @@ onAuthStateChanged(auth, async user => {
   try{ localStorage.setItem("mcLast", JSON.stringify({name:profile.name||"", id:profile.mobile||String(user.email||"").replace("@"+MOB_DOMAIN,"")})); }catch(_){}
   $("#logoutBtn").classList.remove("hidden");
   $("#who").textContent = `${profile.name || showId(user.email)} · ${isOwner ? "मुख्य एडमिन" : canEdit ? "एडमिन (अनुमति)" : "वर्कर"}`;
-  sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=canEdit; profile=p; canEdit = isOwner || p.canEdit===true; if(was!==canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
+  sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=canEdit, wk=(profile&&profile.kind)||""; profile=p; if(!isOwner && !p.canEdit && wk!==(p.kind||"")) return location.reload(); canEdit = isOwner || p.canEdit===true; if(was!==canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
   /* 📱 #146 डिवाइस ID अपने-आप + #112 नए फ़ोन/ब्राउज़र से लॉगिन → मालिक को Telegram पर सूचना (बॉट भेजता है) */
   try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
     /* 🔐 #110 नए फ़ोन/ब्राउज़र पर मालिक की मंज़ूरी: पहला फ़ोन अपने-आप ठीक; उसके बाद हर नया फ़ोन तब तक रुका जब तक मालिक Telegram ("हाँ ID") या पैनल से मंज़ूरी न दे */
@@ -586,12 +590,13 @@ async function workerFupNag(){ try{
 
 const TABS_ADMIN = [["nine","☷","9 खाने"],["home","🏠","होम"],["workers","👥","वर्कर"],["tour","🧳","ग्राहक"],["cmd","📢","कमांड"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
 const TABS_WORKER = [["nine","☷","6 खाने"],["duty","🕘","ड्यूटी"],["tour","🧳","मेरे ग्राहक"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // वर्कर: 3 पेज + 🤖 AI (सूचना ऊपर लाल पट्टी में आती है)   // वर्कर: DIP/लाइव/कॉल/स्क्रीन नहीं — वे सिर्फ़ मालिक के पास
+const TABS_SOFT = [["nine","☷","6 खाने"],["duty","🕘","ड्यूटी"],["soft","💻","मेरा काम"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // 💻 सॉफ़्टवेयर वाला सारथी: लाभ मित्र वाला हिस्सा नहीं
 let pageSubs = [];
 const clearPage = () => { pageSubs.forEach(u=>{try{u()}catch(e){}}); pageSubs=[]; };
 const psub = u => pageSubs.push(u);
 
 function buildNav(){
-  const tabs = canEdit ? TABS_ADMIN : TABS_WORKER;
+  const tabs = canEdit ? TABS_ADMIN : isSoft() ? TABS_SOFT : TABS_WORKER;
   nav.innerHTML = tabs.map(([k,i,t])=>`<button data-k="${k}"><b>${i}</b>${t}</button>`).join("");
   nav.classList.remove("hidden");
   nav.querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.k));
@@ -599,13 +604,13 @@ function buildNav(){
   if(!canEdit) liveListen();
 }
 // 🔊 AI से सुनें — हर पेज बोलकर समझाए (फ़ोन की अपनी आवाज़, डेटा नहीं लगता)
-const GUIDE_A={home:"यह होम पेज है। ऊपर अभी ड्यूटी पर या कुल वर्कर का डिब्बा दबाएँ। फिर किसी वर्कर का नाम दबाएँ। अगर वह ड्यूटी पर है तो हरा स्क्रीन और चेहरा देखें बटन दबाकर देखें कि वह सच में काम कर रहा है या नहीं।",
+const GUIDE_A={swb:"यह सॉफ़्टवेयर टीम का पेज है। ऊपर हर साथी की ड्यूटी और चालू काम दिखता है। नया काम देने के लिए नाम चुनें, काम लिखें और काम भेजें दबाएँ। जाँच में आए काम पर ठीक है या सुधार बताएँ दबाएँ।",home:"यह होम पेज है। ऊपर अभी ड्यूटी पर या कुल वर्कर का डिब्बा दबाएँ। फिर किसी वर्कर का नाम दबाएँ। अगर वह ड्यूटी पर है तो हरा स्क्रीन और चेहरा देखें बटन दबाकर देखें कि वह सच में काम कर रहा है या नहीं।",
   workers:"यह वर्कर पेज है। नाम के आगे लाल बंद लिखा हो तो हरा चालू करें बटन दबाएँ। पासवर्ड, शिफ्ट, सैलरी, एडमिन अनुमति और टेलीग्राम यहीं से बदलें।",
   tour:"यह ग्राहक लिस्ट है। हर ग्राहक के नीचे दिखता है कि वह किस वर्कर का है। चाहें तो वहीं से वर्कर बदल सकते हैं। स्थिति में नया, बात हुई या पूरा चुनें।",
   cmd:"यह कमांड पेज है। आदेश लिखें, वर्कर चुनें और भेजें दबाएँ। वर्कर के फ़ोन पर तुरंत पहुँच जाएगा।",
   files:"यह फ़ाइलें पेज है। यहाँ फ़ाइल डालें, वर्कर इसे अपने फ़ोन में खोल या डाउनलोड कर सकेंगे।",
   dip:"यह डीआईपी पेज है। यहाँ से डीआईपी मास्टर ऐप चालू या बंद करें।"};
-const GUIDE_W={duty:"यह ड्यूटी पेज है। काम शुरू करते समय ड्यूटी शुरू करें दबाएँ। फ़ोन लोकेशन, कैमरा या स्क्रीन की अनुमति माँगे तो अनुमति दें। ड्यूटी के समय कोई निजी वीडियो न खोलें। काम खत्म होने पर ड्यूटी खत्म करें दबाएँ और रिपोर्ट भरें।",
+const GUIDE_W={soft:"यह मेरा काम पेज है। मालिक का दिया सॉफ़्टवेयर काम यहाँ दिखता है। काम शुरू करते समय शुरू करें दबाएँ। अटक जाएँ तो रुक गया दबाकर वजह लिखें। पूरा होने पर जाँच के लिए भेजें दबाएँ और लिंक लिखें। मालिक ठीक कहेंगे तब काम पूरा होगा।",duty:"यह ड्यूटी पेज है। काम शुरू करते समय ड्यूटी शुरू करें दबाएँ। फ़ोन लोकेशन, कैमरा या स्क्रीन की अनुमति माँगे तो अनुमति दें। ड्यूटी के समय कोई निजी वीडियो न खोलें। काम खत्म होने पर ड्यूटी खत्म करें दबाएँ और रिपोर्ट भरें।",
   tour:"यह ग्राहक पेज है। ऊपर आपका रेफर आईडी और लिंक है। कॉपी बटन से या व्हाट्सऐप पर भेजें बटन से लिंक ग्राहक को भेजें। जो ग्राहक इस लिंक से या आपका आठ अंक का रेफर आईडी लिखकर रजिस्टर करेगा, वह नीचे आपकी लिस्ट में आएगा। हर ग्राहक से बात करके फॉलो-अप लिखें।",
   cmd:"यह सूचना पेज है। एडमिन के आदेश यहाँ आते हैं। आदेश पढ़कर ठीक है दबाएँ और काम पूरा करें।",
   files:"यह फ़ाइलें पेज है। एडमिन की भेजी फ़ाइलें यहाँ हैं, इन्हें खोलें या डाउनलोड करें।",
@@ -663,6 +668,8 @@ const PAATH7=[["ऐप को पहचानें",["ऊपर के 6 खा
   ["पूरा दिन खुद करें",["ड्यूटी शुरू से रिपोर्ट तक पूरा दिन खुद करें।","आज के सारे सदस्यों से बात पूरी करें।","7 दिन पूरे — मालिक आगे का काम (Google ID) देंगे।"]]];
 const NINE_W=[["duty","🕘","ड्यूटी","काम शुरू/खत्म दबाएँ, रिपोर्ट भरें"],["tour","🧳","मेरे सदस्य","अपना लिंक भेजें, अपने सदस्य देखें"],["files","📁","फ़ाइलें","मालिक की भेजी फ़ाइलें"],
   ["ai","🤖","AI से बात","कुछ भी पूछें, बोलकर"],["#tg","✈️","मालिक से बात","Telegram पर सीधा संदेश"],["#say","🔊","यह पेज समझाओ","बोलकर पूरा पैनल समझाए"]];   // 22-12 मालिक: टीम साथी के 6 खाने
+const NINE_S=[["duty","🕘","ड्यूटी","सेल्फ़ी से शुरू, काम खत्म पर बंद"],["soft","💻","मेरा काम","मालिक का दिया सॉफ़्टवेयर काम"],["files","📁","फ़ाइलें","मालिक की भेजी फ़ाइलें"],
+  ["ai","🤖","AI से बात","कुछ भी पूछें, बोलकर"],["#tg","✈️","मालिक से बात","Telegram पर सीधा संदेश"],["#say","🔊","यह पेज समझाओ","बोलकर पूरा पैनल समझाए"]];
 function nineGrid(list,hint){ return `<div class="card"><h3 style="margin:0 0 8px">${hint}</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">`+
   list.map(([k,i,t,d],n)=>`<button class="sec" data-n9="${esc(k)}" style="min-height:104px;padding:8px 4px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.2"><b style="font-size:28px;font-weight:400">${i}</b><span style="font-weight:700;font-size:14px">${n+1}. ${esc(t)}</span><small style="font-size:11px;opacity:.75">${esc(d)}</small></button>`).join("")+`</div></div>`; }
 function nineSay(list,who){ try{ speechSynthesis.cancel(); const t=who+"। इसमें "+(list.length===9?"नौ":list.length===6?"छह":"तीन")+" खाने हैं। "+list.map(([k,i,t,d],n)=>(n+1)+", "+t+" — "+d).join("। ")+"।"; const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=.95; speechSynthesis.speak(u); }catch(_){ toast("फ़ोन की आवाज़ नहीं चली"); } }
@@ -714,7 +721,7 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
         while(refs.length){ const bt=writeBatch(db); refs.splice(0,400).forEach(r=>bt.delete(r)); await bt.commit(); } }catch(e){ toast(errMsg(e)); } }
     $("#clN").innerHTML=`✅ ${sel.length} हटा दिए। अब इन्हें नए सिरे से जोड़ना हो तो: खाना 2 → नया सारथी जोड़ें, या 30% Partner में "जोड़ो <नाम> <नंबर>".<br><small>उनका पुराना लॉगिन (नंबर) Firebase में बचा रहता है — उसी नंबर से दोबारा फ़ॉर्म भरें तो "पहले से है" आए तो मुझे बताएँ।</small>`; b.disabled=false; };
 }
-function pageNine(){ const L=canEdit?NINE_A:NINE_W;
+function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
   /* 🪜 22-12 मालिक: जुड़ते समय Google ID नहीं — पहले 7 दिन AI से ट्रेनिंग/रिपोर्ट; 7 दिन अच्छा काम = तब Google ID */
   const dayN=t=>{ const d=toD(t); return d?Math.floor((Date.now()-d.getTime())/864e5):0; };
   const ladder=canEdit?`<div class="card" id="n9lad" style="border:2px solid #b45309"><h3 style="margin:0">🪜 7 दिन की सीढ़ी</h3><p class="muted" style="margin:4px 0 0">देख रहा हूँ…</p></div>`
@@ -737,7 +744,7 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
     <button class="sec" id="n9clean" style="width:100%;margin-bottom:10px">🧹 सफ़ाई — किसे रखना, किसे हटाना (सारथी + लाभ मित्र)</button>
     <div class="card"><h3 style="margin:0 0 6px">🗺️ कौन सा ऐप किसके लिए</h3>${MAP.map(([i,n,d,u,a])=>`<div style="border-bottom:1px solid #e5e7eb;padding:6px 0"><b>${i} ${esc(n)}</b><div class="muted" style="font-size:13px">${esc(d)}</div><div class="row" style="gap:6px;margin-top:4px">${u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">🌐 खोलो</button></a>`:""}${a?`<a href="${esc(a)}" target="_blank" rel="noopener" style="flex:1"><button class="sec sm" style="width:100%">📲 APK</button></a>`:""}</div></div>`).join("")}</div>`:"";
   /* 🪪 22-12 मालिक: सबसे पहले अपनी ID — नाम, ID, पद, काम (कंपनी: 30% Partner) */
-  const idCard=canEdit?"":`<div class="card" style="border:3px solid #14213d;background:linear-gradient(135deg,#14213d,#1f3b73);color:#fff"><div style="font-size:12px;opacity:.85">30% Partner</div><div style="font-size:20px;font-weight:700">🪪 ${esc((profile&&profile.name)||"")}</div><div style="margin-top:4px">ID: <b id="n9id" style="font-size:18px;letter-spacing:1px">…</b></div><div>पद: <b>🚗 सारथी</b></div><div style="font-size:13px;opacity:.9">काम: ड्यूटी · लाभ मित्र जोड़ना · follow-up · रोज़ रिपोर्ट</div><button class="sec" id="n9brd" style="width:100%;margin-top:8px;background:#fff;color:#14213d">📊 DIP Master AI बोर्ड — मेरे ID वाला लिंक भेजें</button></div>`;
+  const idCard=canEdit?"":`<div class="card" style="border:3px solid #14213d;background:linear-gradient(135deg,#14213d,#1f3b73);color:#fff"><div style="font-size:12px;opacity:.85">30% Partner</div><div style="font-size:20px;font-weight:700">🪪 ${esc((profile&&profile.name)||"")}</div><div style="margin-top:4px">ID: <b id="n9id" style="font-size:18px;letter-spacing:1px">…</b></div><div>पद: <b>${isSoft()?"💻 सॉफ़्टवेयर सारथी":"🚗 सारथी"}</b></div><div style="font-size:13px;opacity:.9">काम: ${isSoft()?"ड्यूटी · मालिक का दिया सॉफ़्टवेयर काम · रोज़ रिपोर्ट":"ड्यूटी · लाभ मित्र जोड़ना · follow-up · रोज़ रिपोर्ट"}</div><button class="sec ${isSoft()?"hidden":""}" id="n9brd" style="width:100%;margin-top:8px;background:#fff;color:#14213d">📊 DIP Master AI बोर्ड — मेरे ID वाला लिंक भेजें</button></div>`;
   app.innerHTML=idCard+mapCard+ladder+nineGrid(L,canEdit?"☷ मालिक पैनल — 9 खाने":"☷ मेरा पैनल — 6 खाने")+(canEdit?`<button class="ok" id="n9a" style="width:100%;margin-bottom:10px">🔊 मालिक पैनल बोलकर समझाओ</button>`:"")+`<div id="n9x"></div>`;
   /* 📊 22-12 मालिक: बोर्ड तीनों पैनल से जुड़े — सारथी अपने ID वाला बोर्ड लिंक भेजे; बोर्ड के रजिस्ट्रेशन में वही ID मालिक तक जाता है */
   if(!canEdit && $("#n9brd")) $("#n9brd").onclick=async()=>{ let c=""; try{ c=await myRefCode(); }catch(_){} const u="https://thakurdip881-cloud.github.io/master-connector/dip/?ref="+encodeURIComponent(c||me.uid);
@@ -766,7 +773,7 @@ function pageNine(){ const L=canEdit?NINE_A:NINE_W;
     if(k==="#ref") return location.reload();
     if(k==="#lang"){ try{ localStorage.setItem("mcGLang",gLang()==="en"?"hi":"en"); }catch(_){} return toast(gLang()==="en"?"Guide: English":"गाइड: हिंदी"); }
     go(k); }); }
-function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
+function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({soft:pageSoft,swb:pageSwBoard,nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
 
 /* ---------- 🖥️ स्क्रीन + 🙂 चेहरा — PC/लैपटॉप: ब्राउज़र स्क्रीन-शेयर · फ़ोन ऐप: native (MainActivity) ---------- */
 let scrStream = null, scrStopIv = null, scrStopLive = null, scrReqUnsub = null, scrFor = null, scrNativeAsked = false;
@@ -1097,11 +1104,13 @@ function pageDuty(){
         if(DEV==="pc" && !canEdit){ b.textContent="स्क्रीन शेयर…"; const st=await getScreen(); const back=()=>{ b.disabled=false; b.textContent="ड्यूटी शुरू करें"; };
           if(!st){ back(); return toast("⚠️ पूरी स्क्रीन (Entire screen) शेयर करें — बिना इसके PC पर ड्यूटी शुरू नहीं होगी"); }
           if(!(await pcAllowed())){ back(); return pcAsk(); } }
+        let selfie=""; if(isSoft()){ b.textContent="📸 सेल्फ़ी लें…"; selfie=await new Promise(ok=>{ const i=document.createElement("input"); i.type="file"; i.accept="image/*"; i.setAttribute("capture","user"); i.id="swSelfie"; i.style.display="none"; document.body.appendChild(i); i.onchange=async()=>{ try{ ok(await shrink(i.files[0],320,0.55)); }catch(_){ ok(""); } i.remove(); }; i.oncancel=()=>{ i.remove(); ok(""); }; i.click(); });
+          if(!selfie){ b.disabled=false; b.textContent="ड्यूटी शुरू करें"; return toast("📸 सेल्फ़ी के बिना ड्यूटी शुरू नहीं होगी"); } }
         b.textContent="जगह देख रहा है…";
         const p = await getPos();
         try{
           const r = await addDoc(collection(db,"duty"),{uid:me.uid,name:profile.name||me.email,shift:$("#sh").value,start:serverTimestamp(),end:null,
-            startLat:p?p.lat:null,startLng:p?p.lng:null,lastLat:p?p.lat:null,lastLng:p?p.lng:null,awayKm:0,lastAt:serverTimestamp(),dev:DEV,...(DEV==="pc"&&scrLive()?{scrOn:serverTimestamp()}:{})});
+            startLat:p?p.lat:null,startLng:p?p.lng:null,lastLat:p?p.lat:null,lastLng:p?p.lng:null,awayKm:0,lastAt:serverTimestamp(),dev:DEV,...(selfie?{selfie}:{}),...(DEV==="pc"&&scrLive()?{scrOn:serverTimestamp()}:{})});
           nativeStart(r.id, p?.lat, p?.lng);
           toast(p?"ड्यूटी शुरू दर्ज हुई":"ड्यूटी शुरू — पर लोकेशन नहीं मिली, Location चालू करें");
         }catch(e){ toast(errMsg(e)); b.disabled=false; b.textContent="ड्यूटी शुरू करें"; } };
@@ -1291,6 +1300,7 @@ function showRedBar(text, okLabel, onOk, onReply){ let b=$("#redBar"); if(b) b.r
   if(onReply) $("#rbRe").onclick=()=>{ b.remove(); onReply(); };
 }
 function showCommandPopup(id,c){
+  if(c.kind==="sw"||c.kind==="swok"){ if($("#redBar")){ setTimeout(()=>showCommandPopup(id,c),3000); return; } markSeen(id); showRedBar(c.kind==="sw"?"💻 नया काम: "+(c.title||c.text):c.ok?c.text:"🔁 सुधार: "+c.text,"💻 मेरा काम खोलें",()=>go("soft")); return; }
   if(c.kind==="msg" && !cmdLink(c)){ const prev=$("#redBar"); if(prev && !prev.dataset.cmd){ setTimeout(()=>showCommandPopup(id,c),3000); return; }
     showRedBar(`💬 ${c.byName||"एडमिन"}: ${c.text}`, "✅ OK", ()=>{ markSeen(id); ack(id,"done").catch(()=>{}); }, ()=>{ markSeen(id); const p=$("#popup"); p.classList.remove("hidden");
       p.innerHTML=`<div class="card"><h3 style="margin:0">↩️ एडमिन को जवाब</h3><textarea id="rbT" rows="3" maxlength="500" style="width:100%;margin-top:8px"></textarea><div class="row" style="margin-top:8px"><button class="ok" id="rbG">📨 भेजें</button><button class="sec" id="rbX">बंद</button></div></div>`;

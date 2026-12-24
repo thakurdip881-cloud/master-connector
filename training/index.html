@@ -1,0 +1,2355 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ट्रेनिंग कॉल</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2a1a06">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;background:#140b02;color:#fdf3d7}
+header{position:sticky;top:0;z-index:20;padding:8px 14px;background:#2a1a06;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid #4a3412}
+header h1{font-size:19px;margin:0;display:flex;align-items:center}
+.gold-title{background:linear-gradient(#fff0a0,#e0a82e 60%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.status{font-size:12px;padding:4px 10px;border-radius:99px;background:#4a3412}
+.status.ok{background:#15803d}.status.wait{background:#a16207}.status.err{background:#b91c1c}
+main{display:grid;grid-template-columns:1fr;gap:12px;padding:12px;max-width:1300px;margin:auto}
+@media(min-width:1000px){main.trainer{grid-template-columns:3fr 2fr}}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:#2a1a06;border-radius:12px;padding:12px;border:1px solid #3a2709}
+.card h2{font-size:15px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;background:#b8860b;color:#fff}
+button.sec{background:#4a3412}button.red{background:#dc2626}button.green{background:#16a34a}
+button:disabled{opacity:.45}
+input,textarea{font:inherit;width:100%;padding:9px;border-radius:8px;border:1px solid #6b4f1d;background:#140b02;color:#fdf3d7}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.small{font-size:12px;color:#d6c08a}
+.link{word-break:break-all;font-size:13px;background:#140b02;padding:8px;border-radius:8px;margin:8px 0}
+.hidden{display:none!important}
+/* ट्रेनी ग्रिड */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+.tile{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:3/4;border:3px solid transparent;cursor:pointer}
+.tile.sel{border-color:#f5c542;box-shadow:0 0 14px rgba(245,197,66,.6)}
+.tile.moving{border-color:#dc2626}
+.tile video{width:100%;height:100%;object-fit:cover;background:#111}
+.tile .nm{position:absolute;left:0;right:0;bottom:0;padding:6px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));font-size:13px;font-weight:600}
+.tile .tags{position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;gap:4px;font-size:11px}
+.tile .tags span{background:rgba(0,0,0,.65);padding:2px 7px;border-radius:99px}
+.tile .wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#d6c08a;font-size:12px;text-align:center;padding:8px}
+.tile .paused{position:absolute;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;text-align:center;color:#fca5a5;font-weight:600;font-size:13px;padding:6px}
+.tile.moving .paused{display:flex}
+.emptytile{border:2px dashed #4a3412;border-radius:10px;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;color:#6b4f1d;font-size:12px;text-align:center;padding:6px}
+.talkbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.mode{font-size:13px;padding:6px 10px;border-radius:8px;background:#140b02}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;background:#4a3412}
+.badge.ok{background:#15803d}.badge.bad{background:#dc2626}
+.check{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #4a3412}
+.check input[type=checkbox]{width:20px;height:20px}
+.check span{flex:1}.check button{padding:3px 8px;font-size:12px}
+.log{max-height:170px;overflow:auto;font-size:13px}
+.log div{padding:4px 0;border-bottom:1px solid #4a3412}
+.quick button{font-size:12px;padding:5px 9px;margin:4px 4px 0 0}
+.qa{border-bottom:1px solid #4a3412;padding:6px 0;font-size:13px}.qa b{color:#f5c542}.qa button{float:right;padding:3px 8px;font-size:12px}
+details summary{cursor:pointer;color:#f5c542;margin:6px 0;font-size:13px}
+.rec{color:#fca5a5;font-weight:600}
+.switch{display:flex;align-items:center;gap:8px;font-size:14px}
+.switch input{width:22px;height:22px}
+/* ट्रेनी */
+#instruction{position:fixed;left:12px;right:12px;top:72px;z-index:30;background:rgba(150,100,8,.97);padding:14px;border-radius:10px;font-size:20px;font-weight:600;display:none;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.talk{padding:12px;border-radius:10px;text-align:center;font-weight:600}
+.talk.on{background:#15803d}.talk.off{background:#4a3412;color:#ead9a8;font-weight:400}
+.screenbox video{width:100%;border-radius:8px;background:#000;max-height:60vh}
+.chat{height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:6px;background:#140b02;border-radius:8px}
+.bubble{max-width:86%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;line-height:1.45;font-size:15px}
+.bubble.bot{background:#4a3412;align-self:flex-start}.bubble.me{background:#b8860b;align-self:flex-end}
+.chips button{font-size:12px;padding:5px 9px;margin:4px 4px 0 0;background:#4a3412}
+.stepbox{background:#140b02;border-radius:8px;padding:12px;margin-bottom:8px}
+.stepbox .n{font-size:12px;color:#d6c08a}.stepbox .t{font-size:17px;margin-top:4px}
+.gate{position:fixed;inset:0;background:rgba(20,11,2,.97);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+.gate .box{background:#2a1a06;border-radius:14px;padding:22px;max-width:420px;width:100%;text-align:center;border:1px solid #6b4f1d}
+.gate h2{margin:6px 0 10px;font-size:22px}
+.gate p,.gate li{color:#ead9a8;line-height:1.55}
+.gate ul{text-align:left;padding-left:22px}
+.gate.block .box{border:3px solid #dc2626}
+.big{font-size:52px}
+.waitrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #4a3412;flex-wrap:wrap}
+.waitrow b{flex:1}
+.handcnt{background:#a16207;padding:4px 10px;border-radius:99px;font-size:13px}
+.tile .hand{font-size:16px;animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.25)}}
+table.att{width:100%;border-collapse:collapse;font-size:12px}
+table.att th,table.att td{padding:5px 4px;border-bottom:1px solid #4a3412;text-align:left;vertical-align:top}
+table.att th{color:#f5c542;font-weight:600}
+.attwrap{overflow-x:auto}
+.micbox{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#btnHand.up{background:#a16207}
+.tabs2{display:flex;gap:6px;max-width:1300px;margin:10px auto 0;padding:0 12px}
+.tabs2 button{flex:1;background:#2a1a06;color:#ead9a8;border-radius:10px 10px 0 0;padding:11px;font-size:15px;border:1px solid #3a2709;border-bottom:0}
+.tabs2 button.on{background:#b8860b;color:#fff}
+.dutybig{text-align:center;padding:18px 10px}
+.dutybig .st{font-size:22px;font-weight:700;margin-bottom:6px}
+.dutybig .tm{font-size:15px;color:#ead9a8;margin-bottom:14px}
+.dutybig button{font-size:20px;padding:16px 22px;width:100%;max-width:360px}
+.recrow{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #4a3412;font-size:13px}
+.recrow img{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none;cursor:pointer}
+.recrow .grow{flex:1;min-width:0}
+table.duty{width:100%;border-collapse:collapse;font-size:13px}
+table.duty th,table.duty td{padding:7px 5px;border-bottom:1px solid #4a3412;text-align:left;vertical-align:top}
+table.duty th{color:#f5c542}
+table.duty img{width:54px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;display:block;margin-bottom:3px}
+table.duty a{color:#f5c542;font-size:12px}
+.camwrap{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:55vh;margin:0 auto 10px}
+.camwrap video,.camwrap img{width:100%;height:100%;object-fit:cover}
+.camwrap video{transform:scaleX(-1)}
+.viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:90;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;padding:16px}
+.viewer img{max-width:100%;max-height:75vh;border-radius:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:#4a3412}
+.pill.ok{background:#15803d}.pill.wait{background:#a16207}
+.livebar{position:fixed;left:0;right:0;top:0;z-index:95;background:#dc2626;color:#fff;text-align:center;padding:10px;font-weight:700;font-size:15px}
+.livebox{position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.95);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.livebox video{width:100%;max-width:520px;max-height:70vh;background:#000;border-radius:12px;object-fit:contain}
+.flag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:99px;margin:2px 2px 0 0}
+.flag.late{background:#a16207}.flag.out{background:#dc2626}.flag.ok{background:#15803d}.flag.early{background:#7c3aed}
+.rosterrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #4a3412;flex-wrap:wrap;font-size:13px}
+.rosterrow .grow{flex:1;min-width:140px}
+.rosterrow button{padding:6px 9px;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input[type=time],input[type=date],select{font:inherit;padding:8px;border-radius:8px;border:1px solid #6b4f1d;background:#140b02;color:#fdf3d7;width:100%}
+.quizq{background:#140b02;border-radius:8px;padding:10px;margin-bottom:8px}
+.quizq label{display:flex;gap:8px;align-items:center;padding:5px 0;font-size:14px}
+.quizq label input{width:18px;height:18px}
+.quizq.right{border:2px solid #16a34a}.quizq.wrong{border:2px solid #dc2626}
+.banner{background:#a16207;border-radius:10px;padding:10px;font-size:14px}
+/* दिया */
+.diya{width:46px;height:46px;vertical-align:middle;margin-right:6px;overflow:visible;flex:none}
+.diya .flame{transform-box:fill-box;transform-origin:50% 95%;animation:sway 1.6s ease-in-out infinite}
+.diya .glow{transform-box:fill-box;transform-origin:50% 50%;animation:glow 1.6s ease-in-out infinite}
+@keyframes sway{0%{transform:rotate(-14deg) skewX(6deg) scale(.97,1.02)}25%{transform:rotate(0deg) skewX(0) scale(1.03,.95)}50%{transform:rotate(14deg) skewX(-6deg) scale(.96,1.06)}75%{transform:rotate(0deg) skewX(0) scale(1.02,.96)}100%{transform:rotate(-14deg) skewX(6deg) scale(.97,1.02)}}
+@keyframes glow{0%,100%{opacity:.6;transform:translateX(-6%) scale(.92)}50%{opacity:1;transform:translateX(6%) scale(1.08)}}
+.splash{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 42%,#5c1c04,#120600 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .6s}
+.splash .diya{width:210px;height:210px;margin:0}
+.splash h1{margin:0;font-size:28px;background:linear-gradient(#fff0a0,#d4a017 60%,#9a6a0a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.splash p{margin:0;color:#d6c08a;font-size:14px}
+.gate .diya{width:90px;height:90px;margin:0}
+</style>
+</head>
+<body>
+<div class="splash" id="splash"><svg class="diya" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="dg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f0c040"/><stop offset=".75" stop-color="#c08a14"/><stop offset="1" stop-color="#7a4e06"/></linearGradient><radialGradient id="dfl1" cx=".5" cy=".8" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff2a0"/><stop offset=".55" stop-color="#ffb020"/><stop offset=".85" stop-color="#ff6a00"/><stop offset="1" stop-color="#e83a00"/></radialGradient><radialGradient id="dgl1"><stop offset="0" stop-color="#ffb43c" stop-opacity=".8"/><stop offset="1" stop-color="#ffb43c" stop-opacity="0"/></radialGradient></defs><circle class="glow" cx="32" cy="24" r="22" fill="url(#dgl1)"/><g class="flame"><path d="M32 4 C38 14 43 22 38.5 32 C36.5 36.5 27.5 36.5 25.5 32 C21 22 26 14 32 4Z" fill="url(#dfl1)"/><path d="M32 18 C34.5 23 36 27 34 32 C33 34 31 34 30 32 C28 27 29.5 23 32 18Z" fill="#fffbe8" opacity=".9"/></g><rect x="31.2" y="33" width="1.6" height="6" rx=".8" fill="#3b1d06"/><path d="M7 41 H53 L63 35.5 L55.5 44 C51 54 42 58.5 32 58.5 C21 58.5 11 54 7 41Z" fill="url(#dg1)" stroke="#7a4e06" stroke-width=".5"/><ellipse cx="30" cy="41" rx="23" ry="3.2" fill="#fff3b0" stroke="#9a6a0a" stroke-width=".6"/><ellipse cx="30" cy="41.3" rx="18.5" ry="2" fill="#5a2e02"/><path d="M14 47 Q32 53 50 47" fill="none" stroke="#7a4e06" stroke-width="1" stroke-dasharray="1.5 3" stroke-linecap="round" opacity=".8"/><ellipse cx="32" cy="60.5" rx="10" ry="2" fill="#9a6a0a"/></svg><h1>ट्रेनिंग कॉल</h1><p>ज्ञान का दीप जलाइए</p></div>
+
+<header>
+  <h1><svg class="diya" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="dg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f0c040"/><stop offset=".75" stop-color="#c08a14"/><stop offset="1" stop-color="#7a4e06"/></linearGradient><radialGradient id="dfl2" cx=".5" cy=".8" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff2a0"/><stop offset=".55" stop-color="#ffb020"/><stop offset=".85" stop-color="#ff6a00"/><stop offset="1" stop-color="#e83a00"/></radialGradient><radialGradient id="dgl2"><stop offset="0" stop-color="#ffb43c" stop-opacity=".8"/><stop offset="1" stop-color="#ffb43c" stop-opacity="0"/></radialGradient></defs><circle class="glow" cx="32" cy="24" r="22" fill="url(#dgl2)"/><g class="flame"><path d="M32 4 C38 14 43 22 38.5 32 C36.5 36.5 27.5 36.5 25.5 32 C21 22 26 14 32 4Z" fill="url(#dfl2)"/><path d="M32 18 C34.5 23 36 27 34 32 C33 34 31 34 30 32 C28 27 29.5 23 32 18Z" fill="#fffbe8" opacity=".9"/></g><rect x="31.2" y="33" width="1.6" height="6" rx=".8" fill="#3b1d06"/><path d="M7 41 H53 L63 35.5 L55.5 44 C51 54 42 58.5 32 58.5 C21 58.5 11 54 7 41Z" fill="url(#dg2)" stroke="#7a4e06" stroke-width=".5"/><ellipse cx="30" cy="41" rx="23" ry="3.2" fill="#fff3b0" stroke="#9a6a0a" stroke-width=".6"/><ellipse cx="30" cy="41.3" rx="18.5" ry="2" fill="#5a2e02"/><path d="M14 47 Q32 53 50 47" fill="none" stroke="#7a4e06" stroke-width="1" stroke-dasharray="1.5 3" stroke-linecap="round" opacity=".8"/><ellipse cx="32" cy="60.5" rx="10" ry="2" fill="#9a6a0a"/></svg><span id="title" class="gold-title">ट्रेनिंग कॉल</span></h1>
+  <span id="status" class="status">शुरू हो रहा है…</span>
+</header>
+
+<div id="instruction"></div>
+<audio id="trainerAudio" autoplay playsinline></audio>
+
+<div class="gate hidden" id="lockGate" style="z-index:80">
+  <div class="box">
+    <div class="big">🔒</div>
+    <h2>ऐप लॉक है</h2>
+    <p>अपना ऐप लॉक PIN डालें।</p>
+    <input id="lockIn" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="text-align:center;font-size:22px;letter-spacing:6px">
+    <p id="lockErr" style="color:#fca5a5"></p>
+    <button id="btnUnlock" style="width:100%;font-size:18px">खोलें</button>
+    <p class="small" style="margin-top:10px">PIN भूल गए? ऐप का डेटा साफ़ करके बैकअप फ़ाइल से वापस डालें।</p>
+  </div>
+</div>
+
+<!-- ================= ट्रेनर: शुरू करने की स्क्रीन ================= -->
+<div class="gate hidden" id="startGate">
+  <div class="box">
+    <svg class="diya" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="dg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f0c040"/><stop offset=".75" stop-color="#c08a14"/><stop offset="1" stop-color="#7a4e06"/></linearGradient><radialGradient id="dfl3" cx=".5" cy=".8" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff2a0"/><stop offset=".55" stop-color="#ffb020"/><stop offset=".85" stop-color="#ff6a00"/><stop offset="1" stop-color="#e83a00"/></radialGradient><radialGradient id="dgl3"><stop offset="0" stop-color="#ffb43c" stop-opacity=".8"/><stop offset="1" stop-color="#ffb43c" stop-opacity="0"/></radialGradient></defs><circle class="glow" cx="32" cy="24" r="22" fill="url(#dgl3)"/><g class="flame"><path d="M32 4 C38 14 43 22 38.5 32 C36.5 36.5 27.5 36.5 25.5 32 C21 22 26 14 32 4Z" fill="url(#dfl3)"/><path d="M32 18 C34.5 23 36 27 34 32 C33 34 31 34 30 32 C28 27 29.5 23 32 18Z" fill="#fffbe8" opacity=".9"/></g><rect x="31.2" y="33" width="1.6" height="6" rx=".8" fill="#3b1d06"/><path d="M7 41 H53 L63 35.5 L55.5 44 C51 54 42 58.5 32 58.5 C21 58.5 11 54 7 41Z" fill="url(#dg3)" stroke="#7a4e06" stroke-width=".5"/><ellipse cx="30" cy="41" rx="23" ry="3.2" fill="#fff3b0" stroke="#9a6a0a" stroke-width=".6"/><ellipse cx="30" cy="41.3" rx="18.5" ry="2" fill="#5a2e02"/><path d="M14 47 Q32 53 50 47" fill="none" stroke="#7a4e06" stroke-width="1" stroke-dasharray="1.5 3" stroke-linecap="round" opacity=".8"/><ellipse cx="32" cy="60.5" rx="10" ry="2" fill="#9a6a0a"/></svg>
+    <h2>ट्रेनर पैनल</h2>
+    <p>एक साथ 6 ट्रेनी जुड़ सकते हैं। आप जिसे चुनेंगे, सिर्फ़ उसी से बात होगी।</p>
+    <p class="small">माइक की अनुमति माँगी जाएगी। आपका कैमरा चालू नहीं होगा।</p>
+    <p id="startErr" style="color:#fca5a5"></p>
+    <button id="btnStart" style="width:100%;font-size:18px">🎓 ट्रेनिंग शुरू करें</button>
+    <button id="btnDutyOnly" class="sec" style="width:100%;margin-top:8px">🗂 सिर्फ़ ड्यूटी हाज़िरी देखें</button>
+  </div>
+</div>
+
+<!-- ================= ट्रेनी: नाम + अनुमति ================= -->
+<div class="gate hidden" id="permGate">
+  <div class="box">
+    <svg class="diya" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="dg4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#f0c040"/><stop offset=".75" stop-color="#c08a14"/><stop offset="1" stop-color="#7a4e06"/></linearGradient><radialGradient id="dfl4" cx=".5" cy=".8" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="#fff2a0"/><stop offset=".55" stop-color="#ffb020"/><stop offset=".85" stop-color="#ff6a00"/><stop offset="1" stop-color="#e83a00"/></radialGradient><radialGradient id="dgl4"><stop offset="0" stop-color="#ffb43c" stop-opacity=".8"/><stop offset="1" stop-color="#ffb43c" stop-opacity="0"/></radialGradient></defs><circle class="glow" cx="32" cy="24" r="22" fill="url(#dgl4)"/><g class="flame"><path d="M32 4 C38 14 43 22 38.5 32 C36.5 36.5 27.5 36.5 25.5 32 C21 22 26 14 32 4Z" fill="url(#dfl4)"/><path d="M32 18 C34.5 23 36 27 34 32 C33 34 31 34 30 32 C28 27 29.5 23 32 18Z" fill="#fffbe8" opacity=".9"/></g><rect x="31.2" y="33" width="1.6" height="6" rx=".8" fill="#3b1d06"/><path d="M7 41 H53 L63 35.5 L55.5 44 C51 54 42 58.5 32 58.5 C21 58.5 11 54 7 41Z" fill="url(#dg4)" stroke="#7a4e06" stroke-width=".5"/><ellipse cx="30" cy="41" rx="23" ry="3.2" fill="#fff3b0" stroke="#9a6a0a" stroke-width=".6"/><ellipse cx="30" cy="41.3" rx="18.5" ry="2" fill="#5a2e02"/><path d="M14 47 Q32 53 50 47" fill="none" stroke="#7a4e06" stroke-width="1" stroke-dasharray="1.5 3" stroke-linecap="round" opacity=".8"/><ellipse cx="32" cy="60.5" rx="10" ry="2" fill="#9a6a0a"/></svg>
+    <h2>ट्रेनिंग कॉल में जुड़ें</h2>
+    <input id="myName" placeholder="अपना नाम लिखें" style="margin-bottom:8px">
+    <p style="margin:6px 0">इस ट्रेनिंग के लिए इन तीनों की अनुमति ज़रूरी है:</p>
+    <ul>
+      <li>📷 कैमरा</li>
+      <li>🎤 माइक</li>
+      <li>📍 लोकेशन — सिर्फ़ यह जाँचने के लिए कि आप एक जगह रुके हुए हैं। चलते या दौड़ते समय कॉल रुक जाएगी।</li>
+    </ul>
+    <p id="permErr" style="color:#fca5a5"></p>
+    <button class="green" id="btnAllow" style="width:100%;font-size:18px">अनुमति दें और जुड़ें</button>
+  </div>
+</div>
+
+<div class="gate block hidden" id="moveGate">
+  <div class="box">
+    <div class="big">🛑</div>
+    <h2 id="moveTitle">कृपया रुक जाइए</h2>
+    <p id="moveText">आप चल या दौड़ रहे हैं, इसलिए ट्रेनिंग कॉल रोक दी गई है। एक जगह रुकने के कुछ सेकंड बाद कॉल अपने-आप फिर से चालू हो जाएगी।</p>
+    <p id="moveSpeed" class="small"></p>
+  </div>
+</div>
+
+<div class="gate hidden" id="waitGate">
+  <div class="box">
+    <div class="big">🚪</div>
+    <h2>ट्रेनर की मंज़ूरी का इंतज़ार</h2>
+    <p>आपका नाम ट्रेनर तक पहुँच गया है। ट्रेनर के "अंदर आने दें" दबाते ही कॉल अपने-आप जुड़ जाएगी।</p>
+  </div>
+</div>
+
+<div class="gate hidden" id="pinGate">
+  <div class="box">
+    <div class="big">🔐</div>
+    <h2>PIN डालें</h2>
+    <p id="pinTxt">इस ट्रेनिंग में जुड़ने के लिए ट्रेनर का दिया 4 अंकों का PIN डालें।</p>
+    <input id="pinIn" inputmode="numeric" maxlength="8" placeholder="PIN" style="text-align:center;font-size:22px;letter-spacing:6px">
+    <button id="btnPin" style="width:100%;margin-top:10px;font-size:18px">जुड़ें</button>
+  </div>
+</div>
+
+<div class="gate block hidden" id="deniedGate">
+  <div class="box">
+    <div class="big">🚫</div>
+    <h2 id="deniedTitle">आप जुड़ नहीं सकते</h2>
+    <p id="deniedTxt"></p>
+  </div>
+</div>
+
+<div class="gate hidden" id="fullGate">
+  <div class="box">
+    <div class="big">👥</div>
+    <h2>अभी जगह नहीं है</h2>
+    <p>इस ट्रेनिंग में पहले से 6 लोग जुड़े हैं। थोड़ी देर बाद यह पेज फिर से खोलें।</p>
+  </div>
+</div>
+
+<div class="tabs2 hidden" id="bossTabs">
+  <button id="tabTrain" class="on">🎓 ट्रेनिंग</button>
+  <button id="tabDuty">🗂 ड्यूटी हाज़िरी</button>
+  <button id="tabSet">🔐 बैकअप</button>
+</div>
+
+<!-- ================= मालिक: सुरक्षा और बैकअप ================= -->
+<section class="hidden" id="setPanel" style="max-width:800px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:12px">
+  <div class="banner hidden" id="backupWarn">⚠ काफ़ी दिनों से बैकअप नहीं लिया। नीचे से बैकअप फ़ाइल बनाकर दूसरे फ़ोन या ईमेल में रख लें।</div>
+  <div class="card">
+    <h2>🔒 ऐप लॉक</h2>
+    <p class="small" style="margin:0 0 8px">PIN रखेंगे तो यह पैनल खोलने पर हर बार PIN माँगा जाएगा।</p>
+    <div class="row" style="flex-wrap:nowrap"><input id="lockSet" type="password" inputmode="numeric" maxlength="8" placeholder="नया लॉक PIN (4-8 अंक)"><button id="btnLockSave" class="sec">सेव</button></div>
+    <div class="row" style="margin-top:8px"><button id="btnLockOff" class="sec">लॉक हटाएँ</button><span id="lockNote" class="small"></span></div>
+  </div>
+  <div class="card">
+    <h2>💾 बैकअप (दूसरे फ़ोन के लिए)</h2>
+    <p class="small" style="margin:0 0 8px">बैकअप फ़ाइल में सब कुछ रहता है: आपकी पहचान (सारे लिंक इसी से चलते हैं), कर्मचारी ID-PIN, शिफ्ट, ड्यूटी रिकॉर्ड और फ़ोटो, ट्रेनिंग, हाज़िरी और सेटिंग। फ़ाइल पासवर्ड से बंद रहती है — पासवर्ड के बिना कोई इसे खोल नहीं सकता।</p>
+    <input id="bkPass" type="password" placeholder="बैकअप पासवर्ड (कम से कम 4 अक्षर)">
+    <div class="row" style="margin-top:8px">
+      <button id="btnBackup" class="green">💾 बैकअप फ़ाइल बनाएँ</button>
+      <button id="btnBackupShare" class="sec">📧 ईमेल / Drive पर भेजें</button>
+    </div>
+    <div id="bkNote" class="small" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h2>📲 बैकअप वापस डालें (नए/दूसरे फ़ोन में)</h2>
+    <ol class="small" style="padding-left:18px;margin:0 0 8px;line-height:1.7">
+      <li>दूसरे फ़ोन में यही ऐप खोलें।</li>
+      <li>नीचे बैकअप फ़ाइल चुनें और पासवर्ड डालें।</li>
+      <li>"वापस डालें" दबाएँ — वही पैनल, वही लिंक और सारे रिकॉर्ड आ जाएँगे।</li>
+    </ol>
+    <input id="rsFile" type="file" accept=".json,.tcb,application/json">
+    <input id="rsPass" type="password" placeholder="बैकअप पासवर्ड" style="margin-top:8px">
+    <button id="btnRestore" class="red" style="margin-top:8px">📲 वापस डालें</button>
+    <div id="rsNote" class="small" style="margin-top:6px"></div>
+    <p class="small" style="margin:8px 0 0">⚠ एक समय में पैनल सिर्फ़ एक फ़ोन में चलाएँ। पहला फ़ोन ठीक हो जाए तो उसमें दूसरे फ़ोन का नया बैकअप डालें, ताकि बीच के रिकॉर्ड भी आ जाएँ।</p>
+  </div>
+</section>
+
+<!-- ================= मालिक: ड्यूटी हाज़िरी ================= -->
+<section class="hidden" id="dutyPanel" style="max-width:1300px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:12px">
+  <div class="card">
+    <h2>🔗 कर्मचारियों को यह लिंक भेजें</h2>
+    <div class="link" id="dutyLink">…</div>
+    <div class="row">
+      <button id="btnDutyCopy">कॉपी करें</button>
+      <a id="btnDutyWa" target="_blank"><button class="green" type="button">WhatsApp पर भेजें</button></a>
+    </div>
+    <p class="small" style="margin:8px 0 0">सभी कर्मचारियों को यही लिंक भेजें। वे अपनी पर्सनल ID और PIN से लॉगिन करेंगे (नीचे बनाएँ)। हर ड्यूटी शुरू/ख़त्म पर उनकी तुरंत ली गई सेल्फ़ी और लोकेशन दर्ज होगी। रिकॉर्ड उनके फ़ोन में सुरक्षित रहता है और जब आपका यह ऐप खुला हो, तब यहाँ आ जाता है।</p>
+  </div>
+  <div class="card">
+    <h2><span>👥 कर्मचारी और उनकी ID</span><span class="small" id="rosterCnt"></span></h2>
+    <div id="rosterList"><div class="small">अभी कोई कर्मचारी नहीं जोड़ा</div></div>
+    <div class="grid2" style="margin-top:10px">
+      <input id="rName" placeholder="कर्मचारी का नाम">
+      <select id="rShift"><option value="m">सुबह की शिफ्ट</option><option value="e">शाम की शिफ्ट</option></select>
+    </div>
+    <button id="btnRAdd" class="green" style="margin-top:8px">+ कर्मचारी जोड़ें (ID और PIN अपने-आप बनेंगे)</button>
+    <div id="rNote" class="small" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h2>📢 सबको संदेश</h2>
+    <textarea id="bmText" rows="3" placeholder="जैसे: सुप्रभात! आज 9 बजे से ड्यूटी है।"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="btnBmMorning" class="sec">🌅 सुबह वाला संदेश</button>
+      <button id="btnBmSend">📢 सबको भेजें</button>
+      <a id="btnBmWa" target="_blank"><button class="green" type="button">WhatsApp पर भेजें</button></a>
+    </div>
+    <p class="small" id="bmNote" style="margin:6px 0 0">संदेश अभी ऐप खोले हुए कर्मचारियों को तुरंत दिखेगा, बाकियों को जब वे ऐप खोलेंगे। कर्मचारी ऐप खोलते ही उन्हें अपनी शिफ्ट का समय और "शिफ्ट शुरू हो चुकी है" वाली याद भी दिखती है।</p>
+  </div>
+  <div class="card">
+    <h2><span>🏖 छुट्टी की अर्ज़ियाँ</span><span class="small" id="lvCnt"></span></h2>
+    <div id="lvList"><div class="small">कोई अर्ज़ी नहीं</div></div>
+  </div>
+  <div class="card">
+    <h2><span>👷 ड्यूटी रिकॉर्ड</span><span class="row" style="gap:6px"><select id="dutyDate" style="font:inherit;padding:6px;border-radius:8px;background:#140b02;color:#fdf3d7;border:1px solid #6b4f1d"></select></span></h2>
+    <div class="row" style="margin-bottom:8px"><span class="pill ok" id="onDutyCnt">अभी ड्यूटी पर: 0</span><span class="small" id="dutyLive"></span></div>
+    <div style="overflow-x:auto"><table class="duty"><thead><tr><th>कर्मचारी</th><th>ड्यूटी शुरू</th><th>ड्यूटी ख़त्म</th><th>घंटे</th></tr></thead><tbody id="dutyBody"><tr><td colspan="4" class="small">इस दिन का कोई रिकॉर्ड नहीं</td></tr></tbody></table></div>
+    <div class="row" style="margin-top:10px">
+      <button class="sec" id="btnDutyCsv">📗 Excel फ़ाइल</button>
+      <button class="sec" id="btnDutyHtml">🗂 फ़ोटो सहित पूरी फ़ाइल</button>
+      <button class="sec" id="btnDutyCopyTxt">📋 WhatsApp के लिए कॉपी</button>
+    </div>
+    <div class="row" style="margin-top:10px;flex-wrap:nowrap">
+      <input id="mailTo" type="email" placeholder="आपकी ईमेल (एक बार लिखें, सेव रहेगी)">
+      <button class="green" id="btnDutyMail" style="white-space:nowrap">📧 Excel ईमेल करें</button>
+    </div>
+    <div id="dutyDl" class="small" style="margin-top:6px"></div>
+    <p class="small" style="margin:8px 0 0">🟡 लेट = शिफ्ट के समय + छूट के बाद आए · 🟣 जल्दी गए · 🔴 जगह से बाहर = काम की जगह के घेरे से बाहर से ड्यूटी लगाई</p>
+    <details style="margin-top:8px"><summary>पुराने रिकॉर्ड हटाएँ</summary>
+      <p class="small">30 दिन से पुराने रिकॉर्ड (फ़ोटो सहित) हटाने से फ़ोन में जगह बचेगी। हटाने से पहले फ़ाइल डाउनलोड कर लें।</p>
+      <button class="red" id="btnDutyPrune">30 दिन से पुराने हटाएँ</button>
+    </details>
+  </div>
+  <div class="card">
+    <h2><span>📅 महीने की रिपोर्ट</span><select id="mrMonth" style="width:auto"></select></h2>
+    <div style="overflow-x:auto"><table class="duty"><thead><tr><th>कर्मचारी</th><th>हाज़िर दिन</th><th>कुल घंटे</th><th>लेट</th><th>जल्दी गए</th><th>जगह से बाहर</th><th>छुट्टी</th></tr></thead><tbody id="mrBody"></tbody></table></div>
+    <div class="row" style="margin-top:8px"><button class="sec" id="btnMrCsv">📗 Excel फ़ाइल</button><button class="green" id="btnMrMail">📧 Excel ईमेल करें</button></div>
+    <div id="mrDl" class="small" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h2>⏰ शिफ्ट का समय</h2>
+    <div class="grid2">
+      <label class="small">🌅 सुबह शुरू<input type="time" id="shMs"></label>
+      <label class="small">🌅 सुबह ख़त्म<input type="time" id="shMe"></label>
+      <label class="small">🌆 शाम शुरू<input type="time" id="shEs"></label>
+      <label class="small">🌆 शाम ख़त्म<input type="time" id="shEe"></label>
+    </div>
+    <label class="small" style="display:block;margin-top:8px">लेट से पहले छूट (मिनट)<input type="number" id="shGrace" min="0" max="120" style="width:100%"></label>
+    <button id="btnShSave" class="sec" style="margin-top:8px">सेव करें</button> <span id="shNote" class="small"></span>
+  </div>
+  <div class="card">
+    <h2>📍 काम की जगह</h2>
+    <p class="small" style="margin:0 0 8px" id="wpTxt">अभी कोई जगह सेव नहीं है।</p>
+    <div class="row" style="flex-wrap:nowrap"><input id="wpRadius" type="number" min="30" max="5000" placeholder="घेरा (मीटर)" style="max-width:150px"><button id="btnWpHere" class="green">📍 मेरी अभी की जगह सेव करें</button></div>
+    <p class="small" style="margin:6px 0 0">काम की जगह पर खड़े होकर यह बटन दबाएँ। घेरे से बाहर से ड्यूटी लगाने वाले के आगे 🔴 "जगह से बाहर" दिखेगा।</p>
+    <div class="row" style="margin-top:10px;flex-wrap:nowrap"><label class="small" style="white-space:nowrap">🚨 हलचल की सीमा (किमी)</label><input id="moveKm" type="number" min="0.2" max="50" step="0.1" style="max-width:110px"><button id="btnMoveSave" class="sec">सेव</button></div>
+    <p class="small" style="margin:6px 0 0">ड्यूटी के दौरान कोई कर्मचारी काम की जगह से (जगह सेव न हो तो ड्यूटी शुरू वाली जगह से) इतनी दूरी से बाहर जाए, तो आपको सूचना आएगी।</p>
+  </div>
+  <div class="card">
+    <h2><span>🚨 हलचल की सूचना</span><button id="btnNotif" class="sec" style="padding:6px 10px;font-size:13px">🔔 फ़ोन सूचना चालू करें</button></h2>
+    <div class="banner hidden" id="moveAlert"></div>
+    <div id="moveList" style="margin-top:6px"><div class="small">अभी कोई हलचल नहीं</div></div>
+  </div>
+</section>
+
+<!-- ================= कर्मचारी ================= -->
+<section class="hidden" id="wCol" style="max-width:600px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:12px">
+  <div class="card dutybig">
+    <div class="st" id="wState">⚪ ड्यूटी बंद है</div>
+    <div class="tm" id="wTime">नमस्ते!</div>
+    <div class="small" id="wShift" style="margin-bottom:10px"></div>
+    <div class="banner hidden" id="wRemind" style="margin-bottom:10px"></div>
+    <div class="small hidden" id="wTrack" style="margin-bottom:10px"></div>
+    <button id="btnDuty" class="green">▶ ड्यूटी शुरू करें</button>
+  </div>
+  <div class="card hidden" id="wMsgCard">
+    <h2>📢 मालिक का संदेश</h2>
+    <div id="wMsg" style="white-space:pre-wrap"></div>
+    <div id="wMsgTime" class="small" style="margin-top:4px"></div>
+  </div>
+  <div class="card">
+    <h2>📡 मालिक तक रिकॉर्ड</h2>
+    <div id="wSync" class="small">जुड़ रहे हैं…</div>
+  </div>
+  <div class="card">
+    <h2>🕘 मेरे रिकॉर्ड</h2>
+    <div id="wList"><div class="small">अभी कोई रिकॉर्ड नहीं</div></div>
+  </div>
+  <div class="card">
+    <h2>🏖 छुट्टी की अर्ज़ी</h2>
+    <div class="grid2"><label class="small">कब से<input type="date" id="lvFrom"></label><label class="small">कब तक<input type="date" id="lvTo"></label></div>
+    <input id="lvReason" placeholder="कारण (जैसे: घर पर शादी)" style="margin-top:8px">
+    <button id="btnLv" style="margin-top:8px">अर्ज़ी भेजें</button>
+    <div id="lvMine" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><button id="btnWLogout" class="sec" style="width:100%">लॉगआउट</button></div>
+</section>
+
+<div class="gate hidden" id="wNameGate">
+  <div class="box">
+    <div class="big">👷</div>
+    <h2>ड्यूटी हाज़िरी — लॉगिन</h2>
+    <input id="wId" placeholder="आपकी ID (जैसे W01)" autocapitalize="characters" style="margin-bottom:8px;text-transform:uppercase">
+    <input id="wPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" style="margin-bottom:8px">
+    <p style="margin:6px 0">ड्यूटी शुरू और ख़त्म करते समय:</p>
+    <ul><li>📸 ड्यूटी शुरू/ख़त्म पर उसी समय ली गई सेल्फ़ी</li><li>📍 ड्यूटी शुरू/ख़त्म पर लोकेशन, और ड्यूटी के दौरान तय दूरी से बाहर जाने पर सूचना</li><li>🕘 समय</li></ul>
+    <p class="small">ये तीनों आपके मालिक को भेजे जाएँगे। इसके लिए कैमरा और लोकेशन की अनुमति ज़रूरी है।</p>
+    <p id="wNameErr" style="color:#fca5a5"></p>
+    <p class="small">पहली बार लॉगिन के समय मालिक का ऐप खुला होना चाहिए। उसके बाद आप बिना इंतज़ार ड्यूटी लगा सकेंगे।</p>
+    <button id="btnWName" style="width:100%;font-size:18px">लॉगिन करें</button>
+  </div>
+</div>
+
+<div class="gate hidden" id="camGate">
+  <div class="box">
+    <h2 id="camTitle">📸 सेल्फ़ी लें</h2>
+    <div class="camwrap"><video id="camVideo" autoplay playsinline muted></video><img id="camShot" class="hidden" alt="सेल्फ़ी"></div>
+    <p id="camLoc" class="small">📍 लोकेशन ली जा रही है…</p>
+    <p id="camGeo" class="small" style="color:#fcd34d"></p>
+    <p id="camErr" style="color:#fca5a5"></p>
+    <div class="row" style="justify-content:center">
+      <button id="btnSnap" class="green">📸 फ़ोटो लें</button>
+      <button id="btnRetake" class="sec hidden">🔁 दोबारा</button>
+      <button id="btnConfirm" class="hidden" disabled>✅ पक्का करें</button>
+      <button id="btnCamCancel" class="sec">रद्द करें</button>
+    </div>
+  </div>
+</div>
+
+<div class="livebox hidden" id="liveBox">
+  <h2 id="liveTitle" style="margin:0">📹 लाइव</h2>
+  <video id="liveVideo" autoplay playsinline></video>
+  <p id="liveNote" class="small">कर्मचारी के फ़ोन से जुड़ रहे हैं…</p>
+  <div class="row" style="justify-content:center">
+    <button id="btnLiveFront" class="sec">🙂 आगे का कैमरा</button>
+    <button id="btnLiveBack" class="sec">📦 पीछे का कैमरा</button>
+    <button id="btnLiveMic" class="sec">🎤 मेरी आवाज़: चालू</button>
+    <button id="btnLiveStop" class="red">⏹ बंद करें</button>
+  </div>
+</div>
+<div class="livebar hidden" id="liveBar">🔴 मालिक आपको अभी लाइव देख रहे हैं — आपका कैमरा और माइक चालू है</div>
+<audio id="liveAudio" autoplay playsinline></audio>
+
+<div class="viewer hidden" id="viewer"><img id="viewerImg" alt=""><div id="viewerCap" class="small" style="text-align:center"></div><button class="sec" id="btnViewerClose">बंद करें</button></div>
+
+<main id="main">
+  <!-- ================= ट्रेनर ================= -->
+  <div class="col hidden" id="tLeft">
+    <div class="card hidden" id="notStartedCard" style="text-align:center">
+      <p style="margin:0 0 8px">🎓 ट्रेनिंग अभी शुरू नहीं हुई है। ट्रेनी को अंदर लेने के लिए पहले ट्रेनिंग शुरू करें।</p>
+      <button id="btnStart2">🎓 ट्रेनिंग शुरू करें</button>
+    </div>
+    <div class="card hidden" id="waitCard">
+      <h2><span>🚪 अंदर आने का इंतज़ार (<span id="waitCnt">0</span>)</span><button id="btnAdmitAll" class="green" style="padding:6px 10px;font-size:13px">सबको आने दें</button></h2>
+      <div id="waitList"></div>
+    </div>
+    <div class="card">
+      <h2><span>👥 ट्रेनी <span id="countTxt">0/6</span></span></h2>
+      <div class="talkbar">
+        <button id="btnAll" class="sec">👥 सबसे बात करें</button>
+        <span class="mode" id="modeTxt">🎙 अभी: सबसे बात</span>
+        <button id="btnMuteAll" class="sec">🔇 सबका माइक बंद</button>
+        <span id="handCnt" class="handcnt hidden"></span>
+      </div>
+      <div class="grid" id="grid"></div>
+      <p class="small" style="margin:8px 0 0">किसी ट्रेनी के डिब्बे पर टैप करें — फिर सिर्फ़ उसी से बात होगी और उसे बोलने की अनुमति मिल जाएगी। 🎤 = बोल सकता है, 🔇 = माइक बंद, ✋ = कुछ पूछना चाहता है।</p>
+    </div>
+
+    <div class="card" id="selCard">
+      <h2><span id="selTitle">👥 सभी ट्रेनी</span><span id="selBadge" class="badge hidden"></span></h2>
+      <div id="selOnly" class="hidden">
+        <div class="row" style="margin-bottom:8px">
+          <button id="btnMic" class="green">🎤 बोलने दें</button>
+          <button id="btnKick" class="sec">🚫 कॉल से हटाएँ</button>
+        </div>
+        <div class="row">
+          <button id="camFront" class="green">🙂 आगे का कैमरा</button>
+          <button id="camBack" class="sec">📦 पीछे का कैमरा</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnRec" class="red">⏺ रिकॉर्डिंग शुरू</button>
+          <span id="recTxt" class="rec"></span>
+          <button id="btnAskScreen" class="sec">📺 इनसे स्क्रीन शेयर करवाएँ</button>
+        </div>
+        <div id="recDl" class="small" style="margin-top:6px"></div>
+      </div>
+      <h2 style="margin-top:12px"><span>📢 निर्देश भेजें <span id="toWhom" class="small">(सभी को)</span></span></h2>
+      <div class="row" style="flex-wrap:nowrap"><input id="msgInput" placeholder="जैसे: अब स्टेप 2 करके दिखाइए"><button id="btnSend">भेजें</button></div>
+      <div class="quick" id="quick"></div>
+    </div>
+
+    <div class="card">
+      <h2><span>✅ चेकलिस्ट</span><span id="score" class="small"></span></h2>
+      <p id="chkHint" class="small">चेकलिस्ट भरने के लिए ऊपर किसी एक ट्रेनी को चुनें।</p>
+      <div id="chkArea" class="hidden">
+        <div id="checklist"></div>
+        <textarea id="notes" rows="2" placeholder="नोट्स / फ़ीडबैक…" style="margin-top:8px"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button class="sec" id="btnSendResult">रिज़ल्ट ट्रेनी को भेजें</button>
+          <button class="sec" id="btnCopyReport">रिपोर्ट कॉपी करें</button>
+        </div>
+      </div>
+      <details><summary>चेकलिस्ट के पॉइंट बदलें</summary>
+        <div id="tplList"></div>
+        <div class="row" style="margin-top:6px;flex-wrap:nowrap"><input id="newItem" placeholder="नया पॉइंट"><button class="sec" id="btnAdd">+</button></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="col hidden" id="tRight">
+    <div class="card">
+      <h2>🔗 ट्रेनी को यह लिंक भेजें</h2>
+      <div class="link" id="shareLink">…</div>
+      <div class="row">
+        <button id="btnCopy">कॉपी करें</button>
+        <a id="btnWa" target="_blank"><button class="green" type="button">WhatsApp पर भेजें</button></a>
+      </div>
+      <p class="small" style="margin:8px 0 0">सभी 6 ट्रेनी को यही एक लिंक भेजें। लिंक हमेशा एक ही रहेगा।</p>
+    </div>
+
+    <div class="card">
+      <h2>🔐 सुरक्षा</h2>
+      <label class="switch"><input type="checkbox" id="waitToggle" checked> 🚪 वेटिंग रूम — ट्रेनी मेरी मंज़ूरी के बाद ही अंदर आए</label>
+      <div class="row" style="margin-top:10px;flex-wrap:nowrap">
+        <input id="pinSet" inputmode="numeric" maxlength="8" placeholder="PIN (खाली = PIN नहीं)">
+        <button id="btnPinSave" class="sec">सेव</button>
+      </div>
+      <p class="small" id="pinNote" style="margin:6px 0 0">PIN रखेंगे तो ट्रेनी को जुड़ते समय यह डालना होगा। PIN ट्रेनी को लिंक से अलग बताएँ।</p>
+    </div>
+
+    <div class="card">
+      <h2><span>📊 हाज़िरी और रिपोर्ट</span><span id="attDate" class="small"></span></h2>
+      <div class="attwrap"><table class="att"><thead><tr><th>नाम</th><th>आए</th><th>समय</th><th>स्टेप</th><th>स्कोर</th><th>सवाल</th><th>टेस्ट</th><th>रुकी</th></tr></thead><tbody id="attBody"><tr><td colspan="8" class="small">अभी कोई नहीं आया</td></tr></tbody></table></div>
+      <div id="attMiss" class="small" style="margin-top:6px;color:#fcd34d"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="sec" id="btnAttCopy">📋 रिपोर्ट कॉपी (WhatsApp)</button>
+        <button class="sec" id="btnAttCsv">📗 Excel फ़ाइल</button>
+        <button class="sec" id="btnAttClear">🗑 नई ट्रेनिंग</button>
+        <button class="green" id="btnAttMail">📧 Excel ईमेल करें</button>
+      </div>
+      <div id="attDl" class="small" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h2>🎛 कंट्रोल</h2>
+      <label class="switch"><input type="checkbox" id="ncToggle" checked> 🔇 नॉइस कैंसलेशन (बैकग्राउंड की आवाज़ कम) — सभी के लिए</label>
+      <div class="row" style="margin-top:10px">
+        <button id="btnShare" class="sec">🖥 अपनी स्क्रीन सबको दिखाएँ</button>
+      </div>
+      <p class="small" id="shareNote" style="margin:6px 0 0">स्क्रीन शेयर कंप्यूटर के ब्राउज़र से चलता है। फ़ोन के ब्राउज़र में यह सुविधा नहीं होती।</p>
+    </div>
+
+    <div class="card">
+      <h2>📜 गतिविधि</h2>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div class="card">
+      <h2>🤖 मास्टर नॉलेज — गाइड बॉट</h2>
+      <div class="row" style="flex-wrap:nowrap;margin-bottom:8px">
+        <select id="trSel"></select>
+        <button id="btnTrNew" class="sec" style="white-space:nowrap">+ नई</button>
+        <button id="btnTrRen" class="sec" style="white-space:nowrap">नाम</button>
+        <button id="btnTrDel" class="sec">🗑</button>
+      </div>
+      <p class="small" id="trNote" style="margin:0 0 8px">ट्रेनिंग बदलते ही नई ट्रेनिंग के स्टेप, सवाल-जवाब और टेस्ट जुड़े हुए ट्रेनी के पास पहुँच जाते हैं।</p>
+      <p class="small" style="margin:0 0 8px">यहाँ जो लिखेंगे, बॉट उसी से हर ट्रेनी को गाइड करेगा। ट्रेनी के जुड़ते ही यह उसके फ़ोन में पहुँचकर सेव हो जाता है।</p>
+      <label class="small">📘 ट्रेनिंग के स्टेप (हर लाइन = एक स्टेप)</label>
+      <textarea id="kbSteps" rows="5"></textarea>
+      <label class="small" style="display:block;margin-top:10px">❓ नया सवाल-जवाब</label>
+      <input id="kbQ" placeholder="सवाल" style="margin-top:4px">
+      <textarea id="kbA" rows="2" placeholder="जवाब" style="margin-top:6px"></textarea>
+      <div class="row" style="margin-top:6px"><button class="sec" id="btnKbAdd">+ जोड़ें</button><button id="btnKbSend">सबको अभी भेजें</button></div>
+      <details><summary>सारे सवाल-जवाब (<span id="kbCount">0</span>)</summary><div id="kbList"></div></details>
+      <details><summary>एक साथ बहुत सारे पेस्ट करें</summary>
+        <p class="small">फ़ॉर्मेट: हर सवाल "Q:" से और जवाब "A:" से शुरू करें।</p>
+        <textarea id="kbBulk" rows="5" placeholder="Q: ऑर्डर कैसे बुक करें?&#10;A: ऐप में ऑर्डर टैब खोलें…"></textarea>
+        <button class="sec" id="btnKbBulk" style="margin-top:6px">इन्हें जोड़ें</button>
+      </details>
+      <h2 style="margin-top:14px"><span>📝 टेस्ट (<span id="qzCount">0</span> सवाल)</span><button id="btnQuizSend" class="green" style="padding:6px 10px;font-size:13px">टेस्ट भेजें</button></h2>
+      <p class="small" style="margin:0 0 6px">"टेस्ट भेजें" चुने हुए ट्रेनी को, या कोई न चुना हो तो सबको टेस्ट भेजता है। स्कोर हाज़िरी में जुड़ता है।</p>
+      <input id="qzQ" placeholder="सवाल">
+      <div class="grid2" style="margin-top:6px"><input id="qzO0" placeholder="विकल्प 1"><input id="qzO1" placeholder="विकल्प 2"><input id="qzO2" placeholder="विकल्प 3"><input id="qzO3" placeholder="विकल्प 4"></div>
+      <div class="row" style="margin-top:6px;flex-wrap:nowrap"><select id="qzAns"><option value="0">सही: विकल्प 1</option><option value="1">सही: विकल्प 2</option><option value="2">सही: विकल्प 3</option><option value="3">सही: विकल्प 4</option></select><button id="btnQzAdd" class="sec" style="white-space:nowrap">+ सवाल जोड़ें</button></div>
+      <details><summary>सारे टेस्ट सवाल</summary><div id="qzList"></div></details>
+    </div>
+  </div>
+
+  <!-- ================= ट्रेनी ================= -->
+  <div class="col hidden" id="sCol">
+    <div class="talk off" id="talkBanner">ट्रेनर से जुड़ रहे हैं…</div>
+    <div class="card micbox">
+      <span id="micState">🔇 आपका माइक बंद है</span>
+      <button id="btnHand" class="sec">✋ हाथ उठाएँ</button>
+    </div>
+
+    <div class="card hidden" id="screenReq">
+      <h2>📺 ट्रेनर आपकी स्क्रीन देखना चाहते हैं</h2>
+      <p class="small" id="screenReqTxt">नीचे बटन दबाकर अपनी स्क्रीन शेयर करें।</p>
+      <div class="row">
+        <button id="btnDoShare" class="green">स्क्रीन शेयर करें</button>
+        <button id="btnStopMyShare" class="red hidden">शेयर बंद करें</button>
+        <button id="btnNoShare" class="sec">अभी नहीं</button>
+      </div>
+    </div>
+
+    <div class="card screenbox hidden" id="trainerScreen">
+      <h2>🖥 ट्रेनर की स्क्रीन</h2>
+      <video id="trainerScreenVideo" autoplay playsinline muted></video>
+    </div>
+
+    <div class="card hidden" id="quizCard">
+      <h2>📝 टेस्ट</h2>
+      <div id="quizBox"></div>
+      <button id="btnQuizSubmit" class="green" style="width:100%">जवाब जमा करें</button>
+      <div id="quizResult" style="margin-top:8px;font-weight:600"></div>
+    </div>
+    <div class="card">
+      <h2>🤖 गाइड बॉट</h2>
+      <div class="stepbox">
+        <div class="n" id="stepNum">ट्रेनर से नॉलेज का इंतज़ार…</div>
+        <div class="t" id="stepText"></div>
+        <div class="row" style="margin-top:8px">
+          <button class="sec" id="btnPrev">◀ पिछला</button>
+          <button id="btnNext">अगला स्टेप ▶</button>
+          <button class="sec" id="btnSpeak">🔊</button>
+        </div>
+      </div>
+      <div class="chat" id="chat"></div>
+      <div class="row" style="margin-top:8px;flex-wrap:nowrap">
+        <input id="askInput" placeholder="बॉट से कुछ भी पूछें…">
+        <button class="sec" id="btnVoice">🎙</button>
+        <button id="btnAsk">पूछें</button>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="card">
+      <h2>📋 ट्रेनर के निर्देश</h2>
+      <div class="log" id="tLog"><div class="small">अभी कोई निर्देश नहीं</div></div>
+    </div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const joinId = params.get('join');
+const dutyBoss = params.get('duty');
+const isWorker = !!dutyBoss && !joinId;
+const isTrainer = !joinId && !isWorker;
+const MAX_TRAINEES = 6;
+const MAX_SPEED_KMH = 7;      // इससे ज़्यादा स्पीड = चलना/दौड़ना → कॉल रुकेगी
+const RESUME_AFTER_MS = 5000; // रुकने के इतने समय बाद कॉल फिर चालू
+// जाँच के लिए अपना सर्वर: ?ph=host&pp=port (आम इस्तेमाल में खाली)
+const PEER_OPTS = params.get('ph') ? {host:params.get('ph'), port:+params.get('pp'), path:'/', secure:false, debug:0} : {debug:0};
+const extraQS = params.get('ph') ? '&ph='+params.get('ph')+'&pp='+params.get('pp') : '';
+
+const store = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+function setStatus(t,c){ const s=$('status'); s.textContent=t; s.className='status '+(c||''); }
+function nowT(){ return new Date().toLocaleTimeString('hi-IN',{hour:'2-digit',minute:'2-digit'}); }
+let peer;
+
+/* ================= नॉइस कैंसलेशन (आवाज़ साफ़ करना) =================
+   1) फ़ोन/ब्राउज़र का अपना noiseSuppression + echoCancellation
+   2) ऊपर से फ़िल्टर: बहुत भारी और बहुत पतली आवाज़ें काटना
+   3) नॉइस गेट: जब कोई बोल नहीं रहा, तब बैकग्राउंड की आवाज़ लगभग बंद */
+const AUDIO_CONSTRAINTS = {echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1};
+let audioCtx;
+function getCtx(){ if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; audioCtx=new AC(); } if(audioCtx.state==='suspended') audioCtx.resume(); return audioCtx; }
+function makeCleanAudio(rawTrack){
+  const ctx=getCtx();
+  const src=ctx.createMediaStreamSource(new MediaStream([rawTrack]));
+  const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=110;
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=7200;
+  const comp=ctx.createDynamicsCompressor(); comp.threshold.value=-28; comp.ratio.value=4; comp.attack.value=0.005; comp.release.value=0.2;
+  const gate=ctx.createGain(); gate.gain.value=1;
+  const ncOut=ctx.createGain(); ncOut.gain.value=1;
+  const bypass=ctx.createGain(); bypass.gain.value=0;
+  const analyser=ctx.createAnalyser(); analyser.fftSize=1024;
+  const dest=ctx.createMediaStreamDestination();
+  src.connect(hp); hp.connect(lp); lp.connect(comp); comp.connect(gate); gate.connect(ncOut); ncOut.connect(dest);
+  lp.connect(analyser);
+  src.connect(bypass); bypass.connect(dest);
+  const buf=new Float32Array(analyser.fftSize);
+  let floor=0.004, openUntil=0, on=true;
+  const timer=setInterval(()=>{
+    analyser.getFloatTimeDomainData(buf);
+    let s=0; for(let i=0;i<buf.length;i++) s+=buf[i]*buf[i];
+    const rms=Math.sqrt(s/buf.length), now=performance.now();
+    floor = rms<floor ? floor*0.9+rms*0.1 : floor*0.998+rms*0.002;   // शोर का स्तर धीरे-धीरे सीखता है
+    const thr=Math.max(0.01, floor*2.6);
+    if(rms>thr) openUntil=now+380;
+    const open = now<openUntil;
+    gate.gain.setTargetAtTime(open?1:0.04, ctx.currentTime, open?0.012:0.09);
+  },40);
+  const track=dest.stream.getAudioTracks()[0];
+  return {
+    track,
+    setNC(v){ on=v; ncOut.gain.setTargetAtTime(v?1:0, ctx.currentTime, 0.02); bypass.gain.setTargetAtTime(v?0:1, ctx.currentTime, 0.02);
+      try{ rawTrack.applyConstraints({noiseSuppression:v, echoCancellation:true, autoGainControl:true}); }catch(e){} },
+    get on(){ return on; },
+    stop(){ clearInterval(timer); rawTrack.stop(); }
+  };
+}
+
+/* ================= मास्टर नॉलेज (साझा) ================= */
+const DEFAULT_KB = {
+  steps:['कैमरा ऐसे रखें कि आपका चेहरा और हाथ दोनों दिखें','सबसे पहले अपना परिचय दीजिए','प्रोडक्ट के 3 मुख्य फ़ायदे बताइए','ग्राहक का एक सवाल लेकर उसका जवाब दीजिए','आख़िर में ग्राहक को धन्यवाद देकर बात ख़त्म करें'],
+  qa:[
+    {q:'ग्राहक नाराज़ हो तो क्या करें?',a:'पहले शांति से पूरी बात सुनें, बीच में न टोकें। फिर माफ़ी माँगें और बताएँ कि आप समस्या कैसे हल करेंगे।'},
+    {q:'प्रोडक्ट की कीमत ज़्यादा लगे तो क्या बोलें?',a:'कीमत से पहले फ़ायदे बताइए — क्वालिटी, वारंटी और सर्विस। फिर बताइए कि लंबे समय में यह सस्ता पड़ता है।'},
+    {q:'रिफंड कैसे करें?',a:'ऑर्डर नंबर लें, ऐप में "रिफंड" टैब खोलें, कारण चुनें और सबमिट करें। पैसा 5-7 दिन में वापस आता है।'}
+  ]};
+
+/* =========================================================
+   ट्रेनर
+   ========================================================= */
+let mic=null;                 // साफ़ की हुई आवाज़
+const trainees=new Map();     // peerId -> ट्रेनी
+let talkTo=null;              // null = सबसे बात, वरना एक ट्रेनी की id
+let screenStream=null;
+let rec=null;
+
+function logMsg(t,color){ const d=document.createElement('div'); d.textContent=nowT()+' — '+t; if(color) d.style.color=color; $('log').prepend(d); return d; }
+
+function startTrainer(){
+  $('main').classList.add('trainer');
+  $('tLeft').classList.remove('hidden'); $('tRight').classList.remove('hidden');
+  $('bossTabs').classList.remove('hidden');
+  $('title').textContent='ट्रेनर पैनल';
+  $('startGate').classList.remove('hidden');
+  setStatus('जुड़ रहे हैं…','wait');
+  initChecklistTpl(); initKB(); renderGrid(); renderSel(); renderAtt(); initDutyBoss();
+  startTrainerPeer();      // ड्यूटी रिकॉर्ड लेने के लिए माइक की ज़रूरत नहीं
+  $('btnStart').onclick=()=>startTraining($('startErr'), $('btnStart'));
+  $('btnStart2').onclick=()=>startTraining(null, $('btnStart2'));
+  $('btnDutyOnly').onclick=()=>{ $('startGate').classList.add('hidden'); $('notStartedCard').classList.remove('hidden'); showBossTab('duty'); };
+}
+async function startTraining(errEl, btn){
+  btn.disabled=true; if(errEl) errEl.textContent='';
+  try{
+    const raw=await navigator.mediaDevices.getUserMedia({audio:AUDIO_CONSTRAINTS, video:false});
+    mic=makeCleanAudio(raw.getAudioTracks()[0]);
+    if(!$('ncToggle').checked) mic.setNC(false);
+  }catch(e){
+    const msg='🎤 माइक की अनुमति नहीं मिली। ब्राउज़र में इस साइट के लिए माइक "Allow" करें, फिर दोबारा दबाएँ। (पेज https पर खुला होना चाहिए)';
+    if(errEl) errEl.textContent=msg; else logMsg(msg,'#fcd34d');
+    btn.disabled=false; return;
+  }
+  $('startGate').classList.add('hidden'); $('notStartedCard').classList.add('hidden');
+  logMsg('🎓 ट्रेनिंग शुरू — लिंक ट्रेनी को भेजें');
+  showBossTab('train');
+  if(waiting.size && !$('waitToggle').checked) [...waiting.values()].forEach(w=>admit(w.conn,w.name));
+}
+function showBossTab(w){
+  $('tabTrain').classList.toggle('on',w==='train'); $('tabDuty').classList.toggle('on',w==='duty'); $('tabSet').classList.toggle('on',w==='set');
+  $('main').classList.toggle('hidden',w!=='train'); $('dutyPanel').classList.toggle('hidden',w!=='duty'); $('setPanel').classList.toggle('hidden',w!=='set');
+  if(w==='set') renderSet();
+  if(w==='duty') renderDuty();
+}
+$('tabTrain').onclick=()=>showBossTab('train'); $('tabDuty').onclick=()=>showBossTab('duty'); $('tabSet').onclick=()=>showBossTab('set');
+
+function startTrainerPeer(){
+  let id = store.get('trainerId', null) || ('trn-' + Math.random().toString(36).slice(2,10));
+  store.set('trainerId', id);
+  peer = new Peer(id, PEER_OPTS);
+  peer.on('open', id=>{
+    const link = location.origin + location.pathname + '?join=' + id + extraQS;
+    $('shareLink').textContent = link;
+    $('btnWa').href = 'https://wa.me/?text=' + encodeURIComponent('ट्रेनिंग वीडियो कॉल के लिए यह लिंक खोलें: ' + link);
+    setStatus('🟢 तैयार','ok');
+    setDutyLink(id);
+  });
+  peer.on('connection', conn=>{
+    conn.on('data', d=>onConnData(conn, d));
+    conn.on('close', ()=>{ if(waiting.delete(conn.peer)) renderWaiting(); if(trainees.has(conn.peer) && trainees.get(conn.peer).conn===conn) removeTrainee(conn.peer); });
+    conn.on('error', ()=>{ if(waiting.delete(conn.peer)) renderWaiting(); });
+  });
+  peer.on('call', call=>{
+    if(call.metadata && call.metadata.kind==='screen') return;
+    if(call.metadata && call.metadata.kind==='live'){ handleLiveCall(call); return; }
+    const t=trainees.get(call.peer);
+    if(!t){ try{ call.close(); }catch(e){} return; }   // बिना मंज़ूरी कॉल नहीं
+    if(t.call) try{ t.call.close(); }catch(e){}
+    if(!t.outTrack) t.outTrack = mic.track.clone();
+    call.answer(new MediaStream([t.outTrack]));
+    t.call=call;
+    call.on('stream', s=>{ t.stream=s; const v=t.el && t.el.querySelector('video'); if(v){ v.srcObject=s; v.play().catch(()=>{}); } t.el && t.el.querySelector('.wait') && t.el.querySelector('.wait').classList.add('hidden'); applyTalk(); });
+    const pc=call.peerConnection;
+    if(pc) pc.addEventListener('iceconnectionstatechange',()=>{
+      const st=pc.iceConnectionState;
+      if(st==='failed'||st==='closed') removeTrainee(t.id);
+      else if(st==='disconnected'){ clearTimeout(t.dropT); t.dropT=setTimeout(()=>{ if(pc.iceConnectionState!=='connected'&&pc.iceConnectionState!=='completed') removeTrainee(t.id); },8000); }
+    });
+    call.on('close', ()=>{ if(t.el){ const w=t.el.querySelector('.wait'); if(w){ w.classList.remove('hidden'); w.textContent='वीडियो रुका…'; } } });
+  });
+  peer.on('disconnected', ()=>{ setStatus('दोबारा जुड़ रहे हैं…','wait'); try{ peer.reconnect(); }catch(e){} });
+  peer.on('error', e=>{
+    if(e.type==='unavailable-id'){ setStatus('यह पैनल किसी और टैब में खुला है','err'); }
+    else if(e.type==='peer-unavailable'){ /* किसी ट्रेनी तक स्क्रीन नहीं पहुँची */ }
+    else setStatus('त्रुटि: '+e.type,'err');
+  });
+}
+
+/* ---- वेटिंग रूम, PIN, हटाना ---- */
+const waiting=new Map();      // peerId -> {conn,name}
+const okTokens=new Set();     // जिन्हें इस बार मंज़ूरी मिल चुकी (नेटवर्क टूटने पर दोबारा पूछना न पड़े)
+const blockedPeers=new Set(), blockedTokens=new Set();
+function getPin(){ return store.get('pin',''); }
+function rid(){ return Math.random().toString(36).slice(2,12); }
+function onConnData(conn,d){
+  if(['wlogin','whello','duty','leave','move'].includes(d.type)){ onDutyMsg(conn,d); return; }
+  if(d.type==='hello'){ handleHello(conn,d); return; }
+  const t=trainees.get(conn.peer);
+  if(t && t.conn===conn) onTraineeData(conn.peer,d);
+}
+function handleHello(conn,d){
+  const id=conn.peer, name=((d.name||'ट्रेनी')+'').trim().slice(0,24)||'ट्रेनी';
+  if(blockedPeers.has(id) || (d.token && blockedTokens.has(d.token))){ conn.send({type:'denied',reason:'removed'}); setTimeout(()=>conn.close(),600); return; }
+  const known = d.token && okTokens.has(d.token);
+  const pin=getPin();
+  if(pin && !known && d.pin!==pin){ conn.send({type:'needpin', wrong:!!d.pin}); if(d.pin) logMsg('🔐 '+name+' ने गलत PIN डाला','#fcd34d'); return; }
+  if(known){ admit(conn,name,d.token); return; }
+  if(trainees.size>=MAX_TRAINEES){ conn.send({type:'full'}); setTimeout(()=>conn.close(),600); logMsg('⚠ '+name+' जुड़ना चाहते थे, पर 6 की जगह भरी है','#fcd34d'); return; }
+  if($('waitToggle').checked){
+    waiting.set(id,{conn,name}); conn.send({type:'waiting'}); renderWaiting();
+    logMsg('🚪 '+name+' अंदर आने का इंतज़ार कर रहे हैं','#fcd34d');
+    if(navigator.vibrate) navigator.vibrate(200);
+    return;
+  }
+  admit(conn,name);
+}
+function admit(conn,name,token){
+  const id=conn.peer;
+  if(!mic){ if(!waiting.has(id)){ waiting.set(id,{conn,name}); conn.send({type:'waiting'}); renderWaiting(); } logMsg('⚠ '+name+' इंतज़ार में हैं — उन्हें अंदर लेने के लिए पहले "🎓 ट्रेनिंग शुरू करें" दबाएँ','#fcd34d'); return; }
+  waiting.delete(id); renderWaiting();
+  if(!trainees.has(id) && trainees.size>=MAX_TRAINEES){ conn.send({type:'full'}); setTimeout(()=>conn.close(),600); logMsg('⚠ 6 की जगह भरी है — '+name+' को नहीं जोड़ा','#fcd34d'); return; }
+  token = token || rid(); okTokens.add(token);
+  const t=getTrainee(id); t.conn=conn; t.name=name; t.token=token;
+  const saved=store.get('chk_'+name,null); t.checks=saved?saved.checks||[]:[]; t.notes=saved?saved.notes||'':'';
+  conn.send({type:'admitted', token});
+  conn.send({type:'kb', kb:{name:kb.name,steps:kb.steps,qa:kb.qa}});
+  conn.send({type:'noise', on:$('ncToggle').checked});
+  conn.send({type:'mic', allowed:t.micAllowed});
+  t.talkSent=null;
+  attJoin(name);
+  logMsg('👤 '+name+' जुड़ गए');
+  renderGrid(); renderSel(); applyTalk();
+  if(screenStream) setTimeout(()=>shareScreenTo(t),1500);
+}
+function renderWaiting(){
+  $('waitCard').classList.toggle('hidden', waiting.size===0);
+  $('waitCnt').textContent=waiting.size;
+  const box=$('waitList'); box.innerHTML='';
+  waiting.forEach((w,id)=>{
+    const r=document.createElement('div'); r.className='waitrow';
+    r.innerHTML='<b></b><button class="green" type="button">✅ अंदर आने दें</button><button class="sec" type="button">❌ मना करें</button>';
+    r.querySelector('b').textContent='🙋 '+w.name;
+    const [ok,no]=r.querySelectorAll('button');
+    ok.onclick=()=>admit(w.conn,w.name);
+    no.onclick=()=>{ w.conn.send({type:'denied',reason:'trainer'}); waiting.delete(id); renderWaiting(); setTimeout(()=>w.conn.close(),600); logMsg('❌ '+w.name+' को मना किया'); };
+    box.appendChild(r);
+  });
+}
+$('btnAdmitAll').onclick=()=>{ [...waiting.values()].forEach(w=>admit(w.conn,w.name)); };
+$('btnKick').onclick=()=>{
+  const t=talkTo && trainees.get(talkTo); if(!t) return;
+  if($('btnKick').dataset.sure!=='1'){ $('btnKick').dataset.sure='1'; $('btnKick').textContent='पक्का हटाना है? फिर दबाएँ'; $('btnKick').className='red'; setTimeout(()=>{ $('btnKick').dataset.sure=''; $('btnKick').textContent='🚫 कॉल से हटाएँ'; $('btnKick').className='sec'; },4000); return; }
+  $('btnKick').dataset.sure=''; $('btnKick').textContent='🚫 कॉल से हटाएँ'; $('btnKick').className='sec';
+  blockedPeers.add(t.id); if(t.token){ blockedTokens.add(t.token); okTokens.delete(t.token); }
+  try{ t.conn.send({type:'denied',reason:'removed'}); }catch(e){}
+  const c=t.conn; setTimeout(()=>{ try{ c.close(); }catch(e){} },600);
+  logMsg('🚫 '+t.name+' को कॉल से हटाया','#fca5a5');
+  removeTrainee(t.id, true);
+};
+$('pinSet').value=getPin();
+$('btnPinSave').onclick=()=>{ const v=$('pinSet').value.trim().replace(/\D/g,''); $('pinSet').value=v; store.set('pin',v); $('pinNote').textContent = v ? '✅ PIN सेव हुआ: '+v+' — नए ट्रेनी को जुड़ते समय यह डालना होगा।' : 'PIN हटा दिया गया। अब PIN नहीं माँगा जाएगा।'; logMsg(v?'🔐 PIN चालू':'🔓 PIN हटाया'); };
+$('waitToggle').checked=store.get('waitRoom',true);
+$('waitToggle').onchange=()=>{ store.set('waitRoom',$('waitToggle').checked); logMsg($('waitToggle').checked?'🚪 वेटिंग रूम चालू':'🚪 वेटिंग रूम बंद — लिंक खोलते ही ट्रेनी अंदर आएँगे'); };
+
+function getTrainee(id){
+  if(!trainees.has(id)){
+    trainees.set(id,{id, name:'ट्रेनी', conn:null, call:null, stream:null, outTrack:null, motion:'still', kmh:null, facing:'user', checks:[], notes:'', micAllowed:false, autoMic:false, hand:false});
+  }
+  return trainees.get(id);
+}
+function removeTrainee(id, kicked){
+  const t=trainees.get(id); if(!t) return;
+  if(rec && rec.tid===id) stopRecording();
+  try{ t.call && t.call.close(); }catch(e){}
+  try{ t.screenCall && t.screenCall.close(); }catch(e){}
+  if(t.outTrack) t.outTrack.stop();
+  trainees.delete(id);
+  attLeave(t.name);
+  if(!kicked) logMsg('👋 '+t.name+' चले गए');
+  if(!trainees.size && getRoster().length){ const m=attMissing(); logMsg('📋 कॉल खाली — '+(m.length?'आज नहीं आए: '+m.join(', '):'सारे कर्मचारी आए ✅')+' (हाज़िरी में "📋 रिपोर्ट कॉपी" दबाएँ)', m.length?'#fcd34d':null); }
+  if(talkTo===id) talkTo=null;
+  renderGrid(); renderSel(); applyTalk();
+}
+
+function onTraineeData(id, d){
+  const t=trainees.get(id); if(!t) return;
+  if(d.type==='bye'){ removeTrainee(id); return; }
+  if(d.type==='motion'){ const prev=t.motion; t.motion=d.state; t.kmh=d.kmh; updateTile(t); if(talkTo===id) renderSel();
+    if(prev!==d.state){ logMsg(t.name+': '+(d.state==='moving'?'🏃 चल/दौड़ रहे हैं — कॉल रुकी':d.state==='nolocation'?'⚠ लोकेशन बंद — कॉल रुकी':'🧍 एक जगह रुके हैं'), d.state==='still'?'#86efac':'#fca5a5'); if(d.state!=='still') attStop(t.name); } }
+  if(d.type==='camstate'){ t.facing=d.facing; if(talkTo===id) renderSel(); }
+  if(d.type==='ask'){ logAsk(t,d); if(!d.q.startsWith('[')) attAsk(t.name, d.answered); }
+  if(d.type==='progress') attProgress(t.name, d);
+  if(d.type==='quizans') scoreQuiz(t,d);
+  if(d.type==='hand'){ t.hand=!!d.up; updateTile(t); updateHands(); if(d.up){ logMsg('✋ '+t.name+' कुछ पूछना चाहते हैं — उनके डिब्बे पर टैप करें','#fcd34d'); if(navigator.vibrate) navigator.vibrate([150,80,150]); } }
+  if(d.type==='screenstate'){
+    if(d.state==='on') logMsg('📺 '+t.name+' ने अपनी स्क्रीन शेयर की — उनके डिब्बे में दिख रही है','#86efac');
+    if(d.state==='off') logMsg('📺 '+t.name+' ने स्क्रीन शेयर बंद किया');
+    if(d.state==='unsupported') logMsg('⚠ '+t.name+' के फ़ोन/ब्राउज़र में स्क्रीन शेयर की सुविधा नहीं है','#fcd34d');
+    if(d.state==='declined') logMsg(t.name+' ने अभी स्क्रीन शेयर नहीं किया');
+  }
+}
+
+/* ---- ग्रिड ---- */
+function renderGrid(){
+  const g=$('grid'); g.innerHTML='';
+  trainees.forEach(t=>{
+    const el=document.createElement('div'); el.className='tile';
+    el.innerHTML='<video autoplay playsinline></video><div class="wait">वीडियो आ रहा है…</div><div class="paused">⏸ चल/दौड़ रहे हैं<br>कॉल रुकी</div><div class="tags"><span class="mv"></span><span><span class="hand hidden">✋</span> <span class="tk"></span></span></div><div class="nm"></div>';
+    el.querySelector('.nm').textContent=t.name;
+    const v=el.querySelector('video');
+    if(t.stream){ v.srcObject=t.stream; el.querySelector('.wait').classList.add('hidden'); v.play().catch(()=>{}); }
+    el.onclick=()=>selectTrainee(t.id);
+    t.el=el; g.appendChild(el); updateTile(t);
+  });
+  for(let i=trainees.size;i<MAX_TRAINEES;i++){ const e=document.createElement('div'); e.className='emptytile'; e.textContent='खाली जगह'; g.appendChild(e); }
+  $('countTxt').textContent=trainees.size+'/'+MAX_TRAINEES;
+  if(peer && peer.open) setStatus(trainees.size ? '🟢 '+trainees.size+' ट्रेनी जुड़े' : '🟢 तैयार — ट्रेनी का इंतज़ार','ok');
+  updateHands(); applyTalk();
+}
+function updateTile(t){
+  if(!t.el) return;
+  t.el.classList.toggle('moving', t.motion!=='still');
+  t.el.classList.toggle('sel', talkTo===t.id);
+  t.el.querySelector('.mv').textContent = t.motion==='still' ? '🧍 रुका' : t.motion==='moving' ? '🏃 '+(t.kmh!=null?t.kmh.toFixed(0)+' km/h':'') : '⚠ GPS बंद';
+  t.el.querySelector('.tk').textContent = t.micAllowed ? '🎤' : '🔇';
+  t.el.querySelector('.hand').classList.toggle('hidden', !t.hand);
+}
+function updateHands(){ const n=[...trainees.values()].filter(t=>t.hand).length; $('handCnt').classList.toggle('hidden',!n); $('handCnt').textContent='✋ '+n+' हाथ उठे'; }
+
+/* ---- बोलने की अनुमति ---- */
+function setMic(t, allowed, auto){
+  t.micAllowed=!!allowed; t.autoMic=!!(allowed&&auto);
+  if(allowed) t.hand=false;
+  if(t.conn && t.conn.open) t.conn.send({type:'mic', allowed:t.micAllowed});
+  updateTile(t); updateHands(); if(talkTo===t.id) renderSel();
+}
+$('btnMic').onclick=()=>{ const t=talkTo && trainees.get(talkTo); if(!t) return; setMic(t,!t.micAllowed,false); logMsg(t.micAllowed?'🎤 '+t.name+' को बोलने की अनुमति दी':'🔇 '+t.name+' का माइक बंद किया'); };
+$('btnMuteAll').onclick=()=>{ trainees.forEach(t=>{ if(t.micAllowed) setMic(t,false); }); logMsg('🔇 सबका माइक बंद किया'); };
+
+/* ---- एक-एक से बात ----
+   हर ट्रेनी के लिए आपकी आवाज़ की अलग कॉपी जाती है। जिससे बात नहीं हो रही,
+   उसकी कॉपी बंद रहती है, और उसकी आवाज़ आपकी तरफ़ म्यूट रहती है। */
+function applyTalk(){
+  trainees.forEach(t=>{
+    const active = talkTo===null || talkTo===t.id;
+    if(t.outTrack) t.outTrack.enabled = active;
+    const v=t.el && t.el.querySelector('video'); if(v) v.muted = !active;
+    if(t.conn && t.conn.open && t.talkSent!==active+'|'+talkTo){ t.conn.send({type:'talk', active, all:talkTo===null}); t.talkSent=active+'|'+talkTo; }
+    updateTile(t);
+  });
+  const t=talkTo && trainees.get(talkTo);
+  $('modeTxt').textContent = t ? '🎙 अभी सिर्फ़: '+t.name : '🎙 अभी: सबसे बात';
+  $('btnAll').className = talkTo===null ? 'green' : 'sec';
+}
+function selectTrainee(id){
+  const prev = talkTo && trainees.get(talkTo);
+  talkTo = (talkTo===id) ? null : id;
+  if(prev && prev.id!==talkTo && prev.autoMic) setMic(prev,false);          // पिछले का अपने-आप मिला माइक बंद
+  const t=talkTo && trainees.get(talkTo);
+  if(t && !t.micAllowed) setMic(t,true,true);                               // चुने हुए को बोलने दें
+  applyTalk(); renderSel();
+  if(t) logMsg('🎙 अब सिर्फ़ '+t.name+' से बात — उन्हें बोलने की अनुमति मिली'); else logMsg('🎙 अब सबसे बात');
+}
+$('btnAll').onclick=()=>{ if(talkTo!==null){ const prev=trainees.get(talkTo); talkTo=null; if(prev && prev.autoMic) setMic(prev,false); applyTalk(); renderSel(); logMsg('🎙 अब सबसे बात'); } };
+
+function renderSel(){
+  const t=talkTo && trainees.get(talkTo);
+  $('selOnly').classList.toggle('hidden', !t);
+  $('chkArea').classList.toggle('hidden', !t);
+  $('chkHint').classList.toggle('hidden', !!t);
+  $('selBadge').classList.toggle('hidden', !t);
+  if(!t){ $('selTitle').textContent='👥 सभी ट्रेनी'; $('toWhom').textContent='(सभी को)'; $('score').textContent=''; return; }
+  $('selTitle').textContent='🎯 '+t.name;
+  $('toWhom').textContent='(सिर्फ़ '+t.name+' को)';
+  const b=$('selBadge');
+  if(t.motion==='still'){ b.className='badge ok'; b.textContent='🧍 एक जगह रुके हैं'+(t.kmh!=null?' · '+t.kmh.toFixed(1)+' km/h':''); }
+  else { b.className='badge bad'; b.textContent=t.motion==='moving'?'🏃 चल रहे हैं — कॉल रुकी':'⚠ लोकेशन बंद'; }
+  $('btnMic').textContent = t.micAllowed ? '🔇 माइक बंद करें' : '🎤 बोलने दें'; $('btnMic').className = t.micAllowed ? 'sec' : 'green';
+  $('camFront').className = t.facing==='user'?'green':'sec';
+  $('camBack').className  = t.facing==='environment'?'green':'sec';
+  $('btnRec').textContent = (rec && rec.tid===t.id) ? '⏹ रोकें और सेव करें' : '⏺ रिकॉर्डिंग शुरू';
+  $('btnRec').disabled = !!(rec && rec.tid!==t.id);
+  renderChecklist();
+}
+
+function sendTo(target, obj){
+  let n=0;
+  trainees.forEach(t=>{ if((target===null||target===t.id) && t.conn && t.conn.open){ t.conn.send(obj); n++; } });
+  return n;
+}
+function sendInstruction(text){
+  text=(text||'').trim(); if(!text) return;
+  const n=sendTo(talkTo,{type:'msg',text});
+  const who = talkTo ? trainees.get(talkTo).name : 'सभी';
+  logMsg(n ? '➡ ('+who+') '+text : '⚠ अभी कोई ट्रेनी जुड़ा नहीं है', n?null:'#fcd34d');
+}
+$('btnSend').onclick=()=>{ sendInstruction($('msgInput').value); $('msgInput').value=''; };
+$('msgInput').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnSend').click(); });
+['👍 बहुत बढ़िया!','🔁 फिर से करके दिखाइए','📷 कैमरा पास लाइए','⏸ एक मिनट रुकिए','➡ अगला स्टेप करें','🔇 अपने आसपास शांति रखें'].forEach(q=>{
+  const b=document.createElement('button'); b.className='sec'; b.textContent=q; b.onclick=()=>sendInstruction(q); $('quick').appendChild(b);
+});
+$('btnCopy').onclick=()=>{ navigator.clipboard.writeText($('shareLink').textContent).then(()=>{ $('btnCopy').textContent='✓ कॉपी हो गया'; setTimeout(()=>$('btnCopy').textContent='कॉपी करें',1500); }).catch(()=>{}); };
+$('camFront').onclick=()=>{ if(talkTo){ sendTo(talkTo,{type:'cam',facing:'user'}); logMsg('🙂 '+trainees.get(talkTo).name+': आगे का कैमरा'); } };
+$('camBack').onclick=()=>{ if(talkTo){ sendTo(talkTo,{type:'cam',facing:'environment'}); logMsg('📦 '+trainees.get(talkTo).name+': पीछे का कैमरा'); } };
+$('btnAskScreen').onclick=()=>{ if(talkTo){ sendTo(talkTo,{type:'screenreq'}); logMsg('📺 '+trainees.get(talkTo).name+' से स्क्रीन शेयर करने को कहा'); } };
+$('ncToggle').onchange=()=>{ const on=$('ncToggle').checked; if(mic) mic.setNC(on); sendTo(null,{type:'noise',on}); logMsg(on?'🔇 नॉइस कैंसलेशन चालू (सभी के लिए)':'🔈 नॉइस कैंसलेशन बंद'); };
+
+/* ---- रिकॉर्डिंग: चुने गए ट्रेनी का वीडियो + दोनों की आवाज़ ---- */
+function pickMime(){ const c=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4']; for(const m of c){ try{ if(MediaRecorder.isTypeSupported(m)) return m; }catch(e){} } return ''; }
+$('btnRec').onclick=()=>{ if(rec) stopRecording(); else startRecording(); };
+function startRecording(){
+  const t=talkTo && trainees.get(talkTo);
+  if(!t || !t.stream){ logMsg('⚠ रिकॉर्डिंग के लिए पहले ऐसे ट्रेनी को चुनें जिसका वीडियो आ रहा हो','#fcd34d'); return; }
+  if(!window.MediaRecorder){ logMsg('⚠ इस ब्राउज़र में रिकॉर्डिंग की सुविधा नहीं है','#fcd34d'); return; }
+  const ctx=getCtx(), dest=ctx.createMediaStreamDestination();
+  try{ if(t.stream.getAudioTracks().length) ctx.createMediaStreamSource(t.stream).connect(dest); }catch(e){}
+  try{ ctx.createMediaStreamSource(new MediaStream([mic.track])).connect(dest); }catch(e){}
+  const vt=t.stream.getVideoTracks()[0];
+  const ms=new MediaStream([...(vt?[vt]:[]), ...dest.stream.getAudioTracks()]);
+  const mime=pickMime();
+  let mr; try{ mr=new MediaRecorder(ms, mime?{mimeType:mime}:{}); }catch(e){ logMsg('⚠ रिकॉर्डिंग शुरू नहीं हो सकी','#fcd34d'); return; }
+  const chunks=[]; mr.ondataavailable=e=>{ if(e.data && e.data.size) chunks.push(e.data); };
+  const start=Date.now();
+  rec={mr, tid:t.id, name:t.name, timer:setInterval(()=>{ const s=Math.floor((Date.now()-start)/1000); $('recTxt').textContent='● '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); },500)};
+  mr.onstop=()=>{
+    const type=mr.mimeType||mime||'video/webm', ext=type.includes('mp4')?'mp4':'webm';
+    const blob=new Blob(chunks,{type}), url=URL.createObjectURL(blob);
+    const d=new Date(), fname='training-'+rec_name_safe(t.name)+'-'+d.toISOString().slice(0,16).replace(/[:T]/g,'-')+'.'+ext;
+    const a=document.createElement('a'); a.href=url; a.download=fname; a.textContent='⬇ '+fname+' ('+(blob.size/1048576).toFixed(1)+' MB) डाउनलोड करें';
+    a.style.color='#f5c542'; $('recDl').innerHTML=''; $('recDl').appendChild(a);
+    try{ a.click(); }catch(e){}
+    logMsg('💾 रिकॉर्डिंग सेव हुई: '+fname,'#86efac');
+  };
+  mr.start(1000);
+  logMsg('⏺ '+t.name+' की रिकॉर्डिंग शुरू');
+  renderSel();
+}
+function rec_name_safe(n){ return (n||'trainee').replace(/[^\wऀ-ॿ]+/g,'_').slice(0,20); }
+function stopRecording(){
+  if(!rec) return; clearInterval(rec.timer); $('recTxt').textContent='';
+  try{ rec.mr.stop(); }catch(e){}
+  rec=null; renderSel();
+}
+
+/* ---- अपनी स्क्रीन सबको दिखाना ---- */
+$('btnShare').onclick=async()=>{
+  if(screenStream){ stopScreen(); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+    $('shareNote').textContent='⚠ इस फ़ोन/ब्राउज़र में स्क्रीन शेयर की सुविधा नहीं है। अपनी स्क्रीन दिखाने के लिए यही पैनल कंप्यूटर के Chrome में खोलें।'; return;
+  }
+  try{ screenStream=await navigator.mediaDevices.getDisplayMedia({video:true, audio:false}); }catch(e){ return; }
+  screenStream.getVideoTracks()[0].onended=stopScreen;
+  trainees.forEach(t=>shareScreenTo(t));
+  $('btnShare').textContent='⏹ स्क्रीन शेयर बंद करें'; $('btnShare').className='red';
+  logMsg('🖥 आपकी स्क्रीन सबको दिख रही है');
+};
+function shareScreenTo(t){ if(!screenStream || t.screenCall) return; try{ t.screenCall=peer.call(t.id, screenStream, {metadata:{kind:'screen'}}); }catch(e){} }
+function stopScreen(){
+  if(!screenStream) return;
+  screenStream.getTracks().forEach(x=>x.stop()); screenStream=null;
+  trainees.forEach(t=>{ try{ t.screenCall && t.screenCall.close(); }catch(e){} t.screenCall=null; });
+  sendTo(null,{type:'screenoff'});
+  $('btnShare').textContent='🖥 अपनी स्क्रीन सबको दिखाएँ'; $('btnShare').className='sec';
+  logMsg('🖥 स्क्रीन शेयर बंद');
+}
+
+/* ---- चेकलिस्ट (हर ट्रेनी की अलग) ---- */
+let tpl;
+function initChecklistTpl(){ tpl=store.get('checklistTpl',['समय पर कॉल पर आए','प्रोडक्ट/प्रोसेस की जानकारी','स्टेप सही क्रम में किए','सवालों के सही जवाब दिए','आत्मविश्वास से बात की']); renderTpl(); }
+function renderTpl(){
+  const box=$('tplList'); box.innerHTML='';
+  tpl.forEach((x,i)=>{ const r=document.createElement('div'); r.className='check'; r.innerHTML='<span></span><button class="sec" type="button">✕</button>'; r.querySelector('span').textContent=x; r.querySelector('button').onclick=()=>{ tpl.splice(i,1); store.set('checklistTpl',tpl); renderTpl(); renderChecklist(); }; box.appendChild(r); });
+}
+$('btnAdd').onclick=()=>{ const v=$('newItem').value.trim(); if(v){ tpl.push(v); store.set('checklistTpl',tpl); $('newItem').value=''; renderTpl(); renderChecklist(); } };
+function renderChecklist(){
+  const t=talkTo && trainees.get(talkTo); if(!t) return;
+  const box=$('checklist'); box.innerHTML='';
+  tpl.forEach((x,i)=>{
+    const r=document.createElement('label'); r.className='check';
+    r.innerHTML='<input type="checkbox"><span></span>'; r.querySelector('span').textContent=x;
+    const cb=r.querySelector('input'); cb.checked=t.checks.includes(x);
+    cb.onchange=()=>{ t.checks=cb.checked?[...t.checks,x]:t.checks.filter(y=>y!==x); saveChk(t); renderChecklist(); };
+    box.appendChild(r);
+  });
+  $('notes').value=t.notes;
+  $('score').textContent=tpl.filter(x=>t.checks.includes(x)).length+'/'+tpl.length;
+}
+function saveChk(t){ store.set('chk_'+t.name,{checks:t.checks,notes:t.notes}); }
+$('notes').oninput=()=>{ const t=talkTo && trainees.get(talkTo); if(t){ t.notes=$('notes').value; saveChk(t); } };
+function report(t){ return 'ट्रेनिंग रिपोर्ट — '+t.name+' — '+new Date().toLocaleString('hi-IN')+'\nस्कोर: '+tpl.filter(x=>t.checks.includes(x)).length+'/'+tpl.length+'\n'+tpl.map(x=>(t.checks.includes(x)?'✅ ':'❌ ')+x).join('\n')+(t.notes?'\n\nनोट्स: '+t.notes:''); }
+$('btnCopyReport').onclick=()=>{ const t=talkTo && trainees.get(talkTo); if(!t) return; navigator.clipboard.writeText(report(t)).then(()=>{ $('btnCopyReport').textContent='✓ कॉपी हो गया'; setTimeout(()=>$('btnCopyReport').textContent='रिपोर्ट कॉपी करें',1500); }).catch(()=>{}); };
+$('btnSendResult').onclick=()=>{ const t=talkTo && trainees.get(talkTo); if(!t) return; if(sendTo(t.id,{type:'msg',text:report(t),long:true})) logMsg('➡ '+t.name+' को रिज़ल्ट भेजा'); };
+
+/* ---- मास्टर नॉलेज (ट्रेनर) ---- */
+let kb, trainings, activeTr;
+const DEFAULT_QUIZ=[
+  {q:'ग्राहक नाराज़ हो तो सबसे पहले क्या करें?',opts:['तुरंत बहस करें','शांति से पूरी बात सुनें','फ़ोन काट दें','मैनेजर को बुलाएँ'],ans:1},
+  {q:'रिफंड का पैसा कितने दिन में वापस आता है?',opts:['1 दिन','5-7 दिन','30 दिन','कभी नहीं'],ans:1},
+  {q:'कीमत ज़्यादा लगे तो पहले क्या बताएँ?',opts:['छूट','फ़ायदे — क्वालिटी, वारंटी, सर्विस','दूसरी दुकान','कुछ नहीं'],ans:1}];
+function initKB(){
+  let T=store.get('trainings',null);
+  if(!T){ const old=store.get('kb',DEFAULT_KB); T=[{id:'t1',name:'मुख्य ट्रेनिंग',steps:old.steps,qa:old.qa,quiz:old.quiz||DEFAULT_QUIZ}]; store.set('trainings',T); }
+  trainings=T; activeTr=store.get('activeTr',T[0].id); if(!T.find(t=>t.id===activeTr)) activeTr=T[0].id;
+  kb=T.find(t=>t.id===activeTr); if(!kb.quiz) kb.quiz=[];
+  loadKBUI();
+}
+function loadKBUI(){ $('kbSteps').value=kb.steps.join('\n'); renderKB(); renderTrSel(); renderQuiz(); }
+function saveKB(){ store.set('trainings',trainings); store.set('activeTr',activeTr); renderKB(); renderQuiz(); }
+function renderTrSel(){ const s=$('trSel'); s.innerHTML=''; trainings.forEach(t=>{ const o=document.createElement('option'); o.value=t.id; o.textContent='📘 '+t.name; s.appendChild(o); }); s.value=activeTr; }
+$('trSel').onchange=()=>{ activeTr=$('trSel').value; kb=trainings.find(t=>t.id===activeTr); if(!kb.quiz) kb.quiz=[]; store.set('activeTr',activeTr); loadKBUI(); const n=sendKB(); logMsg('📘 ट्रेनिंग बदली: '+kb.name+(n?' — '+n+' ट्रेनी को भेजी':'')); };
+$('btnTrNew').onclick=()=>{ const t={id:'t'+Date.now().toString(36), name:'नई ट्रेनिंग '+(trainings.length+1), steps:['पहला स्टेप यहाँ लिखें'], qa:[], quiz:[]}; trainings.push(t); activeTr=t.id; kb=t; saveKB(); loadKBUI(); startRename(); };
+function startRename(){
+  const s=$('trSel'); if($('trNameIn')) return;
+  const inp=document.createElement('input'); inp.id='trNameIn'; inp.value=kb.name; s.classList.add('hidden'); s.parentNode.insertBefore(inp,s); inp.focus(); inp.select();
+  let fin=false; const done=()=>{ if(fin) return; fin=true; const v=inp.value.trim(); if(v) kb.name=v.slice(0,40); if(inp.parentNode) inp.remove(); s.classList.remove('hidden'); saveKB(); renderTrSel(); sendKB(); $('trNote').textContent='✅ नाम सेव हुआ।'; };
+  inp.addEventListener('keydown',e=>{ if(e.key==='Enter') done(); }); inp.addEventListener('blur',done);
+  $('trNote').textContent='नया नाम लिखकर Enter दबाएँ।';
+}
+$('btnTrRen').onclick=startRename;
+$('btnTrDel').onclick=()=>{
+  const b=$('btnTrDel'); if(trainings.length<2){ $('trNote').textContent='⚠ कम से कम एक ट्रेनिंग रहनी चाहिए।'; return; }
+  if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='पक्का?'; b.className='red'; setTimeout(()=>{ b.dataset.sure=''; b.textContent='🗑'; b.className='sec'; },3500); return; }
+  b.dataset.sure=''; b.textContent='🗑'; b.className='sec';
+  trainings=trainings.filter(t=>t.id!==activeTr); activeTr=trainings[0].id; kb=trainings[0]; saveKB(); loadKBUI(); sendKB(); $('trNote').textContent='🗑 ट्रेनिंग हटाई गई।';
+};
+/* ---- टेस्ट ---- */
+const sentQuizzes={};
+function renderQuiz(){
+  const box=$('qzList'); box.innerHTML='';
+  kb.quiz.forEach((x,i)=>{ const d=document.createElement('div'); d.className='qa'; d.innerHTML='<button class="sec" type="button">✕</button><b></b><div></div>'; d.querySelector('b').textContent=(i+1)+'. '+x.q; d.querySelector('div').textContent=x.opts.map((o,j)=>(j===x.ans?'✅ ':'▫ ')+o).join('  '); d.querySelector('button').onclick=()=>{ kb.quiz.splice(i,1); saveKB(); }; box.appendChild(d); });
+  $('qzCount').textContent=kb.quiz.length;
+}
+$('btnQzAdd').onclick=()=>{
+  const q=$('qzQ').value.trim(), raw=[0,1,2,3].map(i=>$('qzO'+i).value.trim()), ansRaw=+$('qzAns').value;
+  if(!q || raw.filter(Boolean).length<2 || !raw[ansRaw]){ $('trNote').textContent='⚠ सवाल, कम से कम 2 विकल्प, और सही विकल्प भरा होना चाहिए।'; return; }
+  const opts=[], map={}; raw.forEach((o,i)=>{ if(o){ map[i]=opts.length; opts.push(o); } });
+  kb.quiz.push({q,opts,ans:map[ansRaw]}); saveKB();
+  $('qzQ').value=''; [0,1,2,3].forEach(i=>$('qzO'+i).value=''); $('trNote').textContent='✅ टेस्ट का सवाल जुड़ा।';
+};
+$('btnQuizSend').onclick=()=>{
+  if(!kb.quiz.length){ logMsg('⚠ पहले टेस्ट के सवाल जोड़ें','#fcd34d'); return; }
+  const qid=Date.now().toString(36); sentQuizzes[qid]={name:kb.name, quiz:JSON.parse(JSON.stringify(kb.quiz))};
+  const n=sendTo(talkTo,{type:'quiz', qid, name:kb.name, quiz:kb.quiz.map(x=>({q:x.q,opts:x.opts}))});
+  logMsg(n ? '📝 टेस्ट भेजा ('+(talkTo?trainees.get(talkTo).name:'सभी')+')' : '⚠ अभी कोई ट्रेनी जुड़ा नहीं है', n?null:'#fcd34d');
+};
+function scoreQuiz(t,d){
+  const Q=sentQuizzes[d.qid]; if(!Q) return;
+  const ans=Array.isArray(d.answers)?d.answers:[]; let score=0;
+  Q.quiz.forEach((x,i)=>{ if(+ans[i]===x.ans) score++; });
+  t.conn.send({type:'quizres', qid:d.qid, score, total:Q.quiz.length, correct:Q.quiz.map(x=>x.ans)});
+  attQuiz(t.name, score+'/'+Q.quiz.length);
+  logMsg('📝 '+t.name+' का टेस्ट: '+score+'/'+Q.quiz.length+' सही', score*2>=Q.quiz.length?'#86efac':'#fca5a5');
+}
+function renderKB(){
+  const box=$('kbList'); box.innerHTML='';
+  kb.qa.forEach((x,i)=>{ const d=document.createElement('div'); d.className='qa'; d.innerHTML='<button class="sec" type="button">✕</button><b></b><div></div>'; d.querySelector('b').textContent='Q: '+x.q; d.querySelector('div').textContent='A: '+x.a; d.querySelector('button').onclick=()=>{ kb.qa.splice(i,1); saveKB(); sendKB(); }; box.appendChild(d); });
+  $('kbCount').textContent=kb.qa.length;
+}
+function sendKB(){ return sendTo(null,{type:'kb',kb:{name:kb.name,steps:kb.steps,qa:kb.qa}}); }
+$('kbSteps').oninput=()=>{ kb.steps=$('kbSteps').value.split('\n').map(s=>s.trim()).filter(Boolean); store.set('trainings',trainings); };
+$('kbSteps').onchange=sendKB;
+$('btnKbAdd').onclick=()=>{ const q=$('kbQ').value.trim(), a=$('kbA').value.trim(); if(!q||!a) return; kb.qa.push({q,a}); $('kbQ').value=''; $('kbA').value=''; saveKB(); sendKB(); };
+$('btnKbSend').onclick=()=>{ const n=sendKB(); logMsg(n?'🤖 नॉलेज '+n+' ट्रेनी को भेजा':'⚠ अभी कोई ट्रेनी जुड़ा नहीं है (जुड़ते ही अपने-आप पहुँच जाएगा)'); };
+$('btnKbBulk').onclick=()=>{
+  const lines=$('kbBulk').value.split('\n'); let q=null,a=[],added=0;
+  const flush=()=>{ if(q&&a.join(' ').trim()){ kb.qa.push({q,a:a.join('\n').trim()}); added++; } q=null; a=[]; };
+  lines.forEach(l=>{ const t=l.trim();
+    if(/^(q|प्रश्न|सवाल)\s*[:：]/i.test(t)){ flush(); q=t.replace(/^[^:：]+[:：]/,'').trim(); }
+    else if(/^(a|उत्तर|जवाब)\s*[:：]/i.test(t)){ a.push(t.replace(/^[^:：]+[:：]/,'').trim()); }
+    else if(q&&a.length&&t) a.push(t); });
+  flush(); saveKB(); sendKB(); $('kbBulk').value=''; logMsg('🤖 '+added+' सवाल-जवाब जोड़े गए');
+};
+function logAsk(t,d){
+  if(d.q.startsWith('[')){ logMsg('📘 '+t.name+': '+d.q.slice(1,-1)); return; }
+  const el=logMsg('🙋 '+t.name+' ने पूछा: "'+d.q+'"'+(d.answered?' (बॉट ने जवाब दिया)':' — ⚠ बॉट को जवाब नहीं पता'), d.answered?null:'#fcd34d');
+  if(!d.answered){ const b=document.createElement('button'); b.className='sec'; b.textContent='जवाब जोड़ें'; b.style.cssText='padding:3px 8px;font-size:12px;margin-left:6px'; b.onclick=()=>{ $('kbQ').value=d.q; $('kbA').focus(); }; el.appendChild(b); }
+}
+
+
+/* ---- हाज़िरी और रिपोर्ट ---- */
+function todayKey(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+let attKey='att_'+todayKey(), att=store.get(attKey,{});
+function attRec(name){ if(!att[name]) att[name]={name, first:null, last:null, ms:0, cur:null, step:0, total:0, done:false, asks:0, unans:0, stops:0, quiz:''}; return att[name]; }
+function attQuiz(name,s){ const a=attRec(name); a.quiz=s; attSave(); renderAtt(); }
+function attSave(){ store.set(attKey,att); }
+function attJoin(name){ const a=attRec(name), n=Date.now(); if(!a.first) a.first=n; a.last=n; if(!a.cur) a.cur=n; attSave(); renderAtt(); }
+function attLeave(name){ const a=att[name]; if(!a) return; if(a.cur){ a.ms+=Date.now()-a.cur; a.cur=null; } a.last=Date.now(); attSave(); renderAtt(); }
+function attProgress(name,d){ const a=attRec(name); a.step=Math.max(a.step,d.step||0); a.total=d.total||a.total; if(d.done) a.done=true; attSave(); renderAtt(); }
+function attAsk(name,answered){ const a=attRec(name); a.asks++; if(!answered) a.unans++; attSave(); renderAtt(); }
+function attStop(name){ const a=attRec(name); a.stops++; attSave(); renderAtt(); }
+function attMins(a){ return Math.round((a.ms+(a.cur?Date.now()-a.cur:0))/60000); }
+function attScore(a){ const s=store.get('chk_'+a.name,null), ch=s?s.checks||[]:[]; return tpl.filter(x=>ch.includes(x)).length+'/'+tpl.length; }
+function hm(ts){ return ts ? new Date(ts).toLocaleTimeString('hi-IN',{hour:'2-digit',minute:'2-digit'}) : '—'; }
+function attMissing(){ const here=new Set(Object.keys(att).map(n=>n.trim().toLowerCase())); return getRoster().map(w=>(w.name||'').trim()).filter(n=>n && !here.has(n.toLowerCase())); }
+function renderMiss(){ const el=$('attMiss'); if(!el) return; const r=getRoster(), m=attMissing(); el.textContent = !r.length ? '' : (m.length ? '❌ आज नहीं आए ('+m.length+'/'+r.length+'): '+m.join(', ') : '✅ सारे '+r.length+' कर्मचारी आ गए'); }
+function renderAtt(){
+  if(!tpl) return;
+  renderMiss();
+  $('attDate').textContent=new Date().toLocaleDateString('hi-IN');
+  const rows=Object.values(att), body=$('attBody'); body.innerHTML='';
+  if(!rows.length){ body.innerHTML='<tr><td colspan="8" class="small">अभी कोई नहीं आया</td></tr>'; return; }
+  rows.sort((x,y)=>(x.first||0)-(y.first||0)).forEach(a=>{
+    const tr=document.createElement('tr');
+    const cells=[(a.cur?'🟢 ':'⚪ ')+a.name, hm(a.first), attMins(a)+' मि.', (a.done?'✅ ':'')+a.step+'/'+(a.total||'?'), attScore(a), a.asks+(a.unans?' ('+a.unans+'⚠)':''), a.quiz||'—', a.stops];
+    cells.forEach(c=>{ const td=document.createElement('td'); td.textContent=c; tr.appendChild(td); });
+    body.appendChild(tr);
+  });
+}
+setInterval(()=>{ if(isTrainer) renderAtt(); },15000);
+function attText(){
+  const rows=Object.values(att).sort((x,y)=>(x.first||0)-(y.first||0));
+  let s='📊 ट्रेनिंग हाज़िरी — '+new Date().toLocaleDateString('hi-IN')+'\nकुल ट्रेनी: '+rows.length+'\n';
+  const miss=attMissing(); if(getRoster().length) s+=(miss.length?'❌ नहीं आए ('+miss.length+'): '+miss.join(', '):'✅ सारे कर्मचारी आए')+'\n';
+  rows.forEach((a,i)=>{ s+='\n'+(i+1)+'. '+a.name+' — आए '+hm(a.first)+' · '+attMins(a)+' मिनट · स्टेप '+a.step+'/'+(a.total||'?')+(a.done?' ✅':'')+' · स्कोर '+attScore(a)+' · सवाल '+a.asks+(a.unans?' ('+a.unans+' बिना जवाब)':'')+(a.quiz?' · टेस्ट '+a.quiz:'')+' · चलने से रुकी '+a.stops+' बार'; });
+  return s;
+}
+$('btnAttCopy').onclick=()=>{ navigator.clipboard.writeText(attText()).then(()=>{ $('btnAttCopy').textContent='✓ कॉपी हो गया'; setTimeout(()=>$('btnAttCopy').textContent='📋 रिपोर्ट कॉपी (WhatsApp)',1500); }).catch(()=>{ $('attDl').textContent=attText(); $('attDl').style.whiteSpace='pre-wrap'; }); };
+function attCsvBlob(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const head=['नाम','पहली बार आए','आख़िरी बार','कुल मिनट','स्टेप','कुल स्टेप','पूरा किया','स्कोर','सवाल','बिना जवाब','टेस्ट','चलने से रुकी'];
+  const lines=[head.map(q).join(',')];
+  Object.values(att).forEach(a=>lines.push([a.name,hm(a.first),hm(a.last),attMins(a),a.step,a.total,a.done?'हाँ':'नहीं',attScore(a),a.asks,a.unans,a.quiz||'',a.stops].map(q).join(',')));
+  return new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+}
+$('btnAttCsv').onclick=()=>{
+  const blob=attCsvBlob(), url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download='training-hazri-'+todayKey()+'.csv'; a.textContent='⬇ '+a.download+' डाउनलोड करें (Excel में खुलेगी)'; a.style.color='#f5c542';
+  $('attDl').innerHTML=''; $('attDl').appendChild(a); try{ a.click(); }catch(e){}
+};
+$('btnAttClear').onclick=()=>{
+  const b=$('btnAttClear');
+  if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='पक्का? पुरानी हाज़िरी हटेगी — फिर दबाएँ'; b.className='red'; setTimeout(()=>{ b.dataset.sure=''; b.textContent='🗑 नई ट्रेनिंग'; b.className='sec'; },4000); return; }
+  b.dataset.sure=''; b.textContent='🗑 नई ट्रेनिंग'; b.className='sec';
+  const n=Date.now(); att={}; trainees.forEach(t=>{ const a=attRec(t.name); a.first=n; a.last=n; a.cur=n; }); attSave(); renderAtt(); logMsg('🗑 हाज़िरी साफ़ — नई ट्रेनिंग शुरू');
+};
+
+/* =========================================================
+   ट्रेनी
+   ========================================================= */
+let camTrack=null, cleanMic=null, outStream=null, dataConn=null, currentCall=null, facing='user', retryTimer=null;
+let screenTrack=null, myName='';
+
+function startTrainee(){
+  $('sCol').classList.remove('hidden');
+  setStatus('अनुमति का इंतज़ार…','wait');
+  $('permGate').classList.remove('hidden');
+  $('myName').value=store.get('myName','');
+  $('btnAllow').onclick=requestPermissions;
+}
+function getLocationOnce(){
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation) return rej(new Error('nogeo'));
+    navigator.geolocation.getCurrentPosition(res, rej, {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+  });
+}
+async function requestPermissions(){
+  myName=$('myName').value.trim();
+  if(!myName){ $('permErr').textContent='कृपया अपना नाम लिखें।'; $('myName').focus(); return; }
+  store.set('myName',myName);
+  $('permErr').textContent=''; $('btnAllow').disabled=true; $('btnAllow').textContent='अनुमति ली जा रही है…';
+  getCtx();
+  try{ await getLocationOnce(); }
+  catch(e){ $('permErr').textContent='📍 लोकेशन की अनुमति नहीं मिली। फ़ोन की लोकेशन (GPS) चालू करें और ब्राउज़र में इस साइट के लिए लोकेशन "Allow" करें, फिर दोबारा कोशिश करें।'; $('btnAllow').disabled=false; $('btnAllow').textContent='दोबारा कोशिश करें'; return; }
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}, audio:AUDIO_CONSTRAINTS});
+    camTrack=s.getVideoTracks()[0];
+    cleanMic=makeCleanAudio(s.getAudioTracks()[0]);
+    outStream=new MediaStream([camTrack, cleanMic.track]);
+  }catch(e){ $('permErr').textContent='📷🎤 कैमरा/माइक की अनुमति नहीं मिली। ब्राउज़र सेटिंग में इस साइट के लिए अनुमति दें, फिर दोबारा कोशिश करें।'; $('btnAllow').disabled=false; $('btnAllow').textContent='दोबारा कोशिश करें'; return; }
+  $('permGate').classList.add('hidden');
+  updateMicUI();
+  startMotionWatch();
+  startTraineePeer();
+}
+
+function startTraineePeer(){
+  setStatus('ट्रेनर से जुड़ रहे हैं…','wait');
+  peer=new Peer(PEER_OPTS);
+  peer.on('open', connectToTrainer);
+  peer.on('call', c=>{
+    if(c.metadata && c.metadata.kind==='screen'){
+      c.answer();
+      c.on('stream', s=>{ const v=$('trainerScreenVideo'); v.srcObject=s; v.play().catch(()=>{}); $('trainerScreen').classList.remove('hidden'); });
+      c.on('close', ()=>$('trainerScreen').classList.add('hidden'));
+    }
+  });
+  peer.on('disconnected', ()=>{ try{ peer.reconnect(); }catch(e){} });
+  peer.on('error', e=>{
+    if(e.type==='peer-unavailable'){ setStatus('ट्रेनर अभी ऑनलाइन नहीं हैं — इंतज़ार…','wait'); $('talkBanner').className='talk off'; $('talkBanner').textContent='⏳ ट्रेनर के आने का इंतज़ार है। ट्रेनर के आते ही कॉल अपने-आप जुड़ जाएगी।'; scheduleRetry(); }
+    else setStatus('त्रुटि: '+e.type,'err');
+  });
+}
+function scheduleRetry(){ clearTimeout(retryTimer); retryTimer=setTimeout(connectToTrainer,4000); }
+let stopped=false, micAllowed=false, handUp=false;
+function sendHello(){ dataConn.send({type:'hello', name:myName, pin:store.get('pin_'+joinId,''), token:store.get('tok_'+joinId,'')}); }
+function connectToTrainer(){
+  if(!peer || peer.destroyed || stopped) return;
+  dataConn=peer.connect(joinId,{reliable:true});
+  dataConn.on('open', sendHello);
+  dataConn.on('data', onTrainerData);
+  dataConn.on('close', ()=>{
+    try{ currentCall && currentCall.close(); }catch(e){} currentCall=null;
+    $('trainerScreen').classList.add('hidden'); $('waitGate').classList.add('hidden');
+    if(stopped) return;
+    setStatus('दोबारा जुड़ रहे हैं…','wait'); $('talkBanner').className='talk off'; $('talkBanner').textContent='🔄 ट्रेनर से दोबारा जुड़ रहे हैं…';
+    scheduleRetry();
+  });
+}
+function startCall(){
+  if(currentCall) return;
+  sendMotion(lastKmh); sendCamState(); sendProgress();
+  currentCall=peer.call(joinId, outStream, {metadata:{name:myName}});
+  currentCall.on('stream', s=>{ const a=$('trainerAudio'); a.srcObject=s; a.play().catch(()=>{}); setStatus('🟢 जुड़ गए','ok'); });
+  currentCall.on('close', ()=>{ currentCall=null; });
+  applyMotionToTracks();
+}
+function stopForGood(title,txt){
+  stopped=true; clearTimeout(retryTimer);
+  $('waitGate').classList.add('hidden'); $('pinGate').classList.add('hidden');
+  $('deniedTitle').textContent=title; $('deniedTxt').textContent=txt; $('deniedGate').classList.remove('hidden');
+  setStatus('जुड़े नहीं','err');
+  try{ currentCall && currentCall.close(); }catch(e){}
+  [camTrack, screenTrack, cleanMic && cleanMic.track].forEach(t=>{ if(t) t.enabled=false; });
+  setTimeout(()=>{ try{ peer.destroy(); }catch(e){} },800);
+}
+function updateMicUI(){
+  $('micState').textContent = micAllowed ? '🎤 आप बोल सकते हैं' : '🔇 आपका माइक बंद है — कुछ पूछना हो तो ✋ दबाएँ';
+  $('btnHand').classList.toggle('hidden', micAllowed);
+  $('btnHand').textContent = handUp ? '✋ हाथ उठा है (नीचे करें)' : '✋ हाथ उठाएँ';
+  $('btnHand').classList.toggle('up', handUp);
+}
+$('btnHand').onclick=()=>{ handUp=!handUp; updateMicUI(); if(dataConn&&dataConn.open) dataConn.send({type:'hand', up:handUp}); };
+$('btnPin').onclick=()=>{ const v=$('pinIn').value.trim(); if(!v) return; store.set('pin_'+joinId,v); $('pinGate').classList.add('hidden'); if(dataConn&&dataConn.open) sendHello(); };
+$('pinIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnPin').click(); });
+function onTrainerData(d){
+  if(d.type==='waiting'){ $('waitGate').classList.remove('hidden'); setStatus('मंज़ूरी का इंतज़ार','wait'); $('talkBanner').className='talk off'; $('talkBanner').textContent='🚪 ट्रेनर की मंज़ूरी का इंतज़ार…'; }
+  if(d.type==='needpin'){ $('pinGate').classList.remove('hidden'); $('pinTxt').textContent = d.wrong ? '❌ PIN गलत है। ट्रेनर से सही PIN पूछकर दोबारा डालें।' : 'इस ट्रेनिंग में जुड़ने के लिए ट्रेनर का दिया PIN डालें।'; $('pinIn').value=''; $('pinIn').focus(); setStatus('PIN चाहिए','wait'); }
+  if(d.type==='admitted'){ store.set('tok_'+joinId,d.token); $('waitGate').classList.add('hidden'); $('pinGate').classList.add('hidden'); startCall(); }
+  if(d.type==='denied'){ if(d.reason==='removed') stopForGood('आपको कॉल से हटा दिया गया','ट्रेनर ने आपको इस ट्रेनिंग से हटा दिया है।'); else stopForGood('ट्रेनर ने मना कर दिया','ट्रेनर ने अभी आपको अंदर आने की मंज़ूरी नहीं दी। ज़रूरत हो तो ट्रेनर से बात करें।'); }
+  if(d.type==='mic'){ micAllowed=!!d.allowed; if(micAllowed) handUp=false; updateMicUI(); applyMotionToTracks(); if(micAllowed && navigator.vibrate) navigator.vibrate(150); }
+  if(d.type==='msg') showInstruction(d);
+  if(d.type==='kb') receiveKB(d.kb);
+  if(d.type==='quiz') showQuiz(d);
+  if(d.type==='quizres') showQuizRes(d);
+  if(d.type==='cam') switchCamera(d.facing);
+  if(d.type==='noise' && cleanMic) cleanMic.setNC(!!d.on);
+  if(d.type==='talk'){
+    const b=$('talkBanner');
+    if(d.active && d.all){ b.className='talk on'; b.textContent='🎙 ट्रेनर सभी से बात कर रहे हैं'; }
+    else if(d.active){ b.className='talk on'; b.textContent='🎙 ट्रेनर अभी आपसे बात कर रहे हैं'; }
+    else { b.className='talk off'; b.textContent='⏳ ट्रेनर अभी दूसरे ट्रेनी से बात कर रहे हैं। आपकी बारी आने पर यहाँ बताया जाएगा। तब तक बॉट से स्टेप करते रहें।'; }
+  }
+  if(d.type==='screenreq'){ $('screenReq').classList.remove('hidden'); $('screenReqTxt').textContent='नीचे बटन दबाकर अपनी स्क्रीन शेयर करें।'; if(navigator.vibrate) navigator.vibrate(200); }
+  if(d.type==='screenoff') $('trainerScreen').classList.add('hidden');
+  if(d.type==='full'){ stopped=true; $('waitGate').classList.add('hidden'); $('fullGate').classList.remove('hidden'); clearTimeout(retryTimer); try{ peer.destroy(); }catch(e){} }
+}
+let curQuiz=null;
+function showQuiz(d){
+  curQuiz=d; const box=$('quizBox'); box.innerHTML=''; $('quizResult').textContent=''; $('btnQuizSubmit').disabled=false; $('btnQuizSubmit').classList.remove('hidden');
+  const h=document.createElement('div'); h.className='small'; h.style.marginBottom='8px'; h.textContent='📘 '+(d.name||'')+' — हर सवाल का एक सही जवाब चुनें।'; box.appendChild(h);
+  d.quiz.forEach((x,i)=>{ const q=document.createElement('div'); q.className='quizq'; q.id='qq'+i; const t=document.createElement('b'); t.textContent=(i+1)+'. '+x.q; q.appendChild(t);
+    x.opts.forEach((o,j)=>{ const l=document.createElement('label'); const r=document.createElement('input'); r.type='radio'; r.name='q'+i; r.value=j; l.appendChild(r); l.append(o); q.appendChild(l); });
+    box.appendChild(q); });
+  $('quizCard').classList.remove('hidden'); $('quizCard').scrollIntoView({behavior:'smooth'}); if(navigator.vibrate) navigator.vibrate(200);
+}
+$('btnQuizSubmit').onclick=()=>{
+  if(!curQuiz) return;
+  const answers=curQuiz.quiz.map((x,i)=>{ const c=document.querySelector('input[name="q'+i+'"]:checked'); return c?+c.value:-1; });
+  if(answers.includes(-1) && $('btnQuizSubmit').dataset.sure!=='1'){ $('btnQuizSubmit').dataset.sure='1'; $('quizResult').textContent='⚠ कुछ सवाल छूट गए हैं। फिर भी जमा करना है तो दोबारा दबाएँ।'; return; }
+  $('btnQuizSubmit').dataset.sure=''; $('btnQuizSubmit').disabled=true; $('quizResult').textContent='⏳ जाँच हो रही है…';
+  tellTrainer({type:'quizans', qid:curQuiz.qid, answers});
+};
+function showQuizRes(d){
+  if(!curQuiz || d.qid!==curQuiz.qid) return;
+  curQuiz.quiz.forEach((x,i)=>{ const q=$('qq'+i); const c=document.querySelector('input[name="q'+i+'"]:checked'); const ok=c && +c.value===d.correct[i]; q.classList.add(ok?'right':'wrong');
+    q.querySelectorAll('label').forEach((l,j)=>{ if(j===d.correct[i]) l.style.color='#86efac'; l.querySelector('input').disabled=true; }); });
+  $('quizResult').textContent=(d.score*2>=d.total?'🎉 ':'📖 ')+'आपका स्कोर: '+d.score+' / '+d.total+(d.score===d.total?' — सब सही!':' — हरे रंग वाले सही जवाब देखें।');
+  $('btnQuizSubmit').classList.add('hidden');
+}
+function sendProgress(){ if(dataConn&&dataConn.open&&tkb) dataConn.send({type:'progress', step:stepIdx+1, total:tkb.steps.length, done:!!stepsDone}); }
+let stepsDone=false;
+function videoSender(){ return currentCall && currentCall.peerConnection && currentCall.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video'); }
+async function switchCamera(want){
+  if(!camTrack || want===facing || screenTrack){ sendCamState(); return; }
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:want}}});
+    const nt=s.getVideoTracks()[0];
+    nt.enabled=camTrack.enabled;
+    outStream.removeTrack(camTrack); camTrack.stop(); outStream.addTrack(nt); camTrack=nt; facing=want;
+    const snd=videoSender(); if(snd) snd.replaceTrack(nt);
+  }catch(e){}
+  sendCamState();
+}
+function sendCamState(){ if(dataConn && dataConn.open) dataConn.send({type:'camstate', facing}); }
+
+/* ---- ट्रेनी की स्क्रीन शेयर ---- */
+$('btnDoShare').onclick=async()=>{
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia){
+    $('screenReqTxt').textContent='⚠ इस फ़ोन/ब्राउज़र में स्क्रीन शेयर की सुविधा नहीं है। ट्रेनर को बता दिया गया है।';
+    if(dataConn&&dataConn.open) dataConn.send({type:'screenstate',state:'unsupported'}); return;
+  }
+  try{
+    const s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    screenTrack=s.getVideoTracks()[0];
+    const snd=videoSender(); if(snd) snd.replaceTrack(screenTrack);
+    screenTrack.onended=stopMyShare;
+    $('btnDoShare').classList.add('hidden'); $('btnNoShare').classList.add('hidden'); $('btnStopMyShare').classList.remove('hidden');
+    $('screenReqTxt').textContent='✅ आपकी स्क्रीन ट्रेनर को दिख रही है।';
+    if(dataConn&&dataConn.open) dataConn.send({type:'screenstate',state:'on'});
+    applyMotionToTracks();
+  }catch(e){}
+};
+function stopMyShare(){
+  if(!screenTrack) return;
+  screenTrack.stop(); screenTrack=null;
+  const snd=videoSender(); if(snd) snd.replaceTrack(camTrack);
+  $('btnDoShare').classList.remove('hidden'); $('btnNoShare').classList.remove('hidden'); $('btnStopMyShare').classList.add('hidden');
+  $('screenReq').classList.add('hidden');
+  if(dataConn&&dataConn.open) dataConn.send({type:'screenstate',state:'off'});
+}
+$('btnStopMyShare').onclick=stopMyShare;
+$('btnNoShare').onclick=()=>{ $('screenReq').classList.add('hidden'); if(dataConn&&dataConn.open) dataConn.send({type:'screenstate',state:'declined'}); };
+
+function showInstruction(d){
+  const box=$('instruction');
+  if(!d.long){ box.textContent=d.text; box.style.display='block'; clearTimeout(box._t); box._t=setTimeout(()=>box.style.display='none',8000); }
+  const log=$('tLog'); if(log.firstChild && log.firstChild.className==='small') log.innerHTML='';
+  const el=document.createElement('div'); el.style.whiteSpace='pre-wrap'; el.textContent=d.text; log.prepend(el);
+  if(navigator.vibrate) navigator.vibrate(200);
+}
+
+/* ---- चलने/दौड़ने की जाँच ---- */
+let lastFix=null, speeds=[], stillSince=null, motionState='still', lastKmh=null;
+function distM(a,b){ const R=6371000,toR=x=>x*Math.PI/180; const dLat=toR(b.latitude-a.latitude), dLon=toR(b.longitude-a.longitude);
+  const h=Math.sin(dLat/2)**2+Math.cos(toR(a.latitude))*Math.cos(toR(b.latitude))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function startMotionWatch(){
+  navigator.geolocation.watchPosition(onFix, e=>{ if(e.code===1) setMotion('nolocation',null); }, {enableHighAccuracy:true, maximumAge:0, timeout:30000});
+  setInterval(()=>{ if(lastFix && Date.now()-lastFix.t>45000) setMotion('nolocation',null); },5000);
+}
+function onFix(p){
+  const c=p.coords, now=Date.now(); let kmh=null;
+  if(c.speed!=null && !isNaN(c.speed) && c.speed>=0) kmh=c.speed*3.6;
+  else if(lastFix){ const dt=(now-lastFix.t)/1000, d=distM(lastFix.c,c);
+    if(dt>=2 && d>Math.max(c.accuracy,lastFix.c.accuracy)*0.5) kmh=(d/dt)*3.6; else if(dt>=2) kmh=0; }
+  lastFix={c:{latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy||50},t:now};
+  if(motionState==='nolocation') setMotion('still', kmh||0);
+  if(kmh==null) return;
+  speeds.push(kmh); if(speeds.length>3) speeds.shift();
+  const avg=speeds.reduce((a,b)=>a+b,0)/speeds.length; lastKmh=avg;
+  const fast=speeds.length>=2 && speeds.slice(-2).every(s=>s>MAX_SPEED_KMH);
+  if(fast){ stillSince=null; setMotion('moving',avg); }
+  else if(avg<=MAX_SPEED_KMH){ if(!stillSince) stillSince=now;
+    if(motionState!=='moving' || now-stillSince>=RESUME_AFTER_MS) setMotion('still',avg); else sendMotion(avg); }
+}
+function applyMotionToTracks(){
+  const ok = motionState==='still';
+  [camTrack, screenTrack].forEach(t=>{ if(t) t.enabled=ok; });
+  if(cleanMic) cleanMic.track.enabled = ok && micAllowed && !stopped;
+}
+function setMotion(state,kmh){
+  const changed=state!==motionState; motionState=state;
+  const blocked=state!=='still';
+  applyMotionToTracks();
+  $('moveGate').classList.toggle('hidden',!blocked);
+  if(state==='nolocation'){ $('moveTitle').textContent='लोकेशन बंद है'; $('moveText').textContent='कॉल जारी रखने के लिए लोकेशन (GPS) चालू रखें।'; }
+  else { $('moveTitle').textContent='कृपया रुक जाइए'; $('moveText').textContent='आप चल या दौड़ रहे हैं, इसलिए ट्रेनिंग कॉल रोक दी गई है। एक जगह रुकने के कुछ सेकंड बाद कॉल अपने-आप फिर से चालू हो जाएगी।'; }
+  $('moveSpeed').textContent = kmh!=null ? 'आपकी स्पीड: '+kmh.toFixed(1)+' km/h' : '';
+  if(blocked && changed && navigator.vibrate) navigator.vibrate([300,100,300]);
+  sendMotion(kmh);
+}
+function sendMotion(kmh){ if(dataConn && dataConn.open) dataConn.send({type:'motion', state:motionState, kmh}); }
+
+/* ---- गाइड बॉट (ट्रेनी) ---- */
+let tkb=null, stepIdx=store.get('step_'+joinId,0), greeted=false;
+const STOP=new Set(('क्या है हैं कैसे का की के में को से और मैं हम आप यह वह ये वो तो भी पर कर करें करना करूँ करू होता होती होते हो था थी कोई किस कब कहाँ क्यों मुझे हमें अगर जब ना न एक '+
+  'kya hai hain kaise kaisa ka ki ke me mein ko se aur main mai hum aap yeh ye woh wo to bhi par kar karen karna karu hota hoti hote ho tha thi koi kis kab kahan kyu kyon mujhe agar jab na ek the a an is are how what do does i to of in for').split(/\s+/));
+function tokens(s){ return (s||'').toLowerCase().replace(/[?？!.,।"'()\-:;]/g,' ').split(/\s+/).filter(w=>w&&!STOP.has(w)); }
+function findAnswer(q){
+  const qt=tokens(q); if(!qt.length||!tkb) return null; let best=null,bs=0;
+  tkb.qa.forEach(it=>{ const t=tokens(it.q),a=tokens(it.a); let s=0;
+    qt.forEach(w=>{ if(t.includes(w)) s+=1; else if(w.length>2&&t.some(x=>x.startsWith(w.slice(0,3))||w.startsWith(x.slice(0,3)))) s+=0.6; else if(a.includes(w)) s+=0.3; });
+    const sc=s/Math.max(qt.length,t.length*0.7); if(sc>bs){bs=sc;best=it;} });
+  return bs>=0.3?best:null;
+}
+function addBubble(text,who){ const b=document.createElement('div'); b.className='bubble '+who; b.textContent=text; $('chat').appendChild(b); $('chat').scrollTop=$('chat').scrollHeight; }
+function speak(text){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.lang='hi-IN'; speechSynthesis.speak(u); }catch(e){} }
+function receiveKB(k){ tkb=k; store.set('kb_'+joinId,k); if(stepIdx>=k.steps.length) stepIdx=0; renderStep(); renderChips(); if(!isTrainer) sendProgress();
+  if(!greeted){ greeted=true; addBubble('नमस्ते! 🙏 मैं आपका गाइड बॉट हूँ। ऊपर दिए स्टेप एक-एक करके करें, और कोई भी सवाल नीचे लिखकर या 🎙 दबाकर बोलकर पूछें।','bot'); } }
+function renderStep(){
+  if(!tkb||!tkb.steps.length){ $('stepNum').textContent='अभी कोई स्टेप नहीं'; $('stepText').textContent=''; return; }
+  $('stepNum').textContent='स्टेप '+(stepIdx+1)+' / '+tkb.steps.length; $('stepText').textContent=tkb.steps[stepIdx];
+  $('btnPrev').disabled=stepIdx===0; $('btnNext').textContent=stepIdx===tkb.steps.length-1?'✅ पूरा हुआ':'अगला स्टेप ▶';
+  store.set('step_'+joinId,stepIdx);
+}
+function renderChips(){ const c=$('chips'); c.innerHTML=''; (tkb?tkb.qa:[]).slice(0,8).forEach(x=>{ const b=document.createElement('button'); b.textContent=x.q; b.onclick=()=>ask(x.q); c.appendChild(b); }); }
+function tellTrainer(obj){ if(dataConn&&dataConn.open) dataConn.send(obj); }
+$('btnNext').onclick=()=>{ if(!tkb) return;
+  if(stepIdx<tkb.steps.length-1){ stepIdx++; renderStep(); speak(tkb.steps[stepIdx]); tellTrainer({type:'ask',q:'[स्टेप '+(stepIdx+1)+' पर पहुँचे]',answered:true}); sendProgress(); }
+  else { stepsDone=true; addBubble('🎉 बहुत बढ़िया! आपने सारे स्टेप पूरे कर लिए। अब ट्रेनर आपको फ़ीडबैक देंगे।','bot'); tellTrainer({type:'ask',q:'[सारे स्टेप पूरे किए ✅]',answered:true}); sendProgress(); } };
+$('btnPrev').onclick=()=>{ if(stepIdx>0){ stepIdx--; renderStep(); } };
+$('btnSpeak').onclick=()=>{ if(tkb&&tkb.steps[stepIdx]) speak(tkb.steps[stepIdx]); };
+function ask(q){ q=(q||'').trim(); if(!q) return; addBubble(q,'me');
+  if(!tkb){ addBubble('अभी ट्रेनर से नॉलेज नहीं मिला है। ट्रेनर के जुड़ते ही मैं जवाब दे पाऊँगा।','bot'); return; }
+  const m=findAnswer(q);
+  if(m){ addBubble(m.a,'bot'); speak(m.a); } else addBubble('माफ़ कीजिए, इसका जवाब मेरे पास नहीं है। मैंने आपका सवाल ट्रेनर को भेज दिया है — वे आपको बताएँगे। 🙏','bot');
+  tellTrainer({type:'ask',q,answered:!!m}); }
+$('btnAsk').onclick=()=>{ ask($('askInput').value); $('askInput').value=''; };
+$('askInput').addEventListener('keydown',e=>{ if(e.key==='Enter') $('btnAsk').click(); });
+(function(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ $('btnVoice').classList.add('hidden'); return; }
+  $('btnVoice').onclick=()=>{ const r=new SR(); r.lang='hi-IN'; r.interimResults=false; $('btnVoice').textContent='⏺';
+    r.onresult=e=>ask(e.results[0][0].transcript); r.onend=()=>$('btnVoice').textContent='🎙'; r.onerror=()=>$('btnVoice').textContent='🎙'; r.start(); }; })();
+
+
+
+/* =========================================================
+   ड्यूटी हाज़िरी — मालिक की तरफ़
+   रिकॉर्ड फ़ोन के IndexedDB में (फ़ोटो सहित), बाकी सेटिंग localStorage में
+   ========================================================= */
+const MAP_URL=(lat,lng)=>'https://www.google.com/maps?q='+lat+','+lng;
+let dutyDbP=null, dutyMem=[];
+function dutyDb(){
+  if(!dutyDbP) dutyDbP=new Promise((res,rej)=>{
+    try{ const r=indexedDB.open('trainingCallApp',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('duty',{keyPath:'id'});
+      r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } });
+  return dutyDbP;
+}
+async function dutyPut(rec){
+  try{ const db=await dutyDb(); await new Promise((res,rej)=>{ const tx=db.transaction('duty','readwrite'); tx.objectStore('duty').put(rec); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }
+  catch(e){ dutyMem=dutyMem.filter(r=>r.id!==rec.id); dutyMem.push(rec); }
+}
+async function dutyAll(){
+  try{ const db=await dutyDb(); return await new Promise((res,rej)=>{ const q=db.transaction('duty').objectStore('duty').getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }
+  catch(e){ return dutyMem.slice(); }
+}
+async function dutyDelete(ids){
+  try{ const db=await dutyDb(); await new Promise(res=>{ const tx=db.transaction('duty','readwrite'); ids.forEach(id=>tx.objectStore('duty').delete(id)); tx.oncomplete=res; tx.onerror=res; }); }
+  catch(e){ dutyMem=dutyMem.filter(r=>!ids.includes(r.id)); }
+}
+function dKey(ts){ const d=new Date(ts); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dLabel(k){ const [y,m,d]=k.split('-'); return d+'/'+m+'/'+y; }
+function tHM(ts){ return new Date(ts).toLocaleTimeString('hi-IN',{hour:'2-digit',minute:'2-digit'}); }
+function durTxt(ms){ const m=Math.max(0,Math.round(ms/60000)); return Math.floor(m/60)+' घंटे '+(m%60)+' मि.'; }
+function rnd(n){ let s=''; const a=new Uint32Array(n); crypto.getRandomValues(a); a.forEach(x=>s+=(x%36).toString(36)); return s; }
+function pin4(){ const a=new Uint32Array(1); crypto.getRandomValues(a); return String(1000+(a[0]%9000)); }
+function distMeters(a,b){ const R=6371000,toR=x=>x*Math.PI/180; const dLat=toR(b.lat-a.lat), dLon=toR(b.lng-a.lng);
+  const h=Math.sin(dLat/2)**2+Math.cos(toR(a.lat))*Math.cos(toR(b.lat))*Math.sin(dLon/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function distTxt(m){ return m>=1000 ? (m/1000).toFixed(1)+' किमी' : Math.round(m)+' मीटर'; }
+function hhmmToMin(s){ const [h,m]=(s||'0:0').split(':').map(Number); return h*60+m; }
+function minOfDay(ts){ const d=new Date(ts); return d.getHours()*60+d.getMinutes(); }
+
+/* ---- सेटिंग: शिफ्ट, जगह, कर्मचारी ---- */
+const DEFAULT_SHIFTS={m:{name:'सुबह',start:'09:00',end:'14:00'}, e:{name:'शाम',start:'15:00',end:'21:00'}, grace:10};
+function getShifts(){ return store.get('shifts',DEFAULT_SHIFTS); }
+function getWorkplace(){ return store.get('workplace',null); }
+function getRoster(){ return store.get('roster',[]); }
+function saveRoster(r){ store.set('roster',r); }
+function shiftLabel(code,sh){ sh=sh||getShifts(); const s=sh[code]||sh.m; return s.name+' '+s.start+'–'+s.end; }
+
+function setDutyLink(id){
+  const link=location.origin+location.pathname+'?duty='+id+extraQS;
+  $('dutyLink').textContent=link;
+  $('btnDutyWa').href='https://wa.me/?text='+encodeURIComponent('ड्यूटी हाज़िरी के लिए यह लिंक खोलें और अपनी ID-PIN से लॉगिन करें: '+link);
+}
+function initDutyBoss(){
+  $('btnDutyCopy').onclick=()=>{ navigator.clipboard.writeText($('dutyLink').textContent).then(()=>{ $('btnDutyCopy').textContent='✓ कॉपी हो गया'; setTimeout(()=>$('btnDutyCopy').textContent='कॉपी करें',1500); }).catch(()=>{}); };
+  $('dutyDate').onchange=()=>renderDuty(true);
+  $('btnDutyCsv').onclick=dutyCsv; $('btnDutyHtml').onclick=dutyHtml; $('btnDutyCopyTxt').onclick=dutyCopyTxt;
+  $('btnDutyPrune').onclick=async()=>{
+    const b=$('btnDutyPrune');
+    if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='पक्का? फिर दबाएँ'; setTimeout(()=>{ b.dataset.sure=''; b.textContent='30 दिन से पुराने हटाएँ'; },4000); return; }
+    b.dataset.sure=''; b.textContent='30 दिन से पुराने हटाएँ';
+    const cut=Date.now()-30*86400000, all=await dutyAll(), old=all.filter(r=>r.ts<cut).map(r=>r.id);
+    await dutyDelete(old); $('dutyDl').textContent='🗑 '+old.length+' पुराने रिकॉर्ड हटाए'; renderDuty();
+  };
+  // शिफ्ट
+  const sh=getShifts(); $('shMs').value=sh.m.start; $('shMe').value=sh.m.end; $('shEs').value=sh.e.start; $('shEe').value=sh.e.end; $('shGrace').value=sh.grace;
+  $('btnShSave').onclick=()=>{ const s={m:{name:'सुबह',start:$('shMs').value||'09:00',end:$('shMe').value||'14:00'}, e:{name:'शाम',start:$('shEs').value||'15:00',end:$('shEe').value||'21:00'}, grace:Math.max(0,+$('shGrace').value||0)};
+    store.set('shifts',s); $('shNote').textContent='✅ सेव हुआ'; setTimeout(()=>$('shNote').textContent='',2000); pushSettingsToWorkers(); renderRoster(); renderDuty(true); };
+  // काम की जगह
+  renderWorkplace();
+  $('btnWpHere').onclick=()=>{
+    $('wpTxt').textContent='📍 लोकेशन ली जा रही है…';
+    navigator.geolocation.getCurrentPosition(p=>{
+      const wp={lat:p.coords.latitude,lng:p.coords.longitude,radius:Math.min(5000,Math.max(30,+$('wpRadius').value||200)),acc:p.coords.accuracy};
+      store.set('workplace',wp); renderWorkplace(); pushSettingsToWorkers(); logMsg('📍 काम की जगह सेव हुई');
+    }, e=>{ $('wpTxt').textContent='⚠ लोकेशन नहीं मिली। लोकेशन (GPS) चालू करके इस साइट को "Allow" करें।'; }, {enableHighAccuracy:true,timeout:25000,maximumAge:0});
+  };
+  // कर्मचारी
+  $('btnRAdd').onclick=addWorker;
+  renderRoster();
+  // संदेश
+  const bm=store.get('bossMsg',null); if(bm) $('bmText').value=bm.text;
+  updateBmWa(); $('bmText').oninput=updateBmWa;
+  $('btnBmMorning').onclick=()=>{ const s=getShifts(); $('bmText').value='सुप्रभात 🙏\nआज की शिफ्ट:\n🌅 सुबह '+s.m.start+' से '+s.m.end+'\n🌆 शाम '+s.e.start+' से '+s.e.end+'\nसमय पर ऐप से सेल्फ़ी के साथ ड्यूटी शुरू करें।'; updateBmWa(); };
+  $('btnBmSend').onclick=()=>{ const t=$('bmText').value.trim(); if(!t) return; const m={text:t,ts:Date.now()}; store.set('bossMsg',m);
+    let n=0; workerConns.forEach(c=>{ if(c.open){ c.send({type:'bossmsg',msg:m}); n++; } });
+    $('bmNote').textContent='✅ संदेश सेव हुआ — अभी '+n+' कर्मचारी को तुरंत पहुँचा, बाकियों को ऐप खोलते ही दिखेगा।'; logMsg('📢 कर्मचारियों को संदेश भेजा'); };
+  // महीने की रिपोर्ट
+  $('mrMonth').onchange=renderMonth; $('btnMrCsv').onclick=()=>{ const k=$('mrMonth').value; dlLinkTo($('mrDl'),monthCsvBlob(),'mahine-ki-report-'+k+'.csv','mahine-ki-report-'+k+'.csv (Excel में खुलेगी)'); };
+  $('btnMrMail').onclick=()=>{ const k=$('mrMonth').value; mailFile(monthCsvBlob(),'mahine-ki-report-'+k+'.csv','महीने की हाज़िरी रिपोर्ट '+k,monthText(),$('mrDl')); };
+  renderLeaves(); renderDuty();
+}
+function updateBmWa(){ $('btnBmWa').href='https://wa.me/?text='+encodeURIComponent($('bmText').value||''); }
+function renderWorkplace(){
+  const wp=getWorkplace();
+  if(!wp){ $('wpTxt').textContent='अभी कोई जगह सेव नहीं है।'; return; }
+  $('wpRadius').value=wp.radius;
+  $('wpTxt').innerHTML=''; $('wpTxt').append('✅ जगह सेव है — घेरा '+wp.radius+' मीटर · ');
+  const a=document.createElement('a'); a.href=MAP_URL(wp.lat,wp.lng); a.target='_blank'; a.rel='noopener'; a.textContent='नक्शे पर देखें'; a.style.color='#f5c542'; $('wpTxt').append(a);
+}
+function addWorker(){
+  const name=$('rName').value.trim().slice(0,30); if(!name){ $('rNote').textContent='नाम लिखें।'; return; }
+  const r=getRoster(); let n=r.length+1, id;
+  do{ id='W'+String(n).padStart(2,'0'); n++; }while(r.some(x=>x.id===id));
+  const w={id,name,pin:pin4(),shift:$('rShift').value,token:rnd(16),active:true,created:Date.now()};
+  r.push(w); saveRoster(r); $('rName').value='';
+  $('rNote').textContent='✅ '+name+' जुड़ गए — ID: '+w.id+' · PIN: '+w.pin+' (नीचे "भेजें" से WhatsApp पर भेजें)';
+  renderRoster();
+}
+function loginText(w){ return 'नमस्ते '+w.name+' 🙏\nड्यूटी हाज़िरी ऐप का लिंक: '+$('dutyLink').textContent+'\nआपकी ID: '+w.id+'\nआपका PIN: '+w.pin+'\nशिफ्ट: '+shiftLabel(w.shift)+'\nPIN किसी को न बताएँ।'; }
+let rosterOpenPin=null;
+function renderRoster(){
+  const r=getRoster(), box=$('rosterList'); box.innerHTML='';
+  $('rosterCnt').textContent=r.length?r.length+' कर्मचारी':'';
+  if(!r.length){ box.innerHTML='<div class="small">अभी कोई कर्मचारी नहीं जोड़ा। नीचे नाम लिखकर जोड़ें — ID और PIN अपने-आप बनेंगे।</div>'; return; }
+  const today=dKey(Date.now());
+  r.forEach(w=>{
+    const row=document.createElement('div'); row.className='rosterrow';
+    const online=[...workerConns.values()].some(c=>c.open&&c._wid===w.id);
+    const last=dutyCache.filter(x=>x.wid===w.id && dKey(x.ts)===today).sort((a,b)=>a.ts-b.ts).pop();
+    const onDuty=last&&last.kind==='start';
+    row.innerHTML='<div class="grow"><b></b><div class="small"></div></div>';
+    row.querySelector('b').textContent=(onDuty?'🟢 ':'⚪ ')+w.name+(w.active?'':' (बंद)');
+    row.querySelector('.small').textContent=w.id+' · PIN '+(rosterOpenPin===w.id?w.pin:'••••')+' · '+shiftLabel(w.shift)+(online?' · 📡 ऐप खुला है':'');
+    const mk=(txt,cls,fn)=>{ const b=document.createElement('button'); b.className=cls; b.type='button'; b.textContent=txt; b.onclick=fn; row.appendChild(b); return b; };
+    if(online && w.active) mk('📹 लाइव देखें','green',()=>startLive(w.id));
+    mk(rosterOpenPin===w.id?'🙈':'👁 PIN','sec',()=>{ rosterOpenPin=rosterOpenPin===w.id?null:w.id; renderRoster(); });
+    const wa=document.createElement('a'); wa.target='_blank'; wa.href='https://wa.me/?text='+encodeURIComponent(loginText(w)); const wb=document.createElement('button'); wb.className='sec'; wb.type='button'; wb.textContent='📤 भेजें'; wa.appendChild(wb); row.appendChild(wa);
+    mk(w.shift==='m'?'🌅→🌆':'🌆→🌅','sec',()=>{ const rr=getRoster(); const x=rr.find(y=>y.id===w.id); x.shift=x.shift==='m'?'e':'m'; saveRoster(rr); pushSettingsToWorkers(); renderRoster(); });
+    mk('🔁 नया PIN','sec',()=>{ const rr=getRoster(); const x=rr.find(y=>y.id===w.id); x.pin=pin4(); saveRoster(rr); rosterOpenPin=w.id; renderRoster(); $('rNote').textContent='🔁 '+x.name+' का नया PIN: '+x.pin+' (पुराने फ़ोन से लॉगिन चलता रहेगा; किसी नए फ़ोन से लॉगिन के लिए नया PIN चाहिए)'; });
+    const del=mk(w.active?'🚫 बंद करें':'✅ चालू करें','sec',()=>{
+      if(w.active && del.dataset.sure!=='1'){ del.dataset.sure='1'; del.textContent='पक्का?'; del.className='red'; setTimeout(()=>{ del.dataset.sure=''; renderRoster(); },3500); return; }
+      const rr=getRoster(); const x=rr.find(y=>y.id===w.id); x.active=!x.active; if(!x.active) x.token=rnd(16); saveRoster(rr);
+      if(!x.active) workerConns.forEach(c=>{ if(c._wid===x.id && c.open){ c.send({type:'wlogin_fail',reason:'removed'}); } });
+      logMsg(x.active?'✅ '+x.name+' फिर से चालू':'🚫 '+x.name+' का लॉगिन बंद किया'); renderRoster(); });
+    box.appendChild(row);
+  });
+}
+function workerSettings(w){ return {name:w.name, shift:w.shift, shifts:getShifts(), workplace:getWorkplace(), moveKm:+store.get('moveKm',2)}; }
+function pushSettingsToWorkers(){ const r=getRoster(); workerConns.forEach(c=>{ const w=r.find(x=>x.id===c._wid); if(c.open && w) c.send({type:'wsettings', s:workerSettings(w)}); }); }
+
+/* ---- कर्मचारियों से बातचीत ---- */
+const workerConns=new Map();   // peerId -> conn
+function findWorker(id){ return getRoster().find(w=>w.id===String(id||'').toUpperCase()); }
+async function onDutyMsg(conn,d){
+  if(d.type==='wlogin'){
+    const w=findWorker(d.id);
+    if(!w || w.pin!==String(d.pin||'')){ conn.send({type:'wlogin_fail',reason:'bad'}); logMsg('⚠ गलत ID/PIN से लॉगिन की कोशिश ('+String(d.id||'').slice(0,10)+')','#fcd34d'); return; }
+    if(!w.active){ conn.send({type:'wlogin_fail',reason:'removed'}); return; }
+    bindWorker(conn,w); conn.send({type:'wlogin_ok', auth:{id:w.id, token:w.token}, s:workerSettings(w)});
+    logMsg('👷 '+w.name+' ('+w.id+') ने लॉगिन किया'); sendWorkerExtras(conn,w); renderRoster(); return;
+  }
+  if(d.type==='whello'){
+    const w=findWorker(d.id);
+    if(!w || !w.active || w.token!==d.token){ conn.send({type:'wlogin_fail',reason:w&&!w.active?'removed':'expired'}); return; }
+    bindWorker(conn,w); conn.send({type:'wsettings', s:workerSettings(w)}); sendWorkerExtras(conn,w); renderRoster(); return;
+  }
+  const w=conn._wid && findWorker(conn._wid);
+  if(!w || !w.active) return;
+  if(d.type==='duty' && d.rec && d.rec.id){
+    const r=d.rec, sh=getShifts(), wp=getWorkplace();
+    const rec={id:String(r.id).slice(0,40), wid:w.id, name:w.name, shift:w.shift, kind:r.kind==='end'?'end':'start',
+      ts:+r.ts||Date.now(), recv:Date.now(), lat:+r.lat, lng:+r.lng, acc:+r.acc||null,
+      photo:(typeof r.photo==='string' && r.photo.startsWith('data:image/jpeg') && r.photo.length<400000) ? r.photo : ''};
+    const s=sh[w.shift]||sh.m, mod=minOfDay(rec.ts);
+    if(rec.kind==='start'){ const late=mod-(hhmmToMin(s.start)+(+sh.grace||0)); if(late>0) rec.late=late; }
+    else { const early=(hhmmToMin(s.end)-(+sh.grace||0))-mod; if(early>0) rec.early=early; }
+    if(wp && isFinite(rec.lat)){ rec.dist=Math.round(distMeters(wp,{lat:rec.lat,lng:rec.lng})); if(rec.dist>wp.radius) rec.outside=true; }
+    await dutyPut(rec);
+    conn.send({type:'dutyack', id:rec.id});
+    logMsg('👷 '+rec.name+': '+(rec.kind==='start'?'▶ ड्यूटी शुरू':'⏹ ड्यूटी ख़त्म')+' — '+tHM(rec.ts)+(rec.late?' (🟡 '+rec.late+' मि. लेट)':'')+(rec.outside?' (🔴 जगह से बाहर)':''), rec.late||rec.outside?'#fcd34d':'#86efac');
+    renderDuty(true);
+  }
+  if(d.type==='move' && d.ev && d.ev.id){
+    const M=store.get('moves',[]);
+    if(!M.some(x=>x.id===d.ev.id)){
+      const ev={id:String(d.ev.id).slice(0,40), wid:w.id, name:w.name, out:!!d.ev.out, ts:+d.ev.ts||Date.now(), lat:+d.ev.lat, lng:+d.ev.lng, dist:Math.round(+d.ev.dist||0), ref:d.ev.ref==='start'?'start':'work', recv:Date.now()};
+      M.push(ev); if(M.length>300) M.splice(0,M.length-300); store.set('moves',M);
+      moveAlertBoss(ev);
+    }
+    conn.send({type:'moveack', id:d.ev.id}); renderMoves(); return;
+  }
+  if(d.type==='leave' && d.leave && d.leave.id){
+    const L=store.get('leaves',[]);
+    if(!L.some(x=>x.id===d.leave.id)){
+      L.push({id:String(d.leave.id).slice(0,40), wid:w.id, name:w.name, from:String(d.leave.from||'').slice(0,10), to:String(d.leave.to||d.leave.from||'').slice(0,10), reason:String(d.leave.reason||'').slice(0,200), ts:Date.now(), status:'pending'});
+      store.set('leaves',L); logMsg('🏖 '+w.name+' ने छुट्टी की अर्ज़ी भेजी','#fcd34d'); if(navigator.vibrate) navigator.vibrate(150);
+    }
+    conn.send({type:'leaveack', id:d.leave.id}); renderLeaves();
+  }
+}
+function bindWorker(conn,w){
+  conn._wid=w.id; workerConns.set(conn.peer,conn);
+  if(!conn._bound){ conn._bound=true; conn.on('close',()=>{ workerConns.delete(conn.peer); if(live&&live.peer===conn.peer) stopLive(true);
+      if(workerOnDuty(w.id) && ![...workerConns.values()].some(c=>c.open&&c._wid===w.id)){ clearTimeout(appClosedT[w.id]); appClosedT[w.id]=setTimeout(()=>{ if(workerOnDuty(w.id) && ![...workerConns.values()].some(c=>c.open&&c._wid===w.id)){ appClosed[w.id]=true; appAlert(w,false); } },20000); }
+      renderRoster(); renderDutyLive(); }); }
+  clearTimeout(appClosedT[w.id]);
+  if(appClosed[w.id]){ appClosed[w.id]=false; appAlert(w,true); }
+  renderDutyLive();
+}
+function sendWorkerExtras(conn,w){
+  const bm=store.get('bossMsg',null); if(bm) conn.send({type:'bossmsg',msg:bm});
+  store.get('leaves',[]).filter(l=>l.wid===w.id && l.status!=='pending').forEach(l=>conn.send({type:'leavestatus',id:l.id,status:l.status}));
+}
+function renderDutyLive(){
+  const r=getRoster(), names=[...new Set([...workerConns.values()].filter(c=>c.open).map(c=>(r.find(w=>w.id===c._wid)||{}).name).filter(Boolean))];
+  $('dutyLive').textContent = names.length ? '📡 अभी ऐप खोले हुए: '+names.join(', ') : '';
+}
+
+/* ---- ड्यूटी के बीच ऐप बंद होने की सूचना ---- */
+const appClosed={}, appClosedT={};
+function workerOnDuty(wid){ const today=dKey(Date.now()); const last=dutyCache.filter(x=>x.wid===wid && dKey(x.ts)===today).sort((a,b)=>a.ts-b.ts).pop(); return !!(last && last.kind==='start'); }
+function appAlert(w,back){
+  const txt = back ? '✅ '+w.name+' का ऐप फिर खुल गया — हलचल की जाँच चालू' : '⚠ '+w.name+' का ऐप ड्यूटी के बीच बंद हो गया — हलचल की जाँच और लाइव देखना रुका है';
+  logMsg(txt+' — '+tHM(Date.now()), back?'#86efac':'#fcd34d');
+  const M=store.get('moves',[]); M.push({id:'app'+Date.now().toString(36), wid:w.id, name:w.name, app:back?'open':'closed', ts:Date.now()}); if(M.length>300) M.splice(0,M.length-300); store.set('moves',M); renderMoves();
+  if(!back){ const a=$('moveAlert'); a.textContent=txt+' — '+tHM(Date.now()); a.classList.remove('hidden'); if(navigator.vibrate) navigator.vibrate([200,100,200]);
+    try{ if('Notification' in window && Notification.permission==='granted'){ const opt={body:txt, icon:'icon-192.png', tag:'app-'+w.id};
+      if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r=>r.showNotification('ड्यूटी हाज़िरी',opt)).catch(()=>new Notification('ड्यूटी हाज़िरी',opt)); else new Notification('ड्यूटी हाज़िरी',opt); } }catch(e){} }
+}
+
+/* ---- हलचल की सूचना (मालिक) ---- */
+function moveText(ev){ if(ev.app) return ev.app==='closed' ? '⚠ '+ev.name+' का ऐप ड्यूटी के बीच बंद हुआ' : '✅ '+ev.name+' का ऐप फिर खुला'; return ev.out ? '🚨 '+ev.name+' '+(ev.ref==='start'?'ड्यूटी शुरू वाली जगह':'काम की जगह')+' से '+distTxt(ev.dist)+' दूर चले गए' : '✅ '+ev.name+' वापस तय दूरी के अंदर आ गए ('+distTxt(ev.dist)+')'; }
+function beep(){ try{ const c=getCtx(), o=c.createOscillator(), g=c.createGain(); o.frequency.value=880; g.gain.value=0.15; o.connect(g); g.connect(c.destination); o.start(); setTimeout(()=>{ o.frequency.value=660; },180); setTimeout(()=>o.stop(),420); }catch(e){} }
+function moveAlertBoss(ev){
+  const txt=moveText(ev)+' — '+tHM(ev.ts);
+  logMsg(txt, ev.out?'#fca5a5':'#86efac');
+  if(ev.out){ const a=$('moveAlert'); a.textContent=txt; a.classList.remove('hidden'); if(navigator.vibrate) navigator.vibrate([300,120,300,120,300]); beep(); }
+  try{ if('Notification' in window && Notification.permission==='granted'){
+    const opt={body:txt, icon:'icon-192.png', tag:'move-'+ev.wid, renotify:true};
+    if(navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then(r=>r.showNotification('ड्यूटी हलचल',opt)).catch(()=>{ new Notification('ड्यूटी हलचल',opt); });
+    else new Notification('ड्यूटी हलचल',opt);
+  } }catch(e){}
+}
+function renderMoves(){
+  const box=$('moveList'); if(!box) return; const M=store.get('moves',[]).slice().reverse().slice(0,15); box.innerHTML='';
+  if(!M.length){ box.innerHTML='<div class="small">अभी कोई हलचल नहीं</div>'; return; }
+  M.forEach(ev=>{ const row=document.createElement('div'); row.className='recrow'; row.innerHTML='<div class="grow"><b></b><div class="small"></div></div>';
+    row.querySelector('b').textContent=moveText(ev); row.querySelector('b').style.color=(ev.out||ev.app==='closed')?'#fca5a5':'#86efac';
+    const sm=row.querySelector('.small'); sm.textContent=new Date(ev.ts).toLocaleString('hi-IN')+' · ';
+    if(isFinite(ev.lat)){ const a=document.createElement('a'); a.href=MAP_URL(ev.lat,ev.lng); a.target='_blank'; a.rel='noopener'; a.textContent='📍 नक्शा'; a.style.color='#f5c542'; sm.appendChild(a); }
+    box.appendChild(row); });
+}
+if(isTrainer){
+  $('moveKm').value=store.get('moveKm',2);
+  $('btnMoveSave').onclick=()=>{ const v=Math.min(50,Math.max(0.2,+$('moveKm').value||2)); store.set('moveKm',v); $('moveKm').value=v; pushSettingsToWorkers(); logMsg('🚨 हलचल की सीमा: '+v+' किमी'); };
+  const updN=()=>{ const ok='Notification' in window && Notification.permission==='granted'; $('btnNotif').textContent= ok?'🔔 सूचना चालू है':'🔔 फ़ोन सूचना चालू करें'; $('btnNotif').className= ok?'green':'sec'; };
+  $('btnNotif').onclick=async()=>{ if(!('Notification' in window)){ $('btnNotif').textContent='⚠ इस ब्राउज़र में सूचना नहीं'; return; } try{ await Notification.requestPermission(); }catch(e){} updN(); };
+  updN(); renderMoves();
+  $('moveAlert').onclick=()=>$('moveAlert').classList.add('hidden');
+}
+
+/* ---- छुट्टी ---- */
+function renderLeaves(){
+  const L=store.get('leaves',[]).slice().sort((a,b)=>b.ts-a.ts), box=$('lvList'); box.innerHTML='';
+  const pend=L.filter(l=>l.status==='pending').length; $('lvCnt').textContent=pend?pend+' बाकी':'';
+  if(!L.length){ box.innerHTML='<div class="small">कोई अर्ज़ी नहीं</div>'; return; }
+  L.slice(0,15).forEach(l=>{
+    const row=document.createElement('div'); row.className='rosterrow';
+    row.innerHTML='<div class="grow"><b></b><div class="small"></div></div>';
+    row.querySelector('b').textContent=l.name+' — '+dLabel(l.from)+(l.to&&l.to!==l.from?' से '+dLabel(l.to):'');
+    row.querySelector('.small').textContent=(l.reason||'कारण नहीं लिखा')+' · '+(l.status==='pending'?'⏳ फ़ैसला बाकी':l.status==='ok'?'✅ मंज़ूर':'❌ नामंज़ूर');
+    if(l.status==='pending'){
+      const ok=document.createElement('button'); ok.className='green'; ok.textContent='✅ मंज़ूर'; ok.onclick=()=>decideLeave(l.id,'ok'); row.appendChild(ok);
+      const no=document.createElement('button'); no.className='sec'; no.textContent='❌ नामंज़ूर'; no.onclick=()=>decideLeave(l.id,'no'); row.appendChild(no);
+    }
+    box.appendChild(row);
+  });
+}
+function decideLeave(id,status){
+  const L=store.get('leaves',[]); const l=L.find(x=>x.id===id); if(!l) return;
+  l.status=status; l.decided=Date.now(); store.set('leaves',L);
+  workerConns.forEach(c=>{ if(c.open && c._wid===l.wid) c.send({type:'leavestatus',id,status}); });
+  logMsg((status==='ok'?'✅ ':'❌ ')+l.name+' की छुट्टी '+(status==='ok'?'मंज़ूर':'नामंज़ूर')); renderLeaves(); renderMonth();
+}
+function leaveDaysInMonth(wid,month){
+  let n=0; store.get('leaves',[]).filter(l=>l.wid===wid && l.status==='ok').forEach(l=>{
+    const a=new Date(l.from+'T00:00'), b=new Date((l.to||l.from)+'T00:00');
+    for(let d=new Date(a); d<=b && n<400; d.setDate(d.getDate()+1)){ if(dKey(d)===dKey(d) && dKey(d).slice(0,7)===month) n++; } });
+  return n;
+}
+
+/* ---- रिकॉर्ड तालिका ---- */
+function sessions(recs){
+  const by={}; recs.slice().sort((a,b)=>a.ts-b.ts).forEach(r=>{ const k=r.wid||r.name; (by[k]=by[k]||[]).push(r); });
+  const out=[];
+  Object.keys(by).forEach(k=>{ let open=null; const n=by[k][by[k].length-1].name;
+    by[k].forEach(r=>{ if(r.kind==='start'){ if(open) out.push({name:n,wid:r.wid,start:open,end:null}); open=r; }
+      else { out.push({name:n,wid:r.wid,start:open,end:r}); open=null; } });
+    if(open) out.push({name:n,wid:open.wid,start:open,end:null}); });
+  return out.sort((a,b)=>((a.start||a.end).ts)-((b.start||b.end).ts));
+}
+let dutyCache=[];
+function flagsOf(r){ const f=[]; if(r.late) f.push(['late','🟡 '+r.late+' मि. लेट']); if(r.early) f.push(['early','🟣 '+r.early+' मि. जल्दी']); if(r.outside) f.push(['out','🔴 जगह से बाहर ('+distTxt(r.dist)+')']); else if(r.dist!=null) f.push(['ok','✅ जगह पर']); return f; }
+async function renderDuty(keepSel){
+  if(!$('dutyBody')) return;
+  dutyCache=await dutyAll();
+  const keys=[...new Set(dutyCache.map(r=>dKey(r.ts)))].sort().reverse();
+  const today=dKey(Date.now()); if(!keys.includes(today)) keys.unshift(today);
+  const sel=$('dutyDate'), cur=keepSel?sel.value:(sel.value||today);
+  sel.innerHTML=''; keys.forEach(k=>{ const o=document.createElement('option'); o.value=k; o.textContent=(k===today?'आज — ':'')+dLabel(k); sel.appendChild(o); });
+  sel.value=keys.includes(cur)?cur:today;
+  const day=dutyCache.filter(r=>dKey(r.ts)===sel.value), ss=sessions(day);
+  const body=$('dutyBody'); body.innerHTML='';
+  if(!ss.length){ body.innerHTML='<tr><td colspan="4" class="small">इस दिन का कोई रिकॉर्ड नहीं</td></tr>'; }
+  ss.forEach(s=>{
+    const tr=document.createElement('tr');
+    const tdN=document.createElement('td'); tdN.textContent=(s.start&&!s.end?'🟢 ':'⚪ ')+s.name; if(s.start&&s.start.shift){ const sm=document.createElement('div'); sm.className='small'; sm.textContent=s.start.shift==='e'?'🌆 शाम':'🌅 सुबह'; tdN.appendChild(sm); } tr.appendChild(tdN);
+    [s.start,s.end].forEach(r=>{ const td=document.createElement('td');
+      if(!r){ td.textContent= r===s.end && s.start ? 'अभी ड्यूटी पर' : '—'; td.className='small'; }
+      else { if(r.photo){ const im=document.createElement('img'); im.src=r.photo; im.alt=r.name; im.onclick=()=>viewPhoto(r); td.appendChild(im); }
+        const t=document.createElement('div'); t.textContent='🕘 '+tHM(r.ts); td.appendChild(t);
+        if(isFinite(r.lat)){ const a=document.createElement('a'); a.href=MAP_URL(r.lat,r.lng); a.target='_blank'; a.rel='noopener'; a.textContent='📍 नक्शा'+(r.acc?' (±'+Math.round(r.acc)+' मी)':''); td.appendChild(a); }
+        flagsOf(r).forEach(([c,txt])=>{ const f=document.createElement('div'); f.className='flag '+c; f.textContent=txt; td.appendChild(f); });
+        if(r.recv && r.recv-r.ts>10*60000){ const w=document.createElement('div'); w.className='small'; w.textContent='देर से पहुँचा: '+tHM(r.recv); td.appendChild(w); } }
+      tr.appendChild(td); });
+    const tdH=document.createElement('td'); tdH.textContent= s.start ? durTxt((s.end?s.end.ts:Date.now())-s.start.ts)+(s.end?'':' (जारी)') : '—'; tr.appendChild(tdH);
+    body.appendChild(tr);
+  });
+  const latest={}; dutyCache.filter(r=>dKey(r.ts)===today).sort((a,b)=>a.ts-b.ts).forEach(r=>latest[r.wid||r.name]=r.kind);
+  const total=Math.max(getRoster().filter(w=>w.active).length, Object.keys(latest).length);
+  $('onDutyCnt').textContent='अभी ड्यूटी पर: '+Object.values(latest).filter(k=>k==='start').length+' / '+total;
+  renderDutyLive(); renderRoster(); renderMonthOptions();
+}
+setInterval(()=>{ if(isTrainer && !$('dutyPanel').classList.contains('hidden')) renderDuty(true); },60000);
+function viewPhoto(r){ $('viewerImg').src=r.photo; $('viewerCap').textContent=r.name+' — '+(r.kind==='start'?'ड्यूटी शुरू':'ड्यूटी ख़त्म')+' — '+new Date(r.ts).toLocaleString('hi-IN'); $('viewer').classList.remove('hidden'); }
+$('btnViewerClose').onclick=()=>$('viewer').classList.add('hidden');
+function dayRows(){ const k=$('dutyDate').value; return {k, ss:sessions(dutyCache.filter(r=>dKey(r.ts)===k))}; }
+function dlLinkTo(el,blob,name,label){ const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=name; a.textContent='⬇ '+label; a.style.color='#f5c542'; el.innerHTML=''; el.appendChild(a); try{ a.click(); }catch(e){} }
+function dlLink(blob,name,label){ dlLinkTo($('dutyDl'),blob,name,label); }
+const csvQ=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+function csvBlob(lines){ return new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}); }
+function dutyCsv(){ const {k}=dayRows(); dlLink(dutyCsvBlob(),'duty-hazri-'+k+'.csv','duty-hazri-'+k+'.csv (Excel में खुलेगी)'); }
+function dutyCsvBlob(){
+  const {k,ss}=dayRows();
+  const lines=[['कर्मचारी','ID','शिफ्ट','तारीख','ड्यूटी शुरू','लेट (मि.)','शुरू की लोकेशन','शुरू: जगह से दूरी (मी)','ड्यूटी ख़त्म','जल्दी गए (मि.)','ख़त्म की लोकेशन','कुल घंटे'].map(csvQ).join(',')];
+  ss.forEach(s=>lines.push([s.name,s.wid||'',s.start&&s.start.shift==='e'?'शाम':'सुबह',dLabel(k),s.start?tHM(s.start.ts):'',s.start&&s.start.late||'',s.start&&isFinite(s.start.lat)?MAP_URL(s.start.lat,s.start.lng):'',s.start&&s.start.dist!=null?s.start.dist:'',s.end?tHM(s.end.ts):'ड्यूटी जारी',s.end&&s.end.early||'',s.end&&isFinite(s.end.lat)?MAP_URL(s.end.lat,s.end.lng):'',s.start&&s.end?((s.end.ts-s.start.ts)/3600000).toFixed(2):''].map(csvQ).join(',')));
+  return csvBlob(lines);
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function dutyHtml(){
+  const {k,ss}=dayRows();
+  const cell=r=>!r?'<td>—</td>':'<td>'+(r.photo?'<img src="'+r.photo+'">':'')+'<div>'+esc(tHM(r.ts))+'</div>'+(isFinite(r.lat)?'<a href="'+MAP_URL(r.lat,r.lng)+'">नक्शा देखें</a>':'')+flagsOf(r).map(f=>'<div><small>'+esc(f[1])+'</small></div>').join('')+'</td>';
+  const rows=ss.map(s=>'<tr><td><b>'+esc(s.name)+'</b><br><small>'+esc(s.wid||'')+'</small></td>'+cell(s.start)+cell(s.end)+'<td>'+(s.start?esc(durTxt((s.end?s.end.ts:Date.now())-s.start.ts)):'—')+(s.end?'':' (जारी)')+'</td></tr>').join('');
+  const html='<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ड्यूटी हाज़िरी '+dLabel(k)+'</title><style>body{font-family:sans-serif;margin:16px;color:#222}h1{font-size:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:8px;vertical-align:top;text-align:left;font-size:14px}th{background:#f6e7b4}img{width:120px;height:120px;object-fit:cover;border-radius:8px;display:block;margin-bottom:4px}</style></head><body><h1>🪔 ड्यूटी हाज़िरी — '+dLabel(k)+'</h1><p>कुल कर्मचारी: '+new Set(ss.map(s=>s.name)).size+' · फ़ाइल बनी: '+esc(new Date().toLocaleString('hi-IN'))+'</p><table><tr><th>कर्मचारी</th><th>ड्यूटी शुरू</th><th>ड्यूटी ख़त्म</th><th>कुल समय</th></tr>'+(rows||'<tr><td colspan="4">कोई रिकॉर्ड नहीं</td></tr>')+'</table></body></html>';
+  dlLink(new Blob([html],{type:'text/html;charset=utf-8'}),'duty-hazri-'+k+'.html','duty-hazri-'+k+'.html (फ़ोटो सहित — किसी भी ब्राउज़र में खोलें)');
+}
+function dutyCopyTxt(){
+  const {k,ss}=dayRows();
+  let s='🪔 ड्यूटी हाज़िरी — '+dLabel(k)+'\n';
+  ss.forEach((x,i)=>{ s+='\n'+(i+1)+'. '+x.name+' — शुरू '+(x.start?tHM(x.start.ts):'—')+(x.start&&x.start.late?' (लेट '+x.start.late+' मि.)':'')+(x.start&&x.start.outside?' (जगह से बाहर)':'')+' · ख़त्म '+(x.end?tHM(x.end.ts):'जारी')+(x.start?' · '+durTxt((x.end?x.end.ts:Date.now())-x.start.ts):''); });
+  navigator.clipboard.writeText(s).then(()=>{ $('btnDutyCopyTxt').textContent='✓ कॉपी हो गया'; setTimeout(()=>$('btnDutyCopyTxt').textContent='📋 WhatsApp के लिए कॉपी',1500); }).catch(()=>{ $('dutyDl').style.whiteSpace='pre-wrap'; $('dutyDl').textContent=s; });
+}
+
+/* ---- महीने की रिपोर्ट ---- */
+function renderMonthOptions(){
+  const sel=$('mrMonth'), cur=sel.value, now=dKey(Date.now()).slice(0,7);
+  const ms=[...new Set([now,...dutyCache.map(r=>dKey(r.ts).slice(0,7))])].sort().reverse();
+  sel.innerHTML=''; ms.forEach(m=>{ const o=document.createElement('option'); o.value=m; const [y,mm]=m.split('-'); o.textContent=mm+'/'+y; sel.appendChild(o); });
+  sel.value=ms.includes(cur)?cur:now; renderMonth();
+}
+function monthRows(){
+  const m=$('mrMonth').value; const recs=dutyCache.filter(r=>dKey(r.ts).slice(0,7)===m);
+  const ss=sessions(recs), by={};
+  getRoster().forEach(w=>by[w.id]={name:w.name,id:w.id,days:new Set(),ms:0,late:0,early:0,out:0,leave:leaveDaysInMonth(w.id,m)});
+  ss.forEach(s=>{ const k=s.wid||s.name; if(!by[k]) by[k]={name:s.name,id:s.wid||'',days:new Set(),ms:0,late:0,early:0,out:0,leave:0}; const b=by[k];
+    if(s.start){ b.days.add(dKey(s.start.ts)); if(s.start.late) b.late++; if(s.start.outside) b.out++; if(s.end) b.ms+=s.end.ts-s.start.ts; }
+    if(s.end){ if(s.end.early) b.early++; if(s.end.outside) b.out++; } });
+  return Object.values(by);
+}
+function renderMonth(){
+  const body=$('mrBody'); if(!body) return; body.innerHTML='';
+  const rows=monthRows();
+  if(!rows.length){ body.innerHTML='<tr><td colspan="7" class="small">इस महीने का कोई रिकॉर्ड नहीं</td></tr>'; return; }
+  rows.forEach(b=>{ const tr=document.createElement('tr'); [b.name+(b.id?' ('+b.id+')':''), b.days.size, (b.ms/3600000).toFixed(1), b.late, b.early, b.out, b.leave].forEach(c=>{ const td=document.createElement('td'); td.textContent=c; tr.appendChild(td); }); body.appendChild(tr); });
+}
+function monthCsvBlob(){
+  const lines=[['कर्मचारी','ID','महीना','हाज़िर दिन','कुल घंटे','लेट (बार)','जल्दी गए (बार)','जगह से बाहर (बार)','मंज़ूर छुट्टी (दिन)'].map(csvQ).join(',')];
+  monthRows().forEach(b=>lines.push([b.name,b.id,$('mrMonth').value,b.days.size,(b.ms/3600000).toFixed(2),b.late,b.early,b.out,b.leave].map(csvQ).join(',')));
+  return csvBlob(lines);
+}
+function monthText(){ let s='📅 महीने की हाज़िरी — '+$('mrMonth').value+'\n'; monthRows().forEach((b,i)=>{ s+='\n'+(i+1)+'. '+b.name+' — '+b.days.size+' दिन · '+(b.ms/3600000).toFixed(1)+' घंटे · लेट '+b.late+' · छुट्टी '+b.leave; }); return s; }
+
+/* ---- लाइव देखना (मालिक) ---- */
+let live=null;   // {peer, wid, call, micTrack}
+async function startLive(wid){
+  const conn=[...workerConns.values()].find(c=>c.open&&c._wid===wid); if(!conn){ logMsg('⚠ कर्मचारी का ऐप अभी खुला नहीं है','#fcd34d'); return; }
+  if(live) stopLive();
+  const w=findWorker(wid);
+  if(!mic){ try{ const raw=await navigator.mediaDevices.getUserMedia({audio:AUDIO_CONSTRAINTS,video:false}); mic=makeCleanAudio(raw.getAudioTracks()[0]); }catch(e){} }
+  live={peer:conn.peer, wid, call:null, micTrack: mic ? mic.track.clone() : null, micOn:true};
+  $('liveTitle').textContent='📹 '+w.name+' — लाइव'; $('liveNote').textContent='कर्मचारी के फ़ोन से जुड़ रहे हैं… (उनका ऐप खुला होना चाहिए)';
+  $('liveVideo').srcObject=null; $('liveBox').classList.remove('hidden');
+  $('btnLiveMic').textContent = live.micTrack ? '🎤 मेरी आवाज़: चालू' : '🎤 माइक नहीं मिला'; $('btnLiveMic').disabled=!live.micTrack;
+  conn.send({type:'liveReq', facing:'environment'});
+  logMsg('📹 '+w.name+' को लाइव देखना शुरू');
+}
+function handleLiveCall(call){
+  if(!live || call.peer!==live.peer){ try{ call.close(); }catch(e){} return; }
+  live.call=call;
+  call.answer(live.micTrack ? new MediaStream([live.micTrack]) : undefined);
+  call.on('stream', s=>{ const v=$('liveVideo'); v.srcObject=s; v.play().catch(()=>{}); $('liveNote').textContent='🟢 लाइव — कर्मचारी को उनकी स्क्रीन पर लाल पट्टी दिख रही है कि आप देख रहे हैं'; });
+  call.on('close', ()=>{ if(live && live.call===call) stopLive(true); });
+}
+function liveSend(obj){ const c=live && workerConns.get(live.peer); if(c && c.open) c.send(obj); }
+$('btnLiveFront').onclick=()=>liveSend({type:'liveCam',facing:'user'});
+$('btnLiveBack').onclick=()=>liveSend({type:'liveCam',facing:'environment'});
+$('btnLiveMic').onclick=()=>{ if(!live||!live.micTrack) return; live.micOn=!live.micOn; live.micTrack.enabled=live.micOn; $('btnLiveMic').textContent=live.micOn?'🎤 मेरी आवाज़: चालू':'🔇 मेरी आवाज़: बंद'; };
+$('btnLiveStop').onclick=()=>stopLive();
+function stopLive(remote){
+  if(!live) return;
+  if(!remote) liveSend({type:'liveStop'});
+  const L=live; live=null;
+  try{ L.call && L.call.close(); }catch(e){}
+  if(L.micTrack) L.micTrack.stop();
+  $('liveBox').classList.add('hidden'); $('liveVideo').srcObject=null;
+}
+
+/* ---- Excel फ़ाइल ईमेल पर भेजना ---- */
+function getMail(){ return store.get('mailTo',''); }
+async function mailFile(blob, fname, subject, text, noteEl){
+  const to=($('mailTo').value||getMail()).trim();
+  if(to){ store.set('mailTo',to); $('mailTo').value=to; }
+  try{
+    const file=new File([blob], fname, {type:blob.type||'text/csv'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      if(to){ try{ await navigator.clipboard.writeText(to); }catch(e){} }
+      await navigator.share({files:[file], title:subject, text:text});
+      noteEl.textContent = to ? '✅ शेयर खुला — Gmail चुनें और "To" में पेस्ट करें ('+to+' कॉपी हो चुकी है)।' : '✅ शेयर खुला — Gmail चुनकर अपनी ईमेल पर भेजें।';
+      return;
+    }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=fname; try{ a.click(); }catch(e){}
+  if(!to){ noteEl.textContent='⚠ पहले ड्यूटी हाज़िरी टैब में अपनी ईमेल लिखें, फिर दोबारा दबाएँ। फ़ाइल डाउनलोड हो गई है।'; return; }
+  const m=document.createElement('a'); m.href='mailto:'+encodeURIComponent(to)+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text+'\n\n(फ़ाइल '+fname+' डाउनलोड फ़ोल्डर में है — इसे अटैच करें)'); m.textContent='📧 ईमेल ऐप खोलें ('+to+')'; m.style.color='#f5c542';
+  noteEl.innerHTML=''; noteEl.append('⬇ '+fname+' डाउनलोड हुई। ', m); try{ m.click(); }catch(e){}
+}
+if(isTrainer){
+  $('mailTo').value=getMail();
+  $('mailTo').onchange=()=>store.set('mailTo',$('mailTo').value.trim());
+  $('btnDutyMail').onclick=()=>{ const {k,ss}=dayRows(); let t='ड्यूटी हाज़िरी — '+dLabel(k)+'\n'; ss.forEach((x,i)=>{ t+='\n'+(i+1)+'. '+x.name+' — शुरू '+(x.start?tHM(x.start.ts):'—')+' · ख़त्म '+(x.end?tHM(x.end.ts):'जारी'); }); mailFile(dutyCsvBlob(),'duty-hazri-'+k+'.csv','ड्यूटी हाज़िरी '+dLabel(k),t,$('dutyDl')); };
+  $('btnAttMail').onclick=()=>mailFile(attCsvBlob(),'training-hazri-'+todayKey()+'.csv','ट्रेनिंग हाज़िरी '+new Date().toLocaleDateString('hi-IN'),attText(),$('attDl'));
+}
+
+/* =========================================================
+   ड्यूटी हाज़िरी — कर्मचारी की तरफ़
+   ========================================================= */
+let wAuth=null, wSet=null, wConn=null, wPeer=null, wTimer=null, wRetry=null, camStream=null, shot=null, shotLoc=null, shotKind='start', wLogging=false;
+const WB=(dutyBoss||'');
+const W_KEY='wrecs_'+WB;
+function wRecs(){ return store.get(W_KEY,[]); }
+function wSave(list){
+  let sentSeen=0;
+  for(let i=list.length-1;i>=0;i--){ if(list[i].sent){ sentSeen++; if(sentSeen>6) list[i].photo=''; } }
+  if(list.length>60) list=list.slice(-60);
+  store.set(W_KEY,list);
+}
+function wOnDuty(){ const l=wRecs(); return l.length && l[l.length-1].kind==='start' ? l[l.length-1] : null; }
+function wLeaves(){ return store.get('wleaves_'+WB,[]); }
+
+function startWorker(){
+  $('title').textContent='ड्यूटी हाज़िरी';
+  $('main').classList.add('hidden');
+  $('wCol').classList.remove('hidden');
+  wAuth=store.get('wauth_'+WB,null); wSet=store.get('wset_'+WB,null);
+  if(!wAuth){ $('wNameGate').classList.remove('hidden'); setStatus('लॉगिन करें','wait'); }
+  wConnect();
+  if(wAuth) afterWorkerLogin();
+  $('btnWName').onclick=doWorkerLogin;
+  $('wPin').addEventListener('keydown',e=>{ if(e.key==='Enter') doWorkerLogin(); });
+  $('btnDuty').onclick=()=>openCam(wOnDuty()?'end':'start');
+  $('btnSnap').onclick=snap; $('btnRetake').onclick=retake; $('btnConfirm').onclick=confirmShot; $('btnCamCancel').onclick=closeCam;
+  $('btnLv').onclick=sendLeave;
+  $('btnWLogout').onclick=()=>{ const b=$('btnWLogout'); if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='पक्का लॉगआउट? (भेजे न गए रिकॉर्ड भी रहेंगे) — फिर दबाएँ'; setTimeout(()=>{ b.dataset.sure=''; b.textContent='लॉगआउट'; },4000); return; } store.set('wauth_'+WB,null); location.reload(); };
+  const t=new Date(); $('lvFrom').value=dKey(t.getTime()+86400000); $('lvTo').value=$('lvFrom').value;
+}
+function doWorkerLogin(){
+  const id=$('wId').value.trim().toUpperCase(), pin=$('wPin').value.trim();
+  if(!id||!pin){ $('wNameErr').textContent='ID और PIN दोनों लिखें।'; return; }
+  wLogging={id,pin}; $('wNameErr').textContent='⏳ मालिक के ऐप से जाँच हो रही है… (मालिक का ऐप खुला होना चाहिए)';
+  $('btnWName').disabled=true;
+  if(wConn && wConn.open) wConn.send({type:'wlogin',id,pin}); else wConnect();
+  setTimeout(()=>{ if(wLogging){ $('btnWName').disabled=false; $('wNameErr').textContent='⏳ मालिक का ऐप अभी बंद लगता है। यह पेज खुला रखें — मालिक का ऐप खुलते ही लॉगिन हो जाएगा, या बाद में फिर कोशिश करें।'; } },12000);
+}
+function afterWorkerLogin(){
+  $('wNameGate').classList.add('hidden');
+  renderWorker();
+  clearInterval(wTimer); wTimer=setInterval(()=>{ renderWorkerTime(); },30000);
+}
+function wShiftObj(){ if(!wSet) return null; const sh=wSet.shifts||DEFAULT_SHIFTS; return sh[wSet.shift]||sh.m; }
+function renderWorkerTime(){
+  const on=wOnDuty(), name=wSet?wSet.name:(wAuth?wAuth.id:'');
+  setTimeout(updateTracking,0);
+  $('wState').textContent = on ? '🟢 आप ड्यूटी पर हैं' : '⚪ ड्यूटी बंद है';
+  $('wTime').textContent = on ? 'शुरू: '+tHM(on.ts)+' · '+durTxt(Date.now()-on.ts)+' से' : 'नमस्ते '+name+'! ड्यूटी शुरू करने के लिए नीचे बटन दबाएँ।';
+  $('btnDuty').textContent = on ? '⏹ ड्यूटी ख़त्म करें' : '▶ ड्यूटी शुरू करें';
+  $('btnDuty').className = on ? 'red' : 'green';
+  const s=wShiftObj();
+  $('wShift').textContent = s ? '⏰ आपकी शिफ्ट: '+s.name+' '+s.start+' से '+s.end : '';
+  const rm=$('wRemind'); rm.classList.add('hidden');
+  if(s){
+    const now=minOfDay(Date.now()), st=hhmmToMin(s.start), en=hhmmToMin(s.end), today=dKey(Date.now());
+    const startedToday=wRecs().some(r=>r.kind==='start' && dKey(r.ts)===today);
+    if(!on && !startedToday && now>=st && now<en){ rm.textContent='⏰ आपकी शिफ्ट '+s.start+' बजे शुरू हो चुकी है — अभी ड्यूटी शुरू करें।'; rm.classList.remove('hidden'); }
+    else if(!on && !startedToday && now>=st-60 && now<st){ rm.textContent='🔔 आपकी शिफ्ट '+s.start+' बजे शुरू होगी। समय पर ड्यूटी शुरू करें।'; rm.classList.remove('hidden'); }
+    else if(on && now>=en){ rm.textContent='🔔 आपकी शिफ्ट का समय ('+s.end+') पूरा हो गया — काम ख़त्म हो तो ड्यूटी ख़त्म करें।'; rm.classList.remove('hidden'); }
+  }
+}
+function renderWorker(){
+  renderWorkerTime();
+  const l=wRecs(), box=$('wList'); box.innerHTML='';
+  if(!l.length){ box.innerHTML='<div class="small">अभी कोई रिकॉर्ड नहीं</div>'; }
+  l.slice(-12).reverse().forEach(r=>{
+    const row=document.createElement('div'); row.className='recrow';
+    if(r.photo){ const im=document.createElement('img'); im.src=r.photo; im.alt=''; im.onclick=()=>viewPhoto(Object.assign({name:wSet?wSet.name:''},r)); row.appendChild(im); }
+    const g=document.createElement('div'); g.className='grow';
+    g.innerHTML='<b></b><div class="small"></div>';
+    g.querySelector('b').textContent=(r.kind==='start'?'▶ ड्यूटी शुरू':'⏹ ड्यूटी ख़त्म')+' — '+new Date(r.ts).toLocaleString('hi-IN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    g.querySelector('.small').textContent=isFinite(r.lat)?'📍 '+r.lat.toFixed(5)+', '+r.lng.toFixed(5)+(r.acc?' (±'+Math.round(r.acc)+' मी)':''):'';
+    row.appendChild(g);
+    const p=document.createElement('span'); p.className='pill '+(r.sent?'ok':'wait'); p.textContent=r.sent?'✅ पहुँचा':'⏳ बाकी'; row.appendChild(p);
+    box.appendChild(row);
+  });
+  const bm=store.get('wbm_'+WB,null);
+  $('wMsgCard').classList.toggle('hidden',!bm); if(bm){ $('wMsg').textContent=bm.text; $('wMsgTime').textContent=new Date(bm.ts).toLocaleString('hi-IN'); }
+  const lv=wLeaves(), lb=$('lvMine'); lb.innerHTML='';
+  lv.slice(-5).reverse().forEach(x=>{ const d=document.createElement('div'); d.className='recrow'; d.innerHTML='<div class="grow"><b></b><div class="small"></div></div><span class="pill"></span>';
+    d.querySelector('b').textContent=dLabel(x.from)+(x.to&&x.to!==x.from?' से '+dLabel(x.to):''); d.querySelector('.small').textContent=x.reason||'';
+    const p=d.querySelector('.pill'); if(x.status==='ok'){ p.className='pill ok'; p.textContent='✅ मंज़ूर'; } else if(x.status==='no'){ p.className='pill'; p.style.background='#dc2626'; p.textContent='❌ नामंज़ूर'; } else { p.className='pill wait'; p.textContent=x.sent?'⏳ फ़ैसला बाकी':'⏳ भेजना बाकी'; }
+    lb.appendChild(d); });
+  renderWSync();
+}
+function renderWSync(){
+  if(!wAuth){ return; }
+  const pending=wRecs().filter(r=>!r.sent).length+wLeaves().filter(x=>!x.sent).length, on=wConn&&wConn.open&&wConn._ok;
+  $('wSync').textContent = on
+    ? (pending ? '🟢 मालिक से जुड़े — '+pending+' रिकॉर्ड भेजे जा रहे हैं…' : '🟢 मालिक से जुड़े — सारे रिकॉर्ड पहुँच गए ✅')
+    : (pending ? '⏳ '+pending+' रिकॉर्ड फ़ोन में सुरक्षित हैं। मालिक का ऐप खुलते ही अपने-आप पहुँच जाएँगे — तब यह पेज खुला होना चाहिए।' : '⚪ मालिक का ऐप अभी बंद है। आपके सारे पुराने रिकॉर्ड पहुँच चुके हैं।');
+  setStatus(on?'🟢 जुड़े':'⚪ मालिक ऑफ़लाइन', on?'ok':'wait');
+}
+function wConnect(){
+  if(!wPeer || wPeer.destroyed){
+    wPeer=new Peer(PEER_OPTS);
+    wPeer.on('open', wTry);
+    wPeer.on('disconnected', ()=>{ try{ wPeer.reconnect(); }catch(e){} });
+    wPeer.on('error', e=>{ renderWSync(); wSchedule(); });
+    wPeer.on('call', onLiveIncoming);
+  } else wTry();
+}
+function wSchedule(){ clearTimeout(wRetry); wRetry=setTimeout(wTry, 15000); }
+function wTry(){
+  if(!wPeer || !wPeer.open) return;
+  if(wConn && wConn.open){ wGreet(); return; }
+  wConn=wPeer.connect(dutyBoss,{reliable:true});
+  wConn.on('open', ()=>{ wGreet(); renderWSync(); });
+  wConn.on('data', onBossData);
+  wConn.on('close', ()=>{ wConn=null; endLive(); renderWSync(); wSchedule(); });
+  wConn.on('error', ()=>{ wConn=null; renderWSync(); wSchedule(); });
+}
+function wGreet(){
+  if(wLogging) wConn.send({type:'wlogin', id:wLogging.id, pin:wLogging.pin});
+  else if(wAuth) wConn.send({type:'whello', id:wAuth.id, token:wAuth.token});
+}
+function onBossData(d){
+  if(d.type==='wlogin_ok'){ wAuth=d.auth; store.set('wauth_'+WB,wAuth); wSet=d.s; store.set('wset_'+WB,wSet); wLogging=false; $('btnWName').disabled=false; wConn._ok=true; afterWorkerLogin(); wFlush(); }
+  if(d.type==='wlogin_fail'){
+    if(wLogging){ wLogging=false; $('btnWName').disabled=false; $('wNameErr').textContent = d.reason==='removed' ? '🚫 आपका लॉगिन मालिक ने बंद किया है।' : '❌ ID या PIN गलत है। मालिक से सही ID-PIN लें।'; }
+    else if(wAuth){ store.set('wauth_'+WB,null); wAuth=null; $('wNameGate').classList.remove('hidden'); $('wNameErr').textContent = d.reason==='removed' ? '🚫 आपका लॉगिन मालिक ने बंद कर दिया है।' : 'कृपया अपनी ID और PIN से फिर से लॉगिन करें।'; }
+  }
+  if(d.type==='wsettings'){ wSet=d.s; store.set('wset_'+WB,wSet); wConn._ok=true; renderWorker(); wFlush(); }
+  if(d.type==='dutyack'){ const l=wRecs(); const r=l.find(x=>x.id===d.id); if(r){ r.sent=true; wSave(l); renderWorker(); } }
+  if(d.type==='moveack'){ const L=wMoves(); const x=L.find(y=>y.id===d.id); if(x){ x.sent=true; store.set('wmoves_'+WB,L); } }
+  if(d.type==='leaveack'){ const L=wLeaves(); const x=L.find(y=>y.id===d.id); if(x){ x.sent=true; store.set('wleaves_'+WB,L); renderWorker(); } }
+  if(d.type==='leavestatus'){ const L=wLeaves(); const x=L.find(y=>y.id===d.id); if(x && x.status!==d.status){ x.status=d.status; x.sent=true; store.set('wleaves_'+WB,L); renderWorker(); if(navigator.vibrate) navigator.vibrate(150); } }
+  if(d.type==='bossmsg' && d.msg){ const old=store.get('wbm_'+WB,null); store.set('wbm_'+WB,d.msg); renderWorker(); if(!old || old.ts!==d.msg.ts){ if(navigator.vibrate) navigator.vibrate([150,80,150]); } }
+  if(d.type==='liveReq') beginLive(d.facing);
+  if(d.type==='liveCam') liveSwitch(d.facing);
+  if(d.type==='liveStop') endLive();
+}
+function wFlush(){
+  if(!(wConn&&wConn.open&&wAuth)) return;
+  wRecs().filter(r=>!r.sent).forEach(r=>wConn.send({type:'duty', rec:{id:r.id,kind:r.kind,ts:r.ts,lat:r.lat,lng:r.lng,acc:r.acc,photo:r.photo}}));
+  wLeaves().filter(x=>!x.sent).forEach(x=>wConn.send({type:'leave', leave:{id:x.id,from:x.from,to:x.to,reason:x.reason}}));
+  wMoves().filter(x=>!x.sent).forEach(x=>wConn.send({type:'move', ev:{id:x.id,out:x.out,ts:x.ts,lat:x.lat,lng:x.lng,dist:x.dist,ref:x.ref}}));
+  renderWSync();
+}
+document.addEventListener('visibilitychange',()=>{ if(isWorker && document.visibilityState==='visible') { wConnect(); if(wAuth) renderWorkerTime(); } });
+/* ---- ड्यूटी के दौरान स्क्रीन जगी रखना ---- */
+let wakeLock=null, wakeOk=false;
+async function updateWake(){
+  const want = isWorker && !!wOnDuty() && document.visibilityState==='visible';
+  if(want && !wakeLock && 'wakeLock' in navigator){
+    try{ wakeLock=await navigator.wakeLock.request('screen'); wakeOk=true; wakeLock.addEventListener('release',()=>{ wakeLock=null; }); }catch(e){ wakeOk=false; }
+  }
+  if(!want && wakeLock){ try{ await wakeLock.release(); }catch(e){} wakeLock=null; }
+}
+document.addEventListener('visibilitychange',()=>{ if(isWorker) updateWake(); });
+
+/* ---- ड्यूटी के दौरान हलचल जाँच (कर्मचारी) ---- */
+let trackWatch=null, trackState='in';
+function wMoves(){ return store.get('wmoves_'+WB,[]); }
+function updateTracking(){
+  const on=wOnDuty();
+  if(on && trackWatch===null && navigator.geolocation){
+    trackState=store.get('wtrack_'+WB,'in');
+    trackWatch=navigator.geolocation.watchPosition(onTrackFix, ()=>{}, {enableHighAccuracy:true, maximumAge:30000, timeout:60000});
+  }
+  if(!on && trackWatch!==null){ navigator.geolocation.clearWatch(trackWatch); trackWatch=null; trackState='in'; store.set('wtrack_'+WB,'in'); }
+  const el=$('wTrack'); if(!el) return;
+  const km=wSet&&wSet.moveKm||2;
+  el.classList.toggle('hidden',!on);
+  updateWake();
+  const wk = ('wakeLock' in navigator) ? ' 🔆 ड्यूटी के दौरान स्क्रीन जगी रहेगी — फ़ोन लॉक न करें, यही ऐप खुला रखें।' : ' इस फ़ोन में स्क्रीन जगी रखने की सुविधा नहीं है — ड्यूटी के दौरान यह ऐप खुला रखें।';
+  el.textContent = trackState==='out' ? '⚠ आप तय दूरी ('+km+' किमी) से बाहर हैं — मालिक को सूचना भेजी गई।' : '📍 ड्यूटी के दौरान लोकेशन जाँची जा रही है — '+km+' किमी से बाहर जाने पर मालिक को सूचना जाएगी।'+wk;
+  el.style.color = trackState==='out' ? '#fca5a5' : '';
+}
+function onTrackFix(p){
+  const on=wOnDuty(); if(!on) return;
+  const cur={lat:p.coords.latitude, lng:p.coords.longitude};
+  const wp=wSet&&wSet.workplace, ref = wp ? {lat:wp.lat,lng:wp.lng} : {lat:on.lat,lng:on.lng};
+  if(!isFinite(ref.lat)) return;
+  const km=(wSet&&wSet.moveKm)||2, dist=distMeters(ref,cur), lim=km*1000;
+  if(p.coords.accuracy>Math.max(500,lim/2)) return;             // बहुत कमज़ोर GPS पर सूचना नहीं
+  let ev=null;
+  if(trackState!=='out' && dist>lim) { trackState='out'; ev=true; }
+  else if(trackState==='out' && dist<lim*0.8) { trackState='in'; ev=false; }
+  if(ev===null) return;
+  store.set('wtrack_'+WB,trackState);
+  const L=wMoves(); L.push({id:Date.now().toString(36)+rnd(4), out:ev, ts:Date.now(), lat:cur.lat, lng:cur.lng, dist:Math.round(dist), ref:wp?'work':'start', sent:false});
+  if(L.length>50) L.splice(0,L.length-50); store.set('wmoves_'+WB,L);
+  if(ev && navigator.vibrate) navigator.vibrate([200,100,200]);
+  updateTracking(); wFlush();
+}
+function sendLeave(){
+  const from=$('lvFrom').value, to=$('lvTo').value||from, reason=$('lvReason').value.trim();
+  if(!from){ return; }
+  const L=wLeaves(); L.push({id:Date.now().toString(36)+rnd(4), from, to:to<from?from:to, reason, ts:Date.now(), sent:false, status:'pending'});
+  store.set('wleaves_'+WB,L); $('lvReason').value=''; renderWorker(); wFlush();
+}
+
+/* ---- सेल्फ़ी + लोकेशन ---- */
+async function openCam(kind){
+  shotKind=kind; shot=null; shotLoc=null;
+  $('camTitle').textContent = kind==='start' ? '📸 ड्यूटी शुरू — सेल्फ़ी लें' : '📸 ड्यूटी ख़त्म — सेल्फ़ी लें';
+  $('camErr').textContent=''; $('camLoc').textContent='📍 लोकेशन ली जा रही है…'; $('camGeo').textContent='';
+  $('camShot').classList.add('hidden'); $('camVideo').classList.remove('hidden');
+  $('btnSnap').classList.remove('hidden'); $('btnRetake').classList.add('hidden'); $('btnConfirm').classList.add('hidden'); $('btnConfirm').disabled=true;
+  $('camGate').classList.remove('hidden');
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:640}, height:{ideal:640}}, audio:false});
+    $('camVideo').srcObject=camStream;
+  }catch(e){ $('camErr').textContent='📷 कैमरा की अनुमति नहीं मिली। ब्राउज़र में इस साइट के लिए कैमरा "Allow" करें।'; $('btnSnap').classList.add('hidden'); }
+  if(!navigator.geolocation){ $('camLoc').textContent='⚠ इस फ़ोन में लोकेशन की सुविधा नहीं है'; return; }
+  navigator.geolocation.getCurrentPosition(p=>{
+    shotLoc={lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy};
+    $('camLoc').textContent='📍 लोकेशन मिल गई (±'+Math.round(p.coords.accuracy)+' मीटर)';
+    const wp=wSet&&wSet.workplace;
+    if(wp){ const dd=distMeters(wp,shotLoc); $('camGeo').textContent = dd>wp.radius ? '⚠ आप काम की जगह से '+distTxt(dd)+' दूर हैं। फिर भी भेजेंगे तो मालिक को "जगह से बाहर" दिखेगा।' : '✅ आप काम की जगह पर हैं।'; }
+    updateConfirm();
+  }, e=>{ $('camLoc').textContent = e.code===1 ? '⚠ लोकेशन की अनुमति नहीं मिली। फ़ोन की लोकेशन (GPS) चालू करें और इस साइट को "Allow" करें, फिर दोबारा कोशिश करें।' : '⚠ लोकेशन नहीं मिल पाई। खुली जगह पर जाकर दोबारा कोशिश करें।'; },
+  {enableHighAccuracy:true, timeout:25000, maximumAge:0});
+}
+function snap(){
+  const v=$('camVideo'); if(!v.videoWidth) return;
+  const W=360, H=Math.round(W*v.videoHeight/v.videoWidth), c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); x.translate(W,0); x.scale(-1,1); x.drawImage(v,0,0,W,H);
+  x.setTransform(1,0,0,1,0,0);
+  const stamp=(wSet?wSet.name:'')+' · '+new Date().toLocaleString('hi-IN');
+  x.fillStyle='rgba(0,0,0,.55)'; x.fillRect(0,H-26,W,26); x.fillStyle='#fff'; x.font='14px sans-serif'; x.fillText(stamp,8,H-8);
+  shot=c.toDataURL('image/jpeg',0.62);
+  $('camShot').src=shot; $('camShot').classList.remove('hidden'); $('camVideo').classList.add('hidden');
+  $('btnSnap').classList.add('hidden'); $('btnRetake').classList.remove('hidden'); $('btnConfirm').classList.remove('hidden');
+  updateConfirm();
+}
+function retake(){ shot=null; $('camShot').classList.add('hidden'); $('camVideo').classList.remove('hidden'); $('btnSnap').classList.remove('hidden'); $('btnRetake').classList.add('hidden'); $('btnConfirm').classList.add('hidden'); }
+function updateConfirm(){ $('btnConfirm').disabled=!(shot&&shotLoc); $('btnConfirm').textContent = shot&&!shotLoc ? '📍 लोकेशन का इंतज़ार…' : '✅ पक्का करें'; }
+function closeCam(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } $('camGate').classList.add('hidden'); }
+function confirmShot(){
+  if(!(shot&&shotLoc)) return;
+  const rec={id:Date.now().toString(36)+rnd(5), kind:shotKind, ts:Date.now(), lat:shotLoc.lat, lng:shotLoc.lng, acc:shotLoc.acc, photo:shot, sent:false};
+  const l=wRecs(); l.push(rec); wSave(l);
+  closeCam(); renderWorker(); wConnect(); wFlush();
+  if(navigator.vibrate) navigator.vibrate(150);
+}
+
+/* ---- लाइव (कर्मचारी की तरफ़) — हमेशा लाल पट्टी दिखती है ---- */
+let liveCall=null, liveStream=null, liveClean=null, liveFacing='environment';
+async function beginLive(facing){
+  endLive(true);
+  liveFacing=facing||'environment';
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:liveFacing}}, audio:AUDIO_CONSTRAINTS});
+    getCtx(); liveClean=makeCleanAudio(s.getAudioTracks()[0]);
+    liveStream=new MediaStream([s.getVideoTracks()[0], liveClean.track]);
+  }catch(e){ return; }
+  $('liveBar').classList.remove('hidden');
+  if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  liveCall=wPeer.call(dutyBoss, liveStream, {metadata:{kind:'live', wid:wAuth&&wAuth.id}});
+  liveCall.on('stream', s=>{ const a=$('liveAudio'); a.srcObject=s; a.play().catch(()=>{}); });
+  liveCall.on('close', ()=>endLive(true));
+}
+async function liveSwitch(facing){
+  if(!liveStream || facing===liveFacing) return;
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}}});
+    const nt=s.getVideoTracks()[0], old=liveStream.getVideoTracks()[0];
+    liveStream.removeTrack(old); old.stop(); liveStream.addTrack(nt); liveFacing=facing;
+    const snd=liveCall && liveCall.peerConnection && liveCall.peerConnection.getSenders().find(x=>x.track&&x.track.kind==='video'); if(snd) snd.replaceTrack(nt);
+  }catch(e){}
+}
+function endLive(quiet){
+  try{ liveCall && liveCall.close(); }catch(e){} liveCall=null;
+  if(liveStream){ liveStream.getTracks().forEach(t=>t.stop()); liveStream=null; }
+  if(liveClean){ liveClean.stop(); liveClean=null; }
+  $('liveBar').classList.add('hidden'); $('liveAudio').srcObject=null;
+}
+function onLiveIncoming(c){ try{ c.close(); }catch(e){} }
+
+
+/* =========================================================
+   सुरक्षा: ऐप लॉक PIN और पासवर्ड वाला बैकअप
+   ========================================================= */
+function b64(buf){ const u=new Uint8Array(buf); let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); }
+function unb64(s){ const b=atob(s), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i); return u; }
+async function sha(s){ return b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
+async function aesKey(pass,salt){
+  const km=await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:150000, hash:'SHA-256'}, km, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+
+/* ---- ऐप लॉक ---- */
+let lockFails=0, lockUntil=0;
+function lockThen(fn){
+  const L=store.get('lock',null);
+  if(!L){ fn(); return; }
+  $('lockGate').classList.remove('hidden');
+  const go=async()=>{
+    if(Date.now()<lockUntil){ $('lockErr').textContent='बहुत बार गलत PIN — '+Math.ceil((lockUntil-Date.now())/1000)+' सेकंड बाद कोशिश करें।'; return; }
+    const h=await sha(L.salt+$('lockIn').value.trim());
+    if(h===L.hash){ $('lockGate').classList.add('hidden'); $('lockIn').value=''; fn(); }
+    else { lockFails++; $('lockIn').value=''; $('lockErr').textContent='❌ गलत PIN'; if(lockFails>=5){ lockUntil=Date.now()+30000; lockFails=0; } }
+  };
+  $('btnUnlock').onclick=go; $('lockIn').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+  setTimeout(()=>$('lockIn').focus(),2000);
+}
+if(isTrainer){
+  $('btnLockSave').onclick=async()=>{
+    const p=$('lockSet').value.trim();
+    if(!/^\d{4,8}$/.test(p)){ $('lockNote').textContent='⚠ 4 से 8 अंकों का PIN रखें।'; return; }
+    const salt=rnd(12); store.set('lock',{salt, hash:await sha(salt+p)}); $('lockSet').value='';
+    $('lockNote').textContent='✅ ऐप लॉक चालू। यह PIN याद रखें — अगली बार पैनल खोलने पर माँगा जाएगा।'; logMsg('🔒 ऐप लॉक चालू');
+  };
+  $('btnLockOff').onclick=()=>{ store.set('lock',null); $('lockNote').textContent='🔓 ऐप लॉक हटा दिया गया।'; };
+}
+
+/* ---- बैकअप ---- */
+async function makeBackupBlob(pass){
+  const ls={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); ls[k]=localStorage.getItem(k); }
+  const duty=await dutyAll();
+  const plain=new TextEncoder().encode(JSON.stringify({ls, duty, created:Date.now()}));
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM', iv}, await aesKey(pass,salt), plain);
+  const file={app:'training-call-backup', v:1, created:Date.now(), records:duty.length, salt:b64(salt), iv:b64(iv), data:b64(ct)};
+  return new Blob([JSON.stringify(file)],{type:'application/json'});
+}
+function bkName(){ return 'training-app-backup-'+dKey(Date.now())+'.json'; }
+async function doBackup(share){
+  const pass=$('bkPass').value;
+  if(pass.length<4){ $('bkNote').textContent='⚠ कम से कम 4 अक्षर का पासवर्ड रखें, और उसे याद रखें।'; return; }
+  $('bkNote').textContent='⏳ बैकअप बन रहा है…';
+  let blob; try{ blob=await makeBackupBlob(pass); }catch(e){ $('bkNote').textContent='⚠ बैकअप नहीं बन सका (पेज https पर खुला होना चाहिए)।'; return; }
+  store.set('lastBackup',Date.now()); renderSet();
+  const name=bkName(), mb=(blob.size/1048576).toFixed(1);
+  if(share){
+    try{ const f=new File([blob],name,{type:'application/json'}); if(navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:'ट्रेनिंग ऐप बैकअप', text:'ट्रेनिंग ऐप का बैकअप ('+dLabel(dKey(Date.now()))+'). पासवर्ड अलग से याद रखें।'}); $('bkNote').textContent='✅ बैकअप ('+mb+' MB) शेयर के लिए तैयार — Gmail या Drive चुनें।'; return; } }catch(e){ if(e && e.name==='AbortError'){ $('bkNote').textContent=''; return; } }
+  }
+  dlLinkTo($('bkNote'), blob, name, name+' ('+mb+' MB) — इसे दूसरे फ़ोन, Google Drive या ईमेल में रखें');
+  logMsg('💾 बैकअप बना');
+}
+async function doRestore(){
+  const f=$('rsFile').files[0], pass=$('rsPass').value;
+  if(!f){ $('rsNote').textContent='⚠ पहले बैकअप फ़ाइल चुनें।'; return; }
+  const b=$('btnRestore');
+  if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='पक्का? इस फ़ोन का अभी का डेटा बदल जाएगा — फिर दबाएँ'; setTimeout(()=>{ b.dataset.sure=''; b.textContent='📲 वापस डालें'; },5000); return; }
+  b.dataset.sure=''; b.textContent='📲 वापस डालें';
+  $('rsNote').textContent='⏳ फ़ाइल खोली जा रही है…';
+  try{
+    const file=JSON.parse(await f.text());
+    if(file.app!=='training-call-backup') throw new Error('notbackup');
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM', iv:unb64(file.iv)}, await aesKey(pass,unb64(file.salt)), unb64(file.data));
+    const data=JSON.parse(new TextDecoder().decode(plain));
+    localStorage.clear();
+    Object.entries(data.ls||{}).forEach(([k,v])=>{ try{ localStorage.setItem(k,v); }catch(e){} });
+    for(const r of (data.duty||[])) await dutyPut(r);
+    $('rsNote').textContent='✅ बैकअप वापस आ गया ('+(data.duty||[]).length+' ड्यूटी रिकॉर्ड)। ऐप दोबारा खुल रहा है…';
+    setTimeout(()=>location.reload(),1500);
+  }catch(e){
+    $('rsNote').textContent = e && e.message==='notbackup' ? '⚠ यह इस ऐप की बैकअप फ़ाइल नहीं है।' : '❌ पासवर्ड गलत है या फ़ाइल ख़राब है।';
+  }
+}
+function renderSet(){
+  const L=store.get('lock',null); if(!$('lockNote').textContent) $('lockNote').textContent = L ? '🔒 लॉक चालू है' : '🔓 लॉक बंद है';
+  const last=store.get('lastBackup',0), need=getRoster().length || store.get('kb',null);
+  $('backupWarn').classList.toggle('hidden', !(need && Date.now()-last>3*86400000));
+  if(last) $('bkNote').textContent = $('bkNote').textContent || 'आख़िरी बैकअप: '+new Date(last).toLocaleString('hi-IN');
+}
+if(isTrainer){
+  $('btnBackup').onclick=()=>doBackup(false);
+  $('btnBackupShare').onclick=()=>doBackup(true);
+  $('btnRestore').onclick=doRestore;
+  setTimeout(()=>{ const last=store.get('lastBackup',0); if(getRoster().length && Date.now()-last>3*86400000) logMsg('💾 काफ़ी दिनों से बैकअप नहीं लिया — "🔐 बैकअप" टैब से बैकअप बना लें','#fcd34d'); },4000);
+}
+
+window.addEventListener('pagehide',()=>{ try{ if(!isTrainer && dataConn && dataConn.open) dataConn.send({type:'bye'}); }catch(e){} });
+
+/* ================= शुरुआत ================= */
+if(isWorker) startWorker();
+else if(isTrainer) lockThen(startTrainer);
+else { const cached=store.get('kb_'+joinId,null); if(cached) receiveKB(cached); startTrainee(); }
+setTimeout(()=>{ const s=$('splash'); s.style.opacity=0; setTimeout(()=>s.remove(),700); },1800);
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+</script>
+</body>
+</html>
