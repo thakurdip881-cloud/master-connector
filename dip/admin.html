@@ -140,11 +140,12 @@ a.lnk{display:block;text-align:center;text-decoration:none}
 <!-- ===== पैनल ===== -->
 <section id="panel" class="hide">
   <div id="remBox" class="alert hide"></div>
+  <a class="btn green" href="../?p=dip" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px">⚡ प्लान और चालू-बंद MASTER CONNECTOR में खोलो</a>
   <div class="tabs">
     <button data-t="tCtl" class="on">🔌 ऐप</button>
     <button data-t="tCus">📋 ग्राहक</button>
     <button data-t="tUsr">👥 यूज़र</button>
-    <button data-t="tLic">🔑 Key</button>
+    <button data-t="tLic" style="display:none">🔑 Key</button>
     <button data-t="tSet">⚙ सेटिंग</button>
     <button data-t="tWrk">👷 वर्कर</button>
     <button data-t="tCon">🔗 कनेक्शन</button>
@@ -152,9 +153,9 @@ a.lnk{display:block;text-align:center;text-decoration:none}
 
   <div id="tCtl" class="tab">
     <div class="card">
-      <div class="ctlRow"><h2 style="margin:0">ऐप चालू / बंद</h2>
+      <div class="ctlRow" style="display:none"><h2 style="margin:0">ऐप चालू / बंद</h2>
         <div class="big"><div class="state" id="stTxt">…</div><button class="sw" id="swBtn" aria-label="ON/OFF"><i></i></button></div></div>
-      <details class="ctlMsgBox"><summary>✏️ बंद होने पर यूज़र का मैसेज</summary>
+      <details class="ctlMsgBox" style="display:none"><summary>✏️ बंद होने पर यूज़र का मैसेज</summary>
         <textarea id="msgIn" placeholder="जैसे: अपडेट चल रहा है, 1 घंटे बाद खोलें।"></textarea>
         <button class="btn gold" id="saveCtl">💾 सेव करें</button>
         <div class="note">बदलाव सबके फ़ोन पर लगभग 5–10 मिनट में लागू होता है।</div></details>
@@ -175,7 +176,7 @@ a.lnk{display:block;text-align:center;text-decoration:none}
       <h2 style="margin-top:12px">📋 भेजे गए लिंक <span id="invCount" style="color:var(--mut);font-size:12px"></span></h2>
       <div class="hist" id="invBox"><div>अभी कोई लिंक नहीं भेजा।</div></div>
     </div>
-    <div class="card">
+    <div class="card" style="display:none">
       <h2>➕ नया ग्राहक / ID जोड़ें</h2>
       <label>Device ID</label>
       <input id="cDev" placeholder="DIP-XXXXXXXX" autocomplete="off" autocapitalize="characters">
