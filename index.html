@@ -105,7 +105,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="18";
+const OWN_V="19";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
@@ -936,6 +936,10 @@ function pageDuty(){
     <div style="margin-top:10px"><button id="rpGo" class="ok" style="width:100%">📤 रिपोर्ट भेजें</button></div></div>
   <div class="card hidden" id="newPlan"></div>
   <div class="card"><h3>🎯 आज का टारगेट</h3><div id="myTgt" class="muted">लोड हो रहा है…</div></div>
+  <div class="card" style="border:2px solid #c0262d" id="madad"><h3>🆘 काम रुका है? यहाँ बताएँ</h3>
+    <div style="border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px"><b>✍️ लिखकर बताएँ</b><textarea id="mdT" rows="3" maxlength="500" style="width:100%;margin-top:6px" placeholder="क्या रुका है: पासवर्ड, पेमेंट, काम, ऐप…"></textarea></div>
+    <div style="border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px"><b>📸 स्क्रीनशॉट लगाएँ</b><input type="file" id="mdF" accept="image/*" style="width:100%;margin-top:6px"><div id="mdP"></div></div>
+    <button class="ok" id="mdGo" style="width:100%">📨 मालिक को भेजें</button><div class="list" id="mdL" style="margin-top:8px"></div></div>
   <div class="card"><h3>🙋 मदद / छुट्टी</h3><p class="muted" style="margin:0 0 6px">एक टैप में मालिक को बताएँ</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="sec" data-iss="📶 नेट की दिक्कत">📶 नेट दिक्कत</button><button class="sec" data-iss="🔋 फ़ोन की बैटरी कम">🔋 बैटरी कम</button><button class="sec" data-iss="📱 ऐप में दिक्कत">📱 ऐप दिक्कत</button><button class="sec" data-iss="❓ ग्राहक के काम में मदद चाहिए">❓ मदद चाहिए</button></div>
     <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:bold">🏖️ छुट्टी माँगें</summary><div class="row" style="gap:6px"><input type="date" id="lvF" style="flex:1"><input type="date" id="lvT" style="flex:1"></div><input id="lvR" maxlength="150" placeholder="कारण (जैसे: घर में शादी)"><button id="lvGo" class="ok" style="width:100%;margin-top:6px">📤 छुट्टी की अर्ज़ी भेजें</button></details>
@@ -996,6 +1000,12 @@ function pageDuty(){
   const sendReq = async (kind,text,extra={}) => { await addDoc(collection(db,"wreq"),{uid:me.uid,name:profile.name||"",kind,text:text.slice(0,300),from:extra.from||"",to:extra.to||"",status:"new",at:serverTimestamp()}); };
   app.querySelectorAll("[data-iss]").forEach(b=>b.onclick=async()=>{ const k="iss"+todayKey()+b.dataset.iss; if(localStorage.getItem(k)) return toast("✅ आज यह पहले ही बता दिया है");
     try{ await sendReq("issue",b.dataset.iss); localStorage.setItem(k,"1"); toast("📤 मालिक को बता दिया"); }catch(e){ toast(errMsg(e)); } });
+  /* 🆘 24-12: लिखकर + स्क्रीनशॉट → aiQ (q "🆘 …", scr = फ़ोटो); मालिक 30% Partner की बैठक या यहीं से जवाब देते हैं, जवाब इसी सूची में और ऊपर लाल पट्टी में */
+  { let img=""; $("#mdF").onchange=async e=>{ const f=e.target.files[0]; img=""; $("#mdP").innerHTML=""; if(!f) return; try{ img=await shrink(f,1000,0.6); if(img.length>600000) img=await shrink(f,720,0.5); if(!safeImg(img)||img.length>700000){ img=""; return toast("यह फ़ोटो नहीं लगी, दूसरी चुनें"); } $("#mdP").innerHTML=`<img src="${img}" alt="चुनी हुई फ़ोटो" style="max-width:100%;max-height:200px;border-radius:10px;margin-top:6px">`; }catch(_){ toast("यह फ़ोटो नहीं खुली, दूसरी चुनें"); } };
+    $("#mdGo").onclick=async()=>{ const t=$("#mdT").value.trim(), b=$("#mdGo"); if(!t&&!img) return toast("क्या रुका है यह लिखें या स्क्रीनशॉट लगाएँ"); b.disabled=true; b.textContent="⏳ भेज रहे हैं…";
+      try{ await addDoc(collection(db,"aiQ"),Object.assign({uid:me.uid,name:profile.name||"",q:("🆘 "+(t||"स्क्रीनशॉट देखिए")+(img?" 📸":"")).slice(0,590),at:serverTimestamp()},img?{scr:img}:{})); $("#mdT").value=""; $("#mdF").value=""; $("#mdP").innerHTML=""; img=""; toast("✅ मालिक को पहुँच गया। जवाब यहीं नीचे आएगा"); }catch(e){ toast(errMsg(e)); } b.disabled=false; b.textContent="📨 मालिक को भेजें"; };
+    psub(onSnapshot(query(collection(db,"aiQ"),where("uid","==",me.uid),limit(60)), s=>{ const el=$("#mdL"); if(!el) return; const R=s.docs.map(d=>d.data()).filter(x=>String(x.q||"").startsWith("🆘")).sort((a,b)=>(toD(b.at)||new Date())-(toD(a.at)||new Date())).slice(0,6);
+      el.innerHTML=R.map(x=>`<div style="border-left:4px solid ${x.a?"#16a34a":"#e69500"};padding-left:8px"><b>${esc(x.q.replace(/^🆘\s*/,""))}</b><div class="muted" style="font-size:12px">${fmtD(x.at)}</div>${x.a?`<div>💬 मालिक: ${esc(x.a)}</div>`:`<div class="muted">⏳ जवाब बाकी</div>`}</div>`).join(""); }, ()=>{})); }
   $("#lvGo").onclick=async()=>{ const f=$("#lvF").value, t=$("#lvT").value||f, r=$("#lvR").value.trim(); if(!f) return toast("तारीख चुनें"); if(t<f) return toast("आख़िरी तारीख पहले वाली से बाद की हो"); if(r.length<3) return toast("कारण लिखें");
     try{ await sendReq("leave",r,{from:f,to:t}); $("#lvR").value=""; toast("📤 छुट्टी की अर्ज़ी भेज दी"); }catch(e){ toast(errMsg(e)); } };
   psub(onSnapshot(query(collection(db,"wreq"),where("uid","==",me.uid),limit(30)), s=>{ const el=$("#myReq"); if(!el) return;
@@ -1523,8 +1533,10 @@ async function sendPwHelp(id, h){
   try{ const us=(await getDocs(collection(db,"users"))).docs.map(d=>({id:d.id,...d.data()})); const u=us.find(x=>x.mobile===h.mobile || x.email===h.mobile+"@"+MOB_DOMAIN);
     if(!u){ toast("⚠️ इस नंबर का कोई खाता नहीं — अर्ज़ियाँ खोल रहा हूँ"); return showHelpList(); }
     const pw=await findPw(u); if(!pw){ toast("पासवर्ड रिकॉर्ड में नहीं — अर्ज़ियाँ खोल रहा हूँ"); return showHelpList(); }
-    window.open(waTo(h.mobile,`नमस्ते ${u.name}, MASTER CONNECTOR लॉगिन:\nमोबाइल: ${h.mobile}\nपासवर्ड: ${pw}\n(बड़ा D और डैश - वैसे ही लिखें)`),"_blank");
-    updateDoc(doc(db,"help",id),{done:true,doneAt:serverTimestamp()}).catch(()=>{}); toast("📲 WhatsApp खुला — बस ➤ भेजें दबाएँ");
+    /* 24-12: रिकॉर्ड पढ़ने में देर लगती थी, तब तक फ़ोन अपने-आप खुलने वाला WhatsApp रोक देता था → "बटन काम नहीं करता". अब सामने सीधा बटन */
+    const url=waTo(h.mobile,`नमस्ते ${u.name}, MASTER CONNECTOR लॉगिन:\nमोबाइल: ${h.mobile}\nपासवर्ड: ${pw}\n(बड़ा D और डैश - वैसे ही लिखें)`), p=$("#popup");
+    p.innerHTML=`<div class="card"><h3 style="margin:0">🔑 ${esc(u.name)} का पासवर्ड तैयार है</h3><p class="muted">${esc(h.mobile)} के WhatsApp में भरा हुआ खुलेगा, वहाँ बस ➤ दबाएँ</p><a id="phGo" href="${esc(url)}" target="_blank" rel="noopener" style="display:block;text-align:center;background:#16a34a;color:#fff;padding:13px;border-radius:12px;font-weight:700;text-decoration:none">📲 WhatsApp खोलें</a><button class="sec" id="phX" style="width:100%;margin-top:8px">बंद</button></div>`; p.classList.remove("hidden");
+    $("#phX").onclick=()=>p.classList.add("hidden"); $("#phGo").onclick=()=>{ updateDoc(doc(db,"help",id),{done:true,doneAt:serverTimestamp()}).catch(()=>{}); setTimeout(()=>p.classList.add("hidden"),600); };
   }catch(e){ toast(errMsg(e)); showHelpList(); }
 }
 async function showHelpList(){

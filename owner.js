@@ -62,7 +62,7 @@ setupDipAI = function setupDipAI(){
   const relay=()=>{ if(qUn) return; const t0=new Date(); t0.setHours(0,0,0,0);
     qUn=onSnapshot(query(collection(db,"aiQ"),where("at",">=",Timestamp.fromDate(t0)),limit(30)), async snap=>{
       const k=localStorage.getItem("dipai_key"); if(!k) return; let on=false; try{ on=await host.workerAIToday(); }catch(_){} if(!on) return;
-      for(const d of snap.docs){ const x=d.data(); if(x.a||busyQ.has(d.id)) continue; busyQ.add(d.id);
+      for(const d of snap.docs){ const x=d.data(); if(x.a||busyQ.has(d.id)||String(x.q||"").startsWith("🆘")) continue;   /* 🆘 का जवाब मालिक देंगे, AI नहीं */  busyQ.add(d.id);
         const sys="तुम MASTER CONNECTOR के वर्कर-सहायक हो। जवाब बोलकर सुनाया जाएगा — इमोजी, * या लिस्ट-चिह्न मत लगाओ, 2-4 छोटे वाक्य। वर्कर: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, ग्राहक से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+Object.values(GUIDE_W).join(" ");
         const parts=[{text:String(x.q||"").slice(0,600)}]; if(x.scr){ try{ const sd=await getDoc(doc(db,"screens",x.uid)); const im=sd.exists()?safeImg(sd.data().img):""; if(im){ parts.unshift({inline_data:{mime_type:"image/jpeg",data:im.split(",")[1]}}); parts.push({text:"(ऊपर वर्कर की फ़ोन स्क्रीन की फ़ोटो है — उसे देखकर बताओ कि क्या दबाना है)"}); } }catch(_){} }
         let out=""; for(const m of ["gemini-flash-lite-latest","gemini-flash-latest"]){ try{ const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:"user",parts}],generationConfig:{maxOutputTokens:500,temperature:0.4,thinkingConfig:{thinkingBudget:0}}})}); if(r.ok){ const j=await r.json(); out=(j.candidates?.[0]?.content?.parts||[]).map(z=>z.text||"").join("").trim(); if(out) break; } }catch(_){} }
@@ -803,6 +803,13 @@ startVoiceAlerts = function startVoiceAlerts(){
   sub(onSnapshot(collection(db,"help"), vaFirst((s, first) => { if(first) return;
     s.docChanges().forEach(c => { const h = c.doc.data(); if((c.type==="added"||c.type==="modified") && !h.done && !c.doc.metadata.hasPendingWrites) vaPush(h.type==="pw" ? `${h.name} (${h.mobile}) पासवर्ड भूल गए — एक टैप में WhatsApp पर भेजें` : `${h.name} का मोबाइल नंबर बदला: ${h.newMobile} — एक टैप में नया खाता बनाएँ`, h.type==="pw" ? ()=>sendPwHelp(c.doc.id, h) : showHelpList); });
   }), ()=>{}));
+  /* 💬 24-12: लाभ मित्र का संदेश और सारथी की 🆘 — पहले कोई सूचना नहीं आती थी और जवाब की जगह भी नहीं थी */
+  sub(onSnapshot(query(collection(db,"tMsgs"),orderBy("at","desc"),limit(10)), vaFirst((s, first) => { if(first) return;
+    s.docChanges().forEach(async c => { const m=c.doc.data(); if(c.type!=="added" || m.from!=="c" || c.doc.metadata.hasPendingWrites) return; let n="लाभ मित्र"; try{ n=(await getDoc(doc(db,"tCustomers",m.uid))).data().name||n; }catch(_){} vaPush(`${n} का संदेश: ${String(m.text).slice(0,80)}`, ()=>baatKaro(m.uid,n)); });
+  }), ()=>{}));
+  sub(onSnapshot(query(collection(db,"aiQ"),orderBy("at","desc"),limit(10)), vaFirst((s, first) => { if(first) return;
+    s.docChanges().forEach(c => { const m=c.doc.data(); if(c.type==="added" && String(m.q||"").startsWith("🆘") && !m.a) vaPush(`${m.name||"सारथी"} का काम रुका है: ${String(m.q).replace(/^🆘\s*/,"").slice(0,80)}`, ()=>madadJawab(c.doc.id,m)); });
+  }), ()=>{}));
   setTimeout(autoApprove, 5000); watchStuck(); watchSys(); setTimeout(movePwSecrets, 7000);
   /* वर्कर रिपोर्ट */
   sub(onSnapshot(query(collection(db,"reports"),orderBy("at","desc"),limit(5)), vaFirst((s, first) => { if(first) return;
@@ -1091,3 +1098,18 @@ dayReport = async function dayReport(){
   const r = await sysCheck(); const bad=r.I.filter(x=>!x.info);
   return { text:"🌙 आज की रिपोर्ट\n"+L.join("\n")+"\n\n"+(bad.length?`⚠️ ध्यान दें:\n`+bad.map(x=>`${x.sev} ${x.text}`).join("\n"):"✅ कोई गड़बड़ी नहीं"), say:`आज की रिपोर्ट। ${names.length} वर्कर ड्यूटी पर आए। ${cmds.length} आदेश, ${doneN} पूरे। ${newJ.length} नई जॉइनिंग। ${bad.length?bad.length+" बातें ध्यान देने की।":"कोई गड़बड़ी नहीं।"}`, buttons: sysReport(r).buttons };
 };
+/* 💬 लाभ मित्र से बात: संदेश + फ़ोटो + जवाब (जवाब उसके ऐप के "💬 बात करें" में) */
+async function baatKaro(uid,name){
+  const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><div class="between"><h3 style="margin:0">💬 ${esc(name)}</h3><button class="sec sm" id="bkX">बंद</button></div><p class="muted" id="bkI" style="margin:4px 0"></p><div id="bkL" class="list">लोड हो रहा है…</div><div id="bkF"></div><button class="sec" id="bkP" style="width:100%;margin-top:8px">📸 भेजी हुई फ़ोटो देखें</button><textarea id="bkT" rows="3" maxlength="500" style="width:100%;margin-top:8px" placeholder="जवाब लिखें"></textarea><button class="ok" id="bkG" style="width:100%;margin-top:6px">📨 जवाब भेजें</button></div>`;
+  getDoc(doc(db,"tCustomers",uid)).then(d=>{ const c={id:uid,...(d.data()||{})}; const e=$("#bkI"); if(e) e.textContent="🆔 "+idOf(c)+(c.mobile?" · 📞 "+c.mobile:""); }).catch(()=>{});
+  const un=onSnapshot(query(collection(db,"tMsgs"),where("uid","==",uid),limit(200)),s=>{ const el=$("#bkL"); if(!el) return un(); const R=s.docs.map(d=>d.data()).sort((a,b)=>(toD(a.at)||new Date())-(toD(b.at)||new Date())).slice(-25); el.innerHTML=R.map(m=>`<div style="background:${m.from==="c"?"#fff4e6":"#ebfbee"};border-radius:10px;padding:7px 9px;color:#111">${esc(m.text)}<div class="muted" style="font-size:12px">${m.from==="c"?esc(name):m.from==="w"?"🤝 "+esc(m.wname||"सारथी"):"आप"} · ${fmtD(m.at)}</div></div>`).join("")||"अभी कोई बात नहीं"; },e=>{ const el=$("#bkL"); if(el) el.textContent=errMsg(e); });
+  $("#bkX").onclick=()=>{ try{ un(); }catch(_){} p.classList.add("hidden"); };
+  $("#bkP").onclick=async()=>{ const el=$("#bkF"); el.textContent="फ़ोटो आ रही हैं…"; try{ const D=(await getDocs(query(collection(db,"tDocs"),where("uid","==",uid),limit(12)))).docs.map(d=>d.data()).sort((a,b)=>(toD(b.at)||0)-(toD(a.at)||0)); el.innerHTML=D.map(x=>`<p class="muted" style="margin:8px 0 2px">${esc(x.name||"फ़ोटो")} · ${fmtD(x.at)}</p>${safeImg(x.img)?`<img src="${safeImg(x.img)}" alt="" style="max-width:100%;border-radius:10px">`:""}`).join("")||`<p class="muted">कोई फ़ोटो नहीं</p>`; }catch(e){ el.textContent=errMsg(e); } };
+  $("#bkG").onclick=async()=>{ const t=$("#bkT").value.trim(), b=$("#bkG"); if(!t) return toast("जवाब लिखें"); b.disabled=true; try{ await addDoc(collection(db,"tMsgs"),{uid,from:"a",text:t.slice(0,500),at:serverTimestamp()}); $("#bkT").value=""; toast("✅ जवाब चला गया"); }catch(e){ toast(errMsg(e)); } b.disabled=false; };
+}
+/* 🆘 सारथी का रुका काम: स्क्रीनशॉट + जवाब (उसकी सूची में और ऊपर लाल पट्टी में) */
+function madadJawab(id,m){
+  const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card" style="max-height:90vh;overflow:auto"><h3 style="margin:0">🆘 ${esc(m.name||"सारथी")}</h3><p style="white-space:pre-wrap">${esc(String(m.q||"").replace(/^🆘\s*/,""))}</p>${safeImg(m.scr)?`<img src="${safeImg(m.scr)}" alt="भेजा हुआ स्क्रीनशॉट" style="max-width:100%;border-radius:10px">`:""}<textarea id="mjT" rows="3" maxlength="500" style="width:100%;margin-top:8px" placeholder="जवाब लिखें"></textarea><button class="ok" id="mjG" style="width:100%;margin-top:6px">📨 जवाब भेजें</button><button class="sec" id="mjX" style="width:100%;margin-top:6px">बंद</button></div>`;
+  $("#mjX").onclick=()=>p.classList.add("hidden");
+  $("#mjG").onclick=async()=>{ const t=$("#mjT").value.trim(), b=$("#mjG"); if(!t) return toast("जवाब लिखें"); b.disabled=true; try{ await addDoc(collection(db,"commands"),{text:t,to:m.uid,toName:m.name||"",kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); await updateDoc(doc(db,"aiQ",id),{a:t,aAt:serverTimestamp()}); p.classList.add("hidden"); toast("✅ जवाब पहुँच गया"); }catch(e){ toast(errMsg(e)); b.disabled=false; } };
+}

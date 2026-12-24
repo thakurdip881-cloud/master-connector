@@ -53,7 +53,7 @@ jobs:
             const cfg=async id=>{ const d=await db.doc("aiCfg/"+id).get(); return d.exists && d.data().day===dKey; };
             // (1) वर्कर के सवाल
             if(await cfg("worker")){
-              const Q=(await db.collection("aiQ").where("at",">=",TS.fromDate(day0)).limit(50).get()).docs.filter(d=>!d.data().a);
+              const Q=(await db.collection("aiQ").where("at",">=",TS.fromDate(day0)).limit(50).get()).docs.filter(d=>!d.data().a && !String(d.data().q||"").startsWith("🆘"));
               for(const d of Q.slice(0,15)){ n.q++; const x=d.data();
                 const sys="तुम MASTER CONNECTOR के वर्कर-सहायक हो। जवाब बोलकर सुनाया जाएगा — इमोजी, * या लिस्ट-चिह्न मत लगाओ, 2-4 छोटे वाक्य। वर्कर: "+(x.name||"")+"। सिर्फ़ ऐप चलाने, ड्यूटी, ग्राहक से विनम्र बात, follow-up और रिपोर्ट में मदद करो। छोटा, आसान हिंदी। किसी और का डेटा, पासवर्ड/चाबी, बुकिंग/टूर पैकेज, पैसे के वादे — नहीं। न पता हो तो 'मालिक से पूछें'। ऐप जानकारी: "+guide;
                 let img=""; if(x.scr){ try{ const sd=(await db.doc("screens/"+x.uid).get()).data(); const m2=/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec((sd&&sd.img)||""); if(m2) img=m2[1]; }catch(e){} }

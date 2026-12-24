@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>लैपटॉप जोड़ो · 30% Partner</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1525);--ink:light-dark(#10182b,#eef4ff);--dim:light-dark(#4a5670,#a9c3ea);--line:light-dark(#cfd8e8,#2b4168);--g:#15803d;--r:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Noto Sans Devanagari",Mukta,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:28px max(5vw,16px) 60px}h1{font-size:30px;line-height:1.25;margin:0 0 10px}p{margin:0 0 12px}.dim{color:var(--dim)}
+button{font:inherit;font-weight:700;min-height:52px;padding:10px 20px;border-radius:12px;border:0;color:#fff;background:var(--g);cursor:pointer;margin:0 8px 10px 0}button.r{background:var(--r)}button.o{background:none;color:var(--ink);border:2px solid var(--line)}button:disabled{opacity:.6}button:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+ul{padding-left:22px;margin:0 0 16px}label{display:flex;gap:10px;align-items:center;min-height:44px}input[type=checkbox]{width:24px;height:24px}input[type=text]{font:inherit;width:100%;padding:11px;border-radius:12px;border:1px solid var(--line);background:none;color:inherit;margin:4px 0 14px}
+#bar{position:sticky;top:0;background:var(--r);color:#fff;padding:12px max(5vw,16px);font-weight:700;display:none}#st{min-height:28px;font-weight:700}
+</style></head><body>
+<div id="bar" role="status"></div>
+<main><h1>यह लैपटॉप 30% Partner से जोड़ो</h1>
+<section id="a"><p>"जोड़ो" दबाने पर सामने वाले को यह दिखेगा और सुनाई देगा:</p><ul><li>आपकी स्क्रीन, जो आप खुद चुनेंगे</li><li>आपकी आवाज़, और चाहें तो कैमरा</li></ul>
+<p class="dim">वे चाहें तो रिकॉर्ड भी कर सकते हैं, तब ऊपर लाल पट्टी में लिखा आएगा। आप जब चाहें "बंद करो" दबाकर हट सकते हैं। माउस और कीबोर्ड इस पेज से नहीं चलते।</p>
+<label for="n">आपका नाम</label><input type="text" id="n" maxlength="24" autocomplete="name"><label><input type="checkbox" id="cam"> कैमरा भी दिखाओ</label><p></p>
+<button id="go">✅ हाँ, जोड़ो</button></section>
+<section id="b" hidden><p>जुड़े हुए हैं। अब यह पेज खुला रहने दीजिए और अपना काम कीजिए।</p><button class="o" id="mic">🎤 मेरी आवाज़: चालू</button><button class="o" id="scr">🖥️ दूसरी स्क्रीन चुनो</button><button class="r" id="end">⏹ बंद करो</button></section>
+<p id="st" role="status"></p><audio id="au" autoplay></audio></main>
+<script src="peerjs.min.js"></script><script>
+const $=i=>document.getElementById(i),C=(location.hash.slice(1)||'').replace(/[^a-z0-9]/g,'').slice(0,24);let peer,conn,scr,me,cs,cm,on=false,rec=false;
+const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]};
+const st=t=>$('st').textContent=t,bar=()=>{$('bar').style.display=on?'block':'none';$('bar').textContent=(rec?'⏺ रिकॉर्डिंग चल रही है · ':'')+'आपकी स्क्रीन और आवाज़ सामने वाले को दिख और सुनाई दे रही है'};
+if(C.length<8){$('go').disabled=true;st('यह लिंक अधूरा है। नया लिंक मँगाइए।')}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){$('go').disabled=true;st('यह लिंक लैपटॉप या कंप्यूटर के Chrome में खोलिए। फ़ोन के ब्राउज़र से स्क्रीन नहीं दिखाई जाती।')}
+$('go').onclick=async()=>{$('go').disabled=true;try{scr=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:10,max:15}},audio:false})}catch(e){$('go').disabled=false;return st('स्क्रीन नहीं चुनी गई। फिर दबाइए।')}
+ try{me=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:$('cam').checked?{width:320,height:240,frameRate:12}:false})}catch(e){me=null;st('माइक नहीं मिला, सिर्फ़ स्क्रीन दिखेगी।')}
+ scr.getVideoTracks()[0].onended=end;on=true;$('a').hidden=true;$('b').hidden=false;bar();join()};
+function join(){if(!on)return;st('जुड़ रहे हैं…');try{peer&&peer.destroy()}catch(e){}peer=new Peer(undefined,Object.assign({config:ICE,debug:0},window.__peerSrv||{}));
+ peer.on('open',()=>{conn=peer.connect('dip30lap-'+C,{reliable:true,metadata:{name:$('n').value.trim()||'लैपटॉप'}});let ok=false;
+  conn.on('open',()=>{ok=true;st('✅ जुड़ गए');conn.send({t:'hi',name:$('n').value.trim()||'लैपटॉप',cam:!!(me&&me.getVideoTracks().length),mic:!!(me&&me.getAudioTracks().length)});call()});
+  conn.on('data',d=>{if(!d)return;if(d.t==='rec'){rec=!!d.on;bar()}if(d.t==='end')end(1)});conn.on('close',()=>{if(on){rec=false;bar();st('सामने वाला अभी नहीं है। दोबारा जोड़ रहे हैं…');setTimeout(join,4000)}});});
+ peer.on('call',c=>{c.answer();c.on('stream',s=>{$('au').srcObject=s;$('au').play().catch(()=>{})})});
+ peer.on('error',e=>{if(!on)return;st(e.type==='peer-unavailable'?'सामने वाले का इंतज़ार है। वे ऐप खोलते ही जुड़ जाएँगे…':'नेट की दिक्कत, दोबारा जोड़ रहे हैं…');setTimeout(join,5000)})}
+function call(){cs=peer.call('dip30lap-'+C,scr,{metadata:{k:'scr'}});if(me)cm=peer.call('dip30lap-'+C,me,{metadata:{k:'me'}})}
+$('mic').onclick=()=>{if(!me)return;const t=me.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('mic').textContent='🎤 मेरी आवाज़: '+(t.enabled?'चालू':'बंद')};
+$('scr').onclick=async()=>{try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:10,max:15}},audio:false}),o=scr;scr=s;s.getVideoTracks()[0].onended=end;o.getTracks().forEach(t=>{t.onended=null;t.stop()});const x=cs&&cs.peerConnection&&cs.peerConnection.getSenders().find(y=>y.track&&y.track.kind==='video');x?x.replaceTrack(s.getVideoTracks()[0]):call()}catch(e){}};
+function end(o){if(!on)return;on=false;rec=false;bar();try{conn&&conn.open&&o!==1&&conn.send({t:'left'})}catch(e){}[scr,me].forEach(s=>s&&s.getTracks().forEach(t=>t.stop()));setTimeout(()=>{try{peer.destroy()}catch(e){}},400);$('b').hidden=true;$('a').hidden=false;$('go').disabled=false;st(o===1?'सामने वाले ने बंद किया। अब कुछ नहीं दिख रहा।':'बंद हो गया। अब कुछ नहीं दिख रहा।')}
+$('end').onclick=()=>end();
+</script></body></html>
