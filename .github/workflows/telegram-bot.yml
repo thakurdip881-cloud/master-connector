@@ -55,6 +55,8 @@ jobs:
             let me=await tg("getMe"); for(let i=0;i<3&&!me.ok&&me.error_code!==401&&me.error_code!==404;i++){ await new Promise(r=>setTimeout(r,8000)); me=await tg("getMe"); } if(!me.ok){ if(me.error_code===401||me.error_code===404){ console.log("BOT_TOKEN_BAD"); process.exit(1); } console.log("TG_NET_SKIP "+(me.error_code||"net")+" "+(me.description||"")); process.exit(0); }
             const metaRef=db.doc("meta/telegram"); const meta=(await metaRef.get()).data()||{};
             // (1) कोड
+            // 🔄 24-12: मालिक ने पैनल में "हटाओ" लिखकर नए सिरे से शुरू किया → जिनका रिकॉर्ड हट चुका, सिर्फ़ उन्हीं के पुराने लॉगिन हटें (वही नंबर दोबारा जुड़ सके). मालिक का खाता कभी नहीं
+            try{ const sr=db.doc("pLive/safai"), sd=(await sr.get()).data(); if(sd&&sd.st==="new"&&ms(sd.at)&&Date.now()-ms(sd.at)<2*864e5){ const have=new Set([...(await db.collection("users").select().get()).docs,...(await db.collection("tCustomers").select().get()).docs].map(d=>d.id)), del=[]; let pt; do{ const l=await AU.listUsers(1000,pt); l.users.forEach(u=>{ if(/@(worker\.masterconnector\.app|customer\.diptour\.app)$/.test(u.email||"")&&!have.has(u.uid)&&u.uid!=="Y7u25ODNNLOFBiiePyM7oR7Ts6n2"&&Date.parse(u.metadata.creationTime)<ms(sd.at)) del.push(u.uid); }); pt=l.pageToken; }while(pt); for(let i=0;i<del.length;i+=500) await AU.deleteUsers(del.slice(i,i+500)); await sr.set({st:"done",n:del.length,doneAt:NOW},{merge:true}); console.log("SAFAI",del.length); } }catch(e){ console.log("SAFAI_ERR",e.code||e.name); }
             const users=(await db.collection("users").get()).docs.filter(d=>(d.data().role||"")!=="admin");
             const uMap={}; users.forEach(d=>uMap[d.id]=d.data());
             const tgDocs={}; (await db.collection("secrets").get()).docs.forEach(d=>{ if(d.id.startsWith("tg_")) tgDocs[d.id.slice(3)]=d.data(); });
@@ -321,7 +323,7 @@ jobs:
           cat > "$RUNNER_TEMP/chk.js" <<'JS'
           const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
           (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{};             const lr=await db.collection("loginReq").where("st","==","new").limit(1).get(); if(!lr.empty){ console.log("1"); return; }
-            const pa=await db.collection("pAlert").limit(1).get(); if(!pa.empty){ console.log("1"); return; }
+            { const sf=(await db.doc("pLive/safai").get()).data(); if(sf&&sf.st==="new"){ console.log("1"); return; } } const pa=await db.collection("pAlert").limit(1).get(); if(!pa.empty){ console.log("1"); return; }
             { const pu=await db.collection("users").where("status","==","pending").limit(1).get(); if(!pu.empty){ console.log("1"); return; } }   // 🚪 नई जॉइनिंग → तुरंत चालू
             if(m.lastTMsg){ const tq=await db.collection("tMsgs").where("at",">",m.lastTMsg).limit(5).get(); if(tq.docs.some(d=>{ const f=d.data().from; return f==="a"||f==="w"; })){ console.log("1"); return; } }   // 🤝 जवाब → 1 मिनट में Telegram
             { const pr=await db.collection("dipPlanReq").limit(1).get(); if(!pr.empty && Date.now()<Date.parse("2027-03-22T23:59:00+05:30")){ console.log("1"); return; } }   // 🧪 प्लान अर्ज़ी → 1 मिनट में

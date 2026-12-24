@@ -107,7 +107,7 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
 const OWN_V="22";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
-let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=1").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend};"); }).catch(e=>{ __tmP=null; throw e; }));
+let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=2").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend};"); }).catch(e=>{ __tmP=null; throw e; }));
 let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=1").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
@@ -708,8 +708,8 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
   $("#clX").onclick=()=>p.classList.add("hidden");
   $("#clAll").onclick=async()=>{ if($("#clAllT").value.trim()!=="हटाओ") return toast("पहले डिब्बे में 'हटाओ' लिखें");
     const b=$("#clAll"), N=$("#clAllN"); b.disabled=true;
-    const COLS=["users","kyc","kycVideo","duty","acks","dutyVid","reports","commands","files","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","dipPlanReq","dipCustomers","dipDevices","loginReq"];
-    const keep=(c,d)=>(c==="users"&&(d.id===OWNER_UID||d.data().role==="admin")) || (c==="kyc"&&d.id===OWNER_UID) || (c==="dipDevices"&&d.data().owner===true);
+    const COLS=["users","kyc","kycVideo","duty","acks","dutyVid","reports","commands","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","custVid","aiQ","wreq","help","logins","pwreset","devReq","screens","screenReq","live","secrets","dipPlanReq","dipCustomers","dipDevices"];
+    const keep=(c,d)=>(c==="users"&&(d.id===OWNER_UID||d.data().role==="admin")) || (c==="kyc"&&d.id===OWNER_UID) || (c==="secrets"&&(d.id===OWNER_UID||d.id==="tg_"+OWNER_UID)) || ((c==="refCodes"||c==="custCodes")&&d.data().uid===OWNER_UID) ||  (c==="dipDevices"&&d.data().owner===true);
     // 💾 पहले बैकअप — फ़ोन में फ़ाइल
     const out={app:"MASTER CONNECTOR",at:new Date().toISOString(),data:{}}, snaps={};
     for(const c of COLS){ N.textContent="💾 बैकअप: "+c+"…"; try{ snaps[c]=(await getDocs(collection(db,c))).docs; out.data[c]=snaps[c].map(d=>({_id:d.id,...d.data()})); }catch(_){ snaps[c]=[]; out.data[c]="पढ़ नहीं पाए"; } }
@@ -717,7 +717,8 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
     let n=0, bad=[];
     for(const c of COLS){ const docs=(snaps[c]||[]).filter(d=>!keep(c,d)); N.textContent="🗑️ "+c+" ("+docs.length+")…";
       try{ while(docs.length){ const bt=writeBatch(db); docs.splice(0,400).forEach(d=>{ bt.delete(d.ref); n++; }); await bt.commit(); } }catch(e){ bad.push(c); } }
-    N.innerHTML="✅ "+n+" रिकॉर्ड हटाए। बैकअप फ़ाइल फ़ोन के Download में।"+(bad.length?"<br>⚠️ ये नहीं हटे: "+esc(bad.join(", ")):"")+"<br>अब नए सिरे से: खाना 2 → नया सारथी जोड़ें · लाभ मित्र: शुभ-लाभ लिंक"; b.disabled=false; $("#clAllT").value=""; };
+    /* 🔑 पुराने लॉगिन भी हटें ताकि वही नंबर फिर से जुड़ सके (Telegram वाला सर्वर 1-2 मिनट में करता है) */ try{ await setDoc(doc(db,"pLive","safai"),{kind:"safai",at:serverTimestamp(),st:"new"}); await setDoc(doc(db,"pLive","tikat"),{kind:"tikat",log:"[]"},{merge:true}); }catch(_){ bad.push("पुराने लॉगिन"); }
+    N.innerHTML="✅ "+n+" रिकॉर्ड हटाए। पुराने लॉगिन 2 मिनट में हटेंगे, फिर वही नंबर दोबारा जुड़ सकता है। बैकअप फ़ाइल फ़ोन के Download में।"+(bad.length?"<br>⚠️ ये नहीं हटे: "+esc(bad.join(", ")):"")+"<br>अब नए सिरे से: खाना 2 → नया सारथी जोड़ें · लाभ मित्र: शुभ-लाभ लिंक"; b.disabled=false; $("#clAllT").value=""; };
   $("#clGo").onclick=async()=>{ const sel=[...p.querySelectorAll(".clc:checked")].map(x=>({k:x.dataset.k,id:x.dataset.id})); if(!sel.length) return toast("पहले ✓ लगाएँ");
     const t=prompt(sel.length+" लोग और उनका सारा डेटा हमेशा के लिए हटेगा। पक्का करने के लिए "+sel.length+" लिखें:"); if(String(t||"").trim()!==String(sel.length)) return toast("रहने दिया — कुछ नहीं हटा");
     const b=$("#clGo"); b.disabled=true; let n=0;
