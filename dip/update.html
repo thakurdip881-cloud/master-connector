@@ -30,12 +30,12 @@ a{color:#f5c542}
 </head>
 <body>
 <h1>🚀 अपडेट पैनल</h1>
-<div class="sub">यहाँ सोर्स कोड डालें → GitHub में जाएगा → Netlify अपने-आप ऐप अपडेट करेगा → सबके APK में नया वर्ज़न।</div>
+<div class="sub">यहाँ सोर्स कोड डालें → GitHub में जाएगा → साइट अपने-आप अपडेट होगी → सबके APK में नया वर्ज़न।</div>
 
 <div class="card" id="setupCard">
   <h2>🔑 1. एक बार की सेटिंग</h2>
   <label>GitHub repo (owner/नाम)</label>
-  <input id="repo" value="thakurdip881-cloud/Dip">
+  <input id="repo" value="thakurdip881-cloud/master-connector">
   <label>शाखा (branch)</label>
   <input id="branch" value="main">
   <label>GitHub Token <span class="small">(सिर्फ़ इसी फ़ोन में सेव रहता है, कहीं नहीं भेजा जाता — सिर्फ़ GitHub को)</span></label>
@@ -45,7 +45,7 @@ a{color:#f5c542}
     <ol class="small" style="line-height:1.7;padding-left:18px">
       <li>यह खोलें: <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
       <li>Token name: <b>update-panel</b> · Expiration: 1 साल</li>
-      <li>Repository access: <b>Only select repositories → Dip</b></li>
+      <li>Repository access: <b>Only select repositories → master-connector</b></li>
       <li>Permissions → Repository → <b>Contents: Read and write</b></li>
       <li>Generate token → कॉपी करके ऊपर डालें</li>
     </ol>
@@ -57,7 +57,7 @@ a{color:#f5c542}
   <div class="tabs"><button id="tPaste" class="on">📋 कोड चिपकाएँ</button><button id="tFile">📁 फ़ाइल चुनें</button></div>
   <div id="pasteBox">
     <label>फ़ाइल का नाम (repo में)</label>
-    <input id="pName" value="index.html">
+    <input id="pName" value="dip/index.html">
     <label>कोड</label>
     <textarea id="pCode" placeholder="यहाँ पूरा कोड चिपकाएँ…"></textarea>
     <div class="row"><button id="btnLoad" class="sec">⬇ अभी वाला कोड लाएँ</button><span class="small" id="pInfo"></span></div>
@@ -66,7 +66,7 @@ a{color:#f5c542}
     <label>फ़ाइलें चुनें (एक या ज़्यादा)</label>
     <input id="files" type="file" multiple>
     <label>किस फ़ोल्डर में डालें <span class="small">(खाली = मुख्य फ़ोल्डर)</span></label>
-    <input id="folder" placeholder="जैसे: site">
+    <input id="folder" value="dip" placeholder="dip">
     <div id="fileList"></div>
   </div>
   <label>बदलाव का नोट <span class="small">(वैकल्पिक)</span></label>
@@ -78,21 +78,21 @@ a{color:#f5c542}
 <div class="card">
   <h2>↩ 3. गलती हो गई? पिछला वर्ज़न वापस लाएँ</h2>
   <label>फ़ाइल का नाम</label>
-  <input id="rName" value="index.html">
+  <input id="rName" value="dip/index.html">
   <div class="row"><button id="btnHist" class="sec">🕘 पिछले बदलाव देखें</button></div>
   <div id="hist"></div>
 </div>
 
 <div class="card small">
-  ✅ ऐप अपने-आप तभी अपडेट होगा जब Netlify की साइट इसी GitHub repo से जुड़ी हो।<br>
-  ⏱ GitHub में जाने के बाद Netlify को ऐप अपडेट करने में आम तौर पर 1–2 मिनट लगते हैं। APK खोलकर नीचे खींचें (refresh) या दोबारा खोलें।<br>
-  💡 हर अपडेट पर Netlify थोड़े credits लेता है — कई बदलाव हों तो एक साथ चढ़ाएँ।
+  ✅ ऐप GitHub की साइट से चलता है, इसलिए फ़ाइल चढ़ते ही ऐप अपने-आप अपडेट होता है।<br>
+  ⏱ GitHub में जाने के बाद साइट अपडेट होने में आम तौर पर 1–2 मिनट लगते हैं। APK खोलकर नीचे खींचें (refresh) या दोबारा खोलें।<br>
+  💡 यह मुफ़्त है, कोई credits नहीं कटते।
 </div>
 
 <script>
 const $=id=>document.getElementById(id);
 const S={get(k,d){try{const v=localStorage.getItem('up_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('up_'+k,v)}catch(e){}}};
-$('repo').value=S.get('repo',$('repo').value); $('branch').value=S.get('branch',$('branch').value); $('token').value=S.get('token','');
+{ const o=S.get('repo',$('repo').value); $('repo').value=/\/dip$/i.test(o)?'thakurdip881-cloud/master-connector':o; } $('branch').value=S.get('branch',$('branch').value); $('token').value=S.get('token','');
 const API='https://api.github.com';
 function H(){ return {'Authorization':'Bearer '+$('token').value.trim(),'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}; }
 function repo(){ return $('repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\/$/,''); }
@@ -147,7 +147,7 @@ $('btnUp').onclick=async()=>{
     catch(e){ log('❌ '+it.path+': '+friendly(e),'err'); }
   }
   $('btnUp').disabled=false;
-  if(done){ log('🎉 GitHub में पहुँच गया। Netlify 1–2 मिनट में ऐप अपडेट कर देगा, फिर APK खोलकर देखें।','ok'); }
+  if(done){ log('🎉 GitHub में पहुँच गया। 1–2 मिनट में ऐप अपडेट हो जाएगा, फिर APK खोलकर देखें।','ok'); }
 };
 $('btnHist').onclick=async()=>{
   const p=$('rName').value.trim(), box=$('hist'); box.innerHTML='<div class="small">⏳</div>';
