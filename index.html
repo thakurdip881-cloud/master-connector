@@ -105,8 +105,9 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="20";
+const OWN_V="21";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
+let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=1").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend};"); }).catch(e=>{ __tmP=null; throw e; }));
 let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=1").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
@@ -330,8 +331,10 @@ function showLogin(){
     <div style="margin-top:10px"><button id="tgl" style="width:100%;background:#229ed9">✈️ सिर्फ़ नंबर से लॉगिन (पासवर्ड नहीं चाहिए)</button></div>
     <div id="tglMsg" class="muted" style="margin-top:8px;display:none;white-space:pre-wrap"></div>
     <div style="margin-top:10px"><button id="gl" style="width:100%;background:#fff;color:#1a56a8;border:2px solid #1a56a8">🔗 Google से लॉगिन</button></div>
-    <p class="muted" style="margin-top:12px">नए वर्कर: एडमिन से हायरिंग लिंक लेकर अकाउंट बनाएँ, फिर उसी मोबाइल नंबर और पासवर्ड से यहाँ लॉगिन करें। एडमिन (Gmail) पासवर्ड भूले? <a href="#" id="fp">रीसेट लिंक भेजें</a></p>
+    <div style="border:2px solid #2e9d5a;border-radius:12px;padding:10px;margin-top:12px"><b>🆕 मेरे पास कोड है (नया जुड़ना)</b><div class="row" style="gap:6px;margin-top:6px"><input id="jcT" placeholder="WhatsApp वाला कोड" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1"><button type="button" class="ok" id="jcG" style="width:auto">आगे</button></div></div>
+    <p class="muted" style="margin-top:12px"> एडमिन (Gmail) पासवर्ड भूले? <a href="#" id="fp">रीसेट लिंक भेजें</a></p>
     <div class="row" style="margin-top:8px;gap:6px"><button class="sec sm" id="hpw" style="flex:1">🔑 पासवर्ड भूल गए (वर्कर)</button><button class="sec sm" id="hmob" style="flex:1">📱 मोबाइल नंबर बदल गया</button></div></div>`;
+  $("#jcG").onclick=()=>{ const t=$("#jcT").value, m=t.match(/join=([\w-]{16,40})/)||t.match(/(?:^|\s)([\w-]{20})(?:\s|$)/); if(!m) return toast("कोड पूरा चिपकाएँ (20 अक्षर)"); location.href=location.pathname+"?join="+m[1]; };
   $("#hpw").onclick = () => helpForm("pw"); $("#hmob").onclick = () => helpForm("mob");
   $("#pwEye").onclick = () => { const p=$("#pw"); p.type = p.type==="password" ? "text" : "password"; };
   $("#go").onclick = async () => { const raw=$("#em").value.trim(), pass=$("#pw").value.trim();
@@ -482,7 +485,7 @@ async function showJoin(){
       const uid = gUser ? (await linkWithCredential(gUser, EmailAuthProvider.credential(email, pw))).user.uid : (await createUserWithEmailAndPassword(getAuth(tmp), email, pw)).user.uid;
       const _u = uid, tdb = getFirestore(tmp), bt = writeBatch(tdb);
       bt.update(doc(tdb,"invites",JOIN_CODE),{used:true,usedBy:uid,usedAt:serverTimestamp()});
-      bt.set(doc(tdb,"users",uid),{name,email,mobile:m,role:inv.role||"worker",canEdit:false,active:!!(idImg&&selfie),status:(idImg&&selfie)?"auto":"pending",shift:inv.shift==="evening"?"evening":"morning",invite:JOIN_CODE,createdAt:serverTimestamp()});
+      bt.set(doc(tdb,"users",uid),{name,email,mobile:m,role:inv.role||"worker",canEdit:false,active:!!(idImg&&selfie),status:(idImg&&selfie)?"auto":"pending",shift:inv.shift==="evening"?"evening":"morning",invite:JOIN_CODE,createdAt:serverTimestamp(),...(inv.boss?{boss:inv.boss}:{})});
       bt.set(doc(tdb,"kyc",uid),{uid,name,mobile:m,dob,mail,mailVerified:!!gUser,pw,hours,trial:T,tg:tg?"@"+tg:"",addr,home:home?{lat:home.lat,lng:home.lng}:null,idType:idt,idNo,idImg,selfie,consent:true,ua:navigator.userAgent.slice(0,160),at:serverTimestamp()});
       if(vidData) bt.set(doc(tdb,"kycVideo",uid),{uid,vid:vidData,secs:30,at:serverTimestamp()});
       await bt.commit();
@@ -534,11 +537,11 @@ onAuthStateChanged(auth, async user => {
     profile = snap.data();
   } catch(e){ app.innerHTML = `<div class="card">प्रोफ़ाइल लोड नहीं हुई: ${esc(errMsg(e))}</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
   if(profile.active === false && !isOwner){ if(profile.status==="pending") sub(onSnapshot(ref, s2 => { const p2=s2.data(); if(p2 && p2.active!==false) location.reload(); }, ()=>{})); app.innerHTML = profile.status==="pending" ? `<div class="card"><h3>⏳ मंज़ूरी का इंतज़ार</h3><p class="muted">आपका फ़ॉर्म मिल गया है। एडमिन के मंज़ूरी देते ही आप यहाँ ड्यूटी लगा सकेंगे। मंज़ूरी मिलते ही यह पेज अपने-आप खुल जाएगा — दोबारा लॉगिन नहीं करना पड़ेगा।</p></div>` : `<div class="card">आपका अकाउंट बंद कर दिया गया है।</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
-  canEdit = isOwner || profile.canEdit === true;
+  canEdit = isOwner;   // 🔒 24-12 मालिक: पूरा डेटा सिर्फ़ मालिक. canEdit वाला आदमी = टीम लीडर, उसे सिर्फ़ अपनी टीम (team.js)
   try{ localStorage.setItem("mcLast", JSON.stringify({name:profile.name||"", id:profile.mobile||String(user.email||"").replace("@"+MOB_DOMAIN,"")})); }catch(_){}
   $("#logoutBtn").classList.remove("hidden");
-  $("#who").textContent = `${profile.name || showId(user.email)} · ${isOwner ? "मुख्य एडमिन" : canEdit ? "एडमिन (अनुमति)" : "वर्कर"}`;
-  sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=canEdit, wk=(profile&&profile.kind)||""; profile=p; if(!isOwner && !p.canEdit && wk!==(p.kind||"")) return location.reload(); canEdit = isOwner || p.canEdit===true; if(was!==canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
+  $("#who").textContent = `${profile.name || showId(user.email)} · ${isOwner ? "मुख्य एडमिन" : profile.canEdit===true ? "टीम लीडर" : "सारथी"}`;
+  sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=!!(profile&&profile.canEdit), wk=(profile&&profile.kind)||""; profile=p; if(!isOwner && !p.canEdit && wk!==(p.kind||"")) return location.reload(); if(!isOwner && was!==!!p.canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
   /* 📱 #146 डिवाइस ID अपने-आप + #112 नए फ़ोन/ब्राउज़र से लॉगिन → मालिक को Telegram पर सूचना (बॉट भेजता है) */
   try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
     /* 🔐 #110 नए फ़ोन/ब्राउज़र पर मालिक की मंज़ूरी: पहला फ़ोन अपने-आप ठीक; उसके बाद हर नया फ़ोन तब तक रुका जब तक मालिक Telegram ("हाँ ID") या पैनल से मंज़ूरी न दे */
@@ -597,12 +600,13 @@ const clearPage = () => { pageSubs.forEach(u=>{try{u()}catch(e){}}); pageSubs=[]
 const psub = u => pageSubs.push(u);
 
 function buildNav(){
-  const tabs = canEdit ? TABS_ADMIN : isSoft() ? TABS_SOFT : TABS_WORKER;
+  const tabs = canEdit ? TABS_ADMIN : isSoft() ? TABS_SOFT : profile&&profile.canEdit===true ? [["team","👥","मेरी टीम"],...TABS_WORKER.filter(t=>t[0]!=="files")] : TABS_WORKER;
   nav.innerHTML = tabs.map(([k,i,t])=>`<button data-k="${k}"><b>${i}</b>${t}</button>`).join("");
   nav.classList.remove("hidden");
   nav.querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.k));
   go(tabs[0][0]);
   if(!canEdit) liveListen();
+  if(isOwner) teamLoad().then(()=>window.__tm.teamOwner()).catch(()=>{});
   saathLoad().then(()=>canEdit?window.__saathO():window.__saathW()).catch(()=>{});   // 🤝 24-12: कौन किस पेज पर + साथ जाकर समझाना
   { const p=new URLSearchParams(location.search).get("p"); if(p && !window.__pDone){ window.__pDone=1; const k=tabs.some(t=>t[0]===p)?p:(canEdit&&["duty"].includes(p))?"workers":""; if(k) go(k); } }
 }
@@ -776,7 +780,7 @@ function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
     if(k==="#ref") return location.reload();
     if(k==="#lang"){ try{ localStorage.setItem("mcGLang",gLang()==="en"?"hi":"en"); }catch(_){} return toast(gLang()==="en"?"Guide: English":"गाइड: हिंदी"); }
     go(k); }); }
-function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({soft:pageSoft,swb:pageSwBoard,nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k]();  if(window.__pgLog) window.__pgLog(k); }
+function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({team:()=>teamLoad().then(()=>{ if(tab==="team") window.__tm.pageTeam(); }).catch(e=>toast(errMsg(e))),soft:pageSoft,swb:pageSwBoard,nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k]();  if(window.__pgLog) window.__pgLog(k); }
 
 /* ---------- 🖥️ स्क्रीन + 🙂 चेहरा — PC/लैपटॉप: ब्राउज़र स्क्रीन-शेयर · फ़ोन ऐप: native (MainActivity) ---------- */
 let scrStream = null, scrStopIv = null, scrStopLive = null, scrReqUnsub = null, scrFor = null, scrNativeAsked = false;
@@ -931,7 +935,7 @@ async function resumeNativeDuty(){
   }catch(e){}
 }
 function pageDuty(){
-  app.innerHTML = `<div class="card" style="border:2px solid #229ed9"><div class="between"><b>✈️ टीम Telegram ग्रुप</b><a href="https://t.me/+OOetzngvAwsyMjM1" target="_blank" rel="noopener" style="background:#229ed9;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">जॉइन करें</a></div><div class="muted" style="margin-top:4px">सारी ज़रूरी सूचनाएँ यहाँ आएँगी — एक बार ज़रूर जॉइन करें</div></div><div class="card" style="border:2px solid #229ed9"><div class="between"><b>✈️ मालिक को सीधा संदेश</b><a href="https://t.me/WorkforhomeIndia" target="_blank" rel="noopener" style="background:#229ed9;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">संदेश भेजें</a></div><div class="muted" style="margin-top:4px">Telegram: @WorkforhomeIndia — कोई भी बात सीधे मालिक को</div></div><div class="card" style="border:2px solid #25d366"><div class="between"><b>💬 टीम WhatsApp ग्रुप</b><a href="https://chat.whatsapp.com/K4Zrf1xq8024eyEjeP6NK9" target="_blank" rel="noopener" style="background:#25d366;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">जॉइन करें</a></div><div class="muted" style="margin-top:4px">सिर्फ़ सारथियों का ग्रुप — एक बार ज़रूर जॉइन करें</div></div><div class="card" style="border:2px solid #0a7d3b"><h3>💰 मेरी सैलरी · कमीशन · ड्यूटी समय</h3><p style="margin:4px 0">💰 ${payText(profile?.pay)?esc(payText(profile.pay)):`<span class="muted">एडमिन ने अभी सैलरी नहीं भरी</span>`}</p><div id="myStats" class="muted">लोड हो रहा है…</div></div><div class="card" id="dutyBox">लोड हो रहा है…</div><div class="card" id="repCard"><h3>📝 काम की रिपोर्ट <span class="muted" style="font-size:13px">(हर 12 घंटे)</span></h3><p class="muted" id="repDue"></p>
+  app.innerHTML = `<div class="card" style="border:2px solid #229ed9"><div class="between"><b>✈️ मालिक को सीधा संदेश</b><a href="https://t.me/WorkforhomeIndia" target="_blank" rel="noopener" style="background:#229ed9;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">संदेश भेजें</a></div><div class="muted" style="margin-top:4px">Telegram: @WorkforhomeIndia — कोई भी बात सीधे मालिक को</div></div><div class="card" style="border:2px solid #0a7d3b"><h3>💰 मेरी सैलरी · कमीशन · ड्यूटी समय</h3><p style="margin:4px 0">💰 ${payText(profile?.pay)?esc(payText(profile.pay)):`<span class="muted">एडमिन ने अभी सैलरी नहीं भरी</span>`}</p><div id="myStats" class="muted">लोड हो रहा है…</div></div><div class="card" id="dutyBox">लोड हो रहा है…</div><div class="card" id="repCard"><h3>📝 काम की रिपोर्ट <span class="muted" style="font-size:13px">(हर 12 घंटे)</span></h3><p class="muted" id="repDue"></p>
     <label class="req">आज क्या-क्या काम किया</label><textarea id="rpText" rows="3" maxlength="600" placeholder="जैसे: 2 लाभ मित्रों से बात, 10 पोस्ट"></textarea>
     <div class="row"><div style="flex:1"><label>कितने काम / लाभ मित्र</label><input id="rpCnt" inputmode="numeric" maxlength="4"></div><div style="flex:1"><label>बिक्री / कमाई ₹</label><input id="rpAmt" inputmode="numeric" maxlength="8"></div></div>
     <label>दिक्कत / नोट</label><input id="rpNote" maxlength="200">

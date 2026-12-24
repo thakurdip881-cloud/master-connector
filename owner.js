@@ -509,15 +509,15 @@ pageWorkers = function pageWorkers(){
       <p class="muted" id="wipeNote"></p></div>`:""}`;
   if($("#swOpen")) $("#swOpen").onclick=()=>go("swb");
   if(isOwner){
+    const joinMsg_=c=>window.__tm.joinMsg(c,""), joinSend_=(m,t,v)=>window.__tm.joinSend(m,t,v);
     const sendInvite = async (via) => {
       const m=mobDigits($("#im").value); if(!m) return toast("सही 10 अंक का मोबाइल नंबर डालें");
-      const code=newCode(), link=location.origin+location.pathname+"?join="+code;
+      const code=newCode(); try{ await teamLoad(); }catch(_){ return toast("नेट देखें, फिर दबाएँ"); }
       const b=via==="sms"?$("#invSms"):$("#inv"); b.disabled=true;
       try{
         let trialNo=0; try{ trialNo=(await getDocs(collection(db,"kyc"))).size+1; }catch(_){ trialNo=99; }
         await setDoc(doc(db,"invites",code),{role:"worker",mobile:m,trial:trialNo<=10,...(trialNo<=10?{trialNo}:{}),shift:$("#is").value,used:false,exp:Timestamp.fromDate(new Date(Date.now()+7*864e5)),by:me.uid,createdAt:serverTimestamp()});
-        const msg=`नमस्ते! MASTER CONNECTOR में जुड़ने के लिए पहले यह फ़ॉर्म भरें:\n${link}\n\nफ़ॉर्म जमा होते ही ऐप डाउनलोड करने का बटन वहीं मिल जाएगा।`;
-        const a=document.createElement("a"); a.href = via==="sms" ? `sms:+91${m}?body=${encodeURIComponent(msg)}` : `https://wa.me/91${m}?text=${encodeURIComponent(msg)}`; a.target="_blank"; a.rel="noopener"; document.body.appendChild(a); a.click(); a.remove();
+        joinSend_(m,joinMsg_(code),via);
         $("#im").value=""; toast((via==="sms"?"SMS":"WhatsApp")+" खुल रहा है — वहाँ Send दबाएँ");
       }catch(e){ toast(errMsg(e)); }
       b.disabled=false;
@@ -583,7 +583,7 @@ pageWorkers = function pageWorkers(){
     const rows = s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.id===OWNER_UID?-1:b.id===OWNER_UID?1:(a.name||"").localeCompare(b.name||"")));
     $("#wl").innerHTML = rows.map(u=>{
       const owner=u.id===OWNER_UID;
-      return `<div><div class="between"><span><b>${esc(u.name)}</b> ${owner?'<span class="pill warn">मुख्य एडमिन</span>':u.canEdit?'<span class="pill warn">एडमिन अनुमति</span>':''} ${u.status==="pending"?'<span class="pill warn">⏳ मंज़ूरी बाकी</span>':u.active===false?'<span class="pill bad">बंद</span>':''}<br><span class="muted">${esc(showId(u.email))} · ${shiftName(u.shift)} शिफ्ट${u.role==="trainee"?" · ट्रेनी":""}</span></span></div>
+      return `<div><div class="between"><span><b>${esc(u.name)}</b> ${owner?'<span class="pill warn">मुख्य एडमिन</span>':u.canEdit?'<span class="pill warn">👔 टीम लीडर</span>':''} ${u.status==="pending"?'<span class="pill warn">⏳ मंज़ूरी बाकी</span>':u.active===false?'<span class="pill bad">बंद</span>':''}<br><span class="muted">${esc(showId(u.email))} · ${shiftName(u.shift)} शिफ्ट${u.role==="trainee"?" · ट्रेनी":""}</span></span></div>
       ${isOwner&&!owner?`<div class="muted kpw" data-uid="${u.id}" style="margin-top:4px">${u.pw?pwRow(u.pw):"🔑 पासवर्ड देख रहा है…"}</div>`:""}
       ${!owner&&payText(u.pay)?`<div class="muted" style="margin-top:4px">💰 ${esc(payText(u.pay))}</div>`:""}
       ${isOwner&&owner?`<div class="row" style="margin-top:8px"><button class="sec sm" data-a="name" data-id="${u.id}">✏️ मेरा नाम बदलें</button></div>`:""}
@@ -592,7 +592,7 @@ pageWorkers = function pageWorkers(){
         <button class="sec sm" data-a="shift" data-id="${u.id}">शिफ्ट बदलें</button>
         <button class="sec sm" data-a="pay" data-id="${u.id}">💰 सैलरी/कमीशन/टारगेट</button>
         <button class="sec sm" data-a="note" data-id="${u.id}">⭐ तारीफ़ / ⚠️ सलाह</button>
-        <button class="sec sm" data-a="perm" data-id="${u.id}">${u.canEdit?"अनुमति हटाएँ":"एडमिन अनुमति दें"}</button>
+        <button class="sec sm" data-a="perm" data-id="${u.id}">${u.canEdit?"👔 टीम लीडर ✔ (हटाएँ)":"👔 टीम लीडर बनाएँ"}</button>
         <button class="sm" data-a="ref" data-id="${u.id}" style="background:#0e8a6a">🆔 सारथी ID / लिंक</button>
         <button class="sec sm" data-a="pwr" data-id="${u.id}">🔁 नया पासवर्ड</button>
         <button class="sm" data-a="tg" data-id="${u.id}" style="background:${u.tgLinked?"#0a7d3b":"#229ED9"}">✈️ ${u.tgLinked?"Telegram ✔":"Telegram जोड़ें"}</button>
@@ -609,7 +609,7 @@ pageWorkers = function pageWorkers(){
       try{
         if(b.dataset.a==="shift") await updUser(u.id,{shift:u.shift==="evening"?"morning":"evening"});
         if(b.dataset.a==="kind"){ const so=u.kind==="soft"; if(!confirm(so?u.name+" को वापस मार्केटिंग वाला सारथी बनाएँ?":u.name+" को सॉफ़्टवेयर वाला सारथी बनाएँ? उसके ऐप में लाभ मित्र की जगह \"मेरा काम\" दिखेगा।")) return; await updUser(u.id,{kind:so?"":"soft"}); }
-        if(b.dataset.a==="perm"){ if(!confirm(u.canEdit?"इस व्यक्ति से एडमिन अनुमति हटाएँ?":"इस व्यक्ति को बदलाव करने की अनुमति दें?")) return; await updUser(u.id,{canEdit:!u.canEdit}); }
+        if(b.dataset.a==="perm"){ if(!confirm(u.canEdit?"इसे टीम लीडर से हटाएँ? इसकी टीम के लोग बने रहेंगे।":"इसे टीम लीडर बनाएँ?\nयह सिर्फ़ अपने जोड़े लोग देखेगा। आपके लोग, नंबर और डेटा नहीं दिखेगा।")) return; await updUser(u.id,{canEdit:!u.canEdit}); }
         if(b.dataset.a==="del"){ if(!mcDelOn()) return; if(!confirm("🗑️ "+(u.name||"इस व्यक्ति")+" को पूरी तरह हटाएँ?\nवह लॉगिन नहीं कर पाएगा। यह वापस नहीं आएगा।")) return;
           await deleteDoc(r); toast("🗑️ हटाया: "+(u.name||"")); return; }
         if(b.dataset.a==="kyc"){ return showKyc(u); }
