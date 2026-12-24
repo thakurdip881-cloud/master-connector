@@ -1,0 +1,44 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📘 मेरा रिकॉर्ड — कैसे बना</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#e8eefc;font:18px/1.7 system-ui,"Noto Sans Devanagari",sans-serif;padding:14px}
+h1{font-size:23px;margin:4px 0 2px}
+.sub{color:#9fb3d9;font-size:15px;margin:0 0 14px}
+.card{background:#111c33;border:2px solid #243a63;border-radius:16px;padding:14px 15px;margin:12px 0}
+.card h2{font-size:20px;margin:0 0 8px;color:#ffd96b}
+.row{margin:9px 0}
+.lab{display:inline-block;background:#1b2b4d;color:#8fd0ff;border-radius:8px;padding:2px 9px;font-size:14px;font-weight:700;margin-bottom:3px}
+.val{display:block;margin-top:3px}
+.file{font-family:monospace;font-size:14px;color:#b8c7e6;background:#0a1324;border-radius:8px;padding:6px 9px;word-break:break-word}
+.fix{border-left:4px solid #22c55e;padding-left:10px}
+.date{color:#8aa0c8;font-size:14px;float:right}
+.foot{color:#7f93b8;font-size:14px;text-align:center;margin:18px 0 6px}
+.srch{width:100%;padding:11px 13px;font-size:17px;border-radius:12px;border:2px solid #243a63;background:#0a1324;color:#fff;margin-bottom:10px}
+</style></head><body>
+<h1>📘 मेरा रिकॉर्ड — हर चीज़ कैसे बनी</h1>
+<p class="sub" id="sub"></p>
+<input class="srch" id="s" placeholder="🔍 ढूँढें (जैसे: बटन, स्क्रीन, लिंक)">
+<div id="list">लोड हो रहा है…</div>
+<p class="foot">यह रिकॉर्ड आपके अपने सिस्टम में सेव है · कभी नहीं भूलता · नई चीज़ें यहीं जुड़ती जाएँगी</p>
+<script>
+const esc=s=>String(s==null?"":s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let DATA=[];
+function draw(q){
+  q=(q||"").trim().toLowerCase();
+  const L=DATA.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));
+  document.getElementById("list").innerHTML=L.map(x=>`<div class="card">
+    <h2>${esc(x.naam)}<span class="date">${esc(x.tareekh||"")}</span></h2>
+    <div class="row"><span class="lab">यह क्या है</span><span class="val">${esc(x.kya)}</span></div>
+    <div class="row"><span class="lab">कैसे काम करता है</span><span class="val">${esc(x.kaise)}</span></div>
+    <div class="row"><span class="lab">कौन सी फ़ाइल</span><div class="file">${esc(x.file)}</div></div>
+    <div class="row fix"><span class="lab">टूट जाए तो</span><span class="val">${esc(x.toote_to)}</span></div>
+  </div>`).join("")||"<p>कुछ नहीं मिला.</p>";
+}
+fetch("record.json?t="+Date.now()).then(r=>r.json()).then(d=>{
+  DATA=d.items||[]; document.getElementById("sub").textContent=(d.note||"")+" (अपडेट: "+(d.updated||"")+")";
+  draw("");
+}).catch(e=>{document.getElementById("list").textContent="रिकॉर्ड लोड नहीं हुआ.";});
+document.getElementById("s").oninput=e=>draw(e.target.value);
+</script></body></html>
