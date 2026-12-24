@@ -105,10 +105,10 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="22";
+const OWN_V="23";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
-let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=2").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend};"); }).catch(e=>{ __tmP=null; throw e; }));
-let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=1").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
+let __tmP=null; const teamLoad=()=>__tmP||(__tmP=fetch("team.js?v=3").then(r=>{ if(!r.ok) throw new Error("team.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__tm={pageTeam,teamOwner,joinMsg,joinSend,invRow,invBind};"); }).catch(e=>{ __tmP=null; throw e; }));
+let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=1").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ return isOwner?t:fetch("sarthi.js?v=1").then(r=>{ if(!r.ok) throw new Error("sarthi.js "+r.status); return r.text(); }).then(x=>t+"\n;"+x+"\n;window.__sp={social:pageSocial,baat:pageBaat,rec:pageRec};window.__sarthi=sarthiShuru;"); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
 const isSoft=()=>!canEdit && !!profile && profile.kind==="soft";
@@ -334,6 +334,8 @@ function showLogin(){
     <div style="border:2px solid #2e9d5a;border-radius:12px;padding:10px;margin-top:12px"><b>🆕 मेरे पास कोड है (नया जुड़ना)</b><div class="row" style="gap:6px;margin-top:6px"><input id="jcT" placeholder="WhatsApp वाला कोड" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1"><button type="button" class="ok" id="jcG" style="width:auto">आगे</button></div></div>
     <p class="muted" style="margin-top:12px"> एडमिन (Gmail) पासवर्ड भूले? <a href="#" id="fp">रीसेट लिंक भेजें</a></p>
     <div class="row" style="margin-top:8px;gap:6px"><button class="sec sm" id="hpw" style="flex:1">🔑 पासवर्ड भूल गए (वर्कर)</button><button class="sec sm" id="hmob" style="flex:1">📱 मोबाइल नंबर बदल गया</button></div></div>`;
+  /* 🔊 24-12 मालिक: "लॉगिन के समय AI इंसान की तरह समझाए" */
+  { const T="राम राम! कैसे हैं आप? चलिए, साथ में लॉगिन कर लेते हैं। ऊपर अपना मोबाइल नंबर लिखिए। पासवर्ड याद नहीं है? कोई बात नहीं, नीले बटन से बिना पासवर्ड भी हो जाएगा। और अगर आप पहली बार आए हैं, तो नीचे हरे बॉक्स में WhatsApp वाला कोड डाल दीजिए।", b=document.createElement("button"); b.className="sec"; b.type="button"; b.style.cssText="width:100%;margin:6px 0"; b.textContent="🔊 बोलकर समझाओ"; b.onclick=()=>wcSay(T); app.querySelector(".card h3").after(b); if(NATIVE&&NATIVE.speak&&!sessionStorage.getItem("lgBol")){ sessionStorage.setItem("lgBol","1"); setTimeout(()=>{ try{ NATIVE.speak(T); }catch(_){} },900); } }
   $("#jcG").onclick=()=>{ const t=$("#jcT").value, m=t.match(/join=([\w-]{16,40})/)||t.match(/(?:^|\s)([\w-]{20})(?:\s|$)/); if(!m) return toast("कोड पूरा चिपकाएँ (20 अक्षर)"); location.href=location.pathname+"?join="+m[1]; };
   $("#hpw").onclick = () => helpForm("pw"); $("#hmob").onclick = () => helpForm("mob");
   $("#pwEye").onclick = () => { const p=$("#pw"); p.type = p.type==="password" ? "text" : "password"; };
@@ -358,7 +360,7 @@ function showLogin(){
     m.style.display="block"; m.textContent="✈️ आपके Telegram में बटन भेज रहे हैं… (1 मिनट तक लग सकता है)";
     const stop = onSnapshot(ref, async s => { const v=s.data(); if(!v) return;
       if(v.st==="sent") m.textContent="📩 अब Telegram खोलें → MASTER CONNECTOR बॉट में ✅ \"हाँ लॉगिन "+(v.k||"")+"\" दबाएँ।\nयहाँ अपने-आप लॉगिन हो जाएगा।";
-      if(v.st==="err"){ stop(); b.disabled=false; m.textContent="⚠️ "+(v.err||"नहीं हो पाया"); deleteDoc(ref).catch(()=>{}); }
+      if(v.st==="err"){ stop(); b.disabled=false; m.textContent="⚠️ "+(v.err||"नहीं हो पाया"); if(/^\w{5,40}$/.test(v.bot||"")){ const a=document.createElement("a"); a.href="https://t.me/"+v.bot; a.target="_blank"; a.rel="noopener"; a.innerHTML='<button type="button" style="width:100%;margin-top:8px;background:#229ed9">✈️ Telegram बॉट खोलो</button>'; m.appendChild(a); } deleteDoc(ref).catch(()=>{}); }
       if(v.st==="ok" && v.ct){ stop(); m.textContent="✅ लॉगिन हो रहा है…"; try{ await signInWithCustomToken(auth, v.ct); }catch(e){ b.disabled=false; m.textContent="⚠️ लॉगिन नहीं हुआ — फिर से दबाएँ"; } deleteDoc(ref).catch(()=>{}); }
     }, () => { b.disabled=false; m.textContent="⚠️ नेट देखें और फिर दबाएँ"; });
     setTimeout(() => { try{ stop(); }catch(_){} if(b.disabled){ b.disabled=false; m.textContent="⌛ 10 मिनट हो गए — फिर से दबाएँ"; deleteDoc(ref).catch(()=>{}); } }, 10*60e3);
@@ -368,7 +370,7 @@ function showLogin(){
 
 /* ---------- वर्कर खुद जुड़े: WhatsApp वाला लिंक (?join=CODE) ---------- */
 async function showJoin(){
-  clearSubs(); nav.classList.add("hidden"); $("#logoutBtn").classList.add("hidden"); $("#who").textContent = "नया वर्कर";
+  clearSubs(); nav.classList.add("hidden"); $("#logoutBtn").classList.add("hidden"); $("#who").textContent = "नए सारथी";
   app.innerHTML = `<div class="card">लिंक जाँच रहा है…</div>`;
   let inv = null;
   try{ const s = await getDoc(doc(db,"invites",JOIN_CODE)); inv = s.exists() ? s.data() : null; }catch(e){}
@@ -376,7 +378,7 @@ async function showJoin(){
   if(!inv || expired){ app.innerHTML = `<div class="card"><h3>लिंक काम नहीं कर रहा</h3><p class="muted">${!inv?"यह लिंक सही नहीं है।":inv.used?"यह लिंक पहले ही इस्तेमाल हो चुका है।":"इस लिंक का समय खत्म हो गया।"} एडमिन से नया लिंक माँगें।</p><button class="sec" id="toLogin" style="width:100%">लॉगिन पेज</button></div>`; $("#toLogin").onclick=()=>{ location.href=location.pathname; }; return; }
   const mob = inv.mobile || "";
   app.innerHTML = `<div class="card">${DIYA(140)}<h3>👋 MASTER CONNECTOR में जुड़ें</h3>
-    <p class="muted">यह फ़ॉर्म एक बार भरना है। एडमिन की मंज़ूरी के बाद ऐप में इसी मोबाइल नंबर और पासवर्ड से लॉगिन करेंगे।</p>
+    <p class="muted">इसी मोबाइल नंबर और पासवर्ड से बाद में ऐप में लॉगिन करेंगे।</p>
     <label class="req">मोबाइल नंबर</label><input id="jm" value="${esc(mob)}" inputmode="numeric" maxlength="10" placeholder="10 अंक का मोबाइल नंबर"><p class="muted">नंबर बदलना हो तो यहाँ ठीक कर दें — इसी नंबर से लॉगिन होगा।</p>
     <label class="req">पूरा नाम (ID जैसा)</label><input id="jn" autocomplete="name">
     <label class="req">जन्म तिथि (दिन-महीना-साल)</label><input id="jd" type="text" inputmode="numeric" maxlength="10" placeholder="जैसे: 15-08-1995" autocomplete="bday">
@@ -418,19 +420,17 @@ async function showJoin(){
       $("#jg").textContent = "✅ जुड़ गया — बदलना हो तो दबाएँ"; $("#jgHint").textContent = "✔ यह Gmail पक्की (verified) है और आपके अकाउंट से जुड़ेगी।";
     }catch(e){ if(!String(e.code||"").includes("popup-closed")) { const c=String(e.code||""); $("#je").readOnly=false; $("#je").placeholder="अपनी Gmail यहाँ लिखें"; $("#je").focus(); $("#jgHint").textContent="Google अभी नहीं खुला — अपनी Gmail खुद लिख दें।"; toast(c.includes("operation-not-allowed")||c.includes("unauthorized-domain") ? "Google अभी चालू नहीं — नीचे Gmail खुद लिखें" : errMsg(e)); } }
   };
-  if(inv.trial!==false){ app.querySelectorAll(".req").forEach(l=>l.classList.remove("req")); const c=app.querySelector(".card"); const d=document.createElement("div"); d.style.cssText="background:#fff4e0;border:2px dashed #e69500;border-radius:12px;padding:10px;margin:8px 0;font-weight:700"; d.textContent=`🧪 ट्रायल फ़ॉर्म (${+inv.trialNo||1}/10) — अभी सिर्फ़ मोबाइल, नाम और सहमति ✔ ज़रूरी, बाकी जितना हो सके भरें।`; c.insertBefore(d, c.querySelector("label"));
-    const tb=document.createElement("button"); tb.type="button"; tb.textContent="🧪 नकली डेटा अपने-आप भरें (सिर्फ़ जाँच के लिए)"; tb.style.cssText="width:100%;background:#e69500;margin-bottom:6px"; c.insertBefore(tb, d.nextSibling);
-    tb.onclick=()=>{ const n=Math.floor(Math.random()*900)+100, set=(id,v)=>{ const e=$(id); if(e){ e.value=v; e.dispatchEvent(new Event("input")); } };
-      set("#jn","Test Worker "+n); set("#jd","15-08-1995"); if(!$("#je").readOnly) set("#je",`test${n}@gmail.com`); set("#jtg",`test_worker${n}`);
-      $("#jt").value="aadhaar"; set("#ji","2345 6789 "+String(1000+n).slice(-4)); $("#jhr").value="8";
-      if(!$("#jad").value) set("#jad","Test Address, Kalyan East, Thane, Maharashtra 421306"); $("#jc").checked=true;
-      toast("🧪 नकली डेटा भर गया — अब फ़ॉर्म जमा करें दबाएँ"); }; }
+  /* 🪜 24-12 मालिक: "पहली बार लिंक पर छोटा फ़ॉर्म, फिर ऐप (APK), 1 हफ़्ते बाद बाकी" → यहाँ सिर्फ़ नाम, नंबर, जन्म तिथि, फ़ोटो, वीडियो, सहमति; ID/पता/UPI दूसरे फ़ॉर्म में */
+  try{ if(!inv.openAt) updateDoc(doc(db,"invites",JOIN_CODE),{openAt:serverTimestamp()}).catch(()=>{}); }catch(_){}
+  if(inv.trial!==false){ const chhup=id=>{ const e=$(id); if(!e) return; e.style.display="none"; let p=e.previousElementSibling; if(p&&p.tagName==="LABEL") p.style.display="none"; }; ["#jg","#je","#jgHint","#jhl","#jhlHint","#jad","#jtg","#jt","#ji","#jiHint","#jf","#jhr"].forEach(chhup);
+    const c=app.querySelector(".card"), d=document.createElement("div"); d.style.cssText="background:#e6f6ee;border:2px solid #0e8a6a;border-radius:12px;padding:10px;margin:8px 0"; d.innerHTML=`<b>🪜 पहली सीढ़ी (2 मिनट)</b><br>नाम, नंबर, जन्म तिथि, अपनी फ़ोटो और 30 सेकंड का वीडियो। ID, पता और पेमेंट की जानकारी अभी नहीं चाहिए।<button type="button" class="sec" id="jBol" style="width:100%;margin-top:8px">🔊 बोलकर समझाओ</button>`; c.insertBefore(d,c.querySelector("label")); $("#jBol").onclick=()=>wcSay("राम राम! बहुत अच्छा लगा कि आप हमारे साथ जुड़ रहे हैं। बस पाँच छोटी चीज़ें हैं। नंबर देख लीजिए, अपना नाम और जन्म तिथि लिखिए, एक सेल्फ़ी लीजिए। फिर वीडियो वाला बटन दबाकर नीचे लिखी लाइन बोल दीजिए। आख़िर में टिक लगाकर हरा बटन दबा दीजिए। हो गया!");
+    $("#jvHint").innerHTML='बटन दबाकर कैमरे में देखें और बोलें:<br><b>"मेरा नाम ____ है। आज ____ तारीख़ है। मैं अपनी मर्ज़ी से 30% Partner के साथ सारथी का काम करना चाहता/चाहती हूँ। मैं रोज़ ड्यूटी और रिपोर्ट भेजूँगा/भेजूँगी।"</b>'; }
   let home=null;
   $("#jhl").onclick = () => { if(!navigator.geolocation) return toast("इस फ़ोन में लोकेशन नहीं चलती"); $("#jhlHint").textContent="⏳ लोकेशन ले रहा है…";
     navigator.geolocation.getCurrentPosition(async p=>{ home={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}; $("#jhl").textContent="✅ लाइव लोकेशन मिल गई (दोबारा लेने के लिए दबाएँ)"; $("#jhlHint").textContent=`✔ जगह सेव होगी (सटीकता ~${home.acc} मीटर)`;
       if(!$("#jad").value.trim()){ try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=hi,en&lat=${home.lat}&lon=${home.lng}`); const j=await r.json(); if(j&&j.display_name && !$("#jad").value.trim()) $("#jad").value=j.display_name.slice(0,200); }catch(_){} } },
       ()=>{ $("#jhlHint").textContent="⚠️ लोकेशन नहीं मिली — Location चालू करके Allow दें, फिर दोबारा दबाएँ"; },{enableHighAccuracy:true,timeout:20000,maximumAge:0}); };
-  setTimeout(()=>$("#jhl").click(), 800);
+  if(inv.trial===false) setTimeout(()=>$("#jhl").click(), 800);
   let vidBlob=null, vRec=null, vStream=null, vTimer=null;
   const vStop = () => { try{ if(vRec && vRec.state!=="inactive") vRec.stop(); }catch(_){} clearInterval(vTimer); };
   $("#jvBtn").onclick = async () => {
@@ -445,10 +445,11 @@ async function showJoin(){
     vRec.onstop = () => { vStream.getTracks().forEach(t=>t.stop()); vidBlob = new Blob(parts,{type:(vRec.mimeType||"video/webm").split(";")[0]});
       v.srcObject=null; v.src=URL.createObjectURL(vidBlob); v.muted=false; v.controls=true;
       const kb=Math.round(vidBlob.size/1024);
-      if(vidBlob.size>700000){ vidBlob=null; $("#jvHint").textContent="⚠️ वीडियो बहुत बड़ा बना — दोबारा रिकॉर्ड करें"; }
+      if(Date.now()-vT0<8000){ vidBlob=null; $("#jvHint").textContent="⚠️ वीडियो बहुत छोटा रहा, पूरी लाइन बोलिए (कम से कम 8 सेकंड)"; }
+      else if(vidBlob.size>700000){ vidBlob=null; $("#jvHint").textContent="⚠️ वीडियो बहुत बड़ा बना — दोबारा रिकॉर्ड करें"; }
       else $("#jvHint").textContent=`✅ वीडियो तैयार (${kb} KB) — देख लें, ठीक न हो तो दोबारा रिकॉर्ड करें`;
       $("#jvBtn").textContent="🔁 दोबारा रिकॉर्ड करें"; };
-    vidBlob=null; vRec.start(1000); let left=30; $("#jvBtn").textContent=`⏹ रोकें (${left})`; $("#jvHint").textContent="🔴 रिकॉर्डिंग चालू — चेहरा कैमरे में रखें, अपना नाम और काम बोलें";
+    vidBlob=null; const vT0=Date.now(); vRec.start(1000); let left=30; $("#jvBtn").textContent=`⏹ रोकें (${left})`; $("#jvHint").textContent="🔴 रिकॉर्डिंग चालू — चेहरा कैमरे में रखें, अपना नाम और काम बोलें";
     vTimer=setInterval(()=>{ left--; $("#jvBtn").textContent=`⏹ रोकें (${left})`; if(left<=0) vStop(); },1000);
   };
   $("#jgo").onclick = async () => {
@@ -458,18 +459,18 @@ async function showJoin(){
     if(!m) return toast("सही 10 अंक का मोबाइल नंबर डालें");
     if(name.length<3) return toast("अपना पूरा नाम लिखें");
     const T = inv.trial!==false;
-    const age=ageYears(dob); if((!T||$("#jd").value) && (age<18 || age>80)) return toast("सही जन्म तिथि डालें (18 साल या ज़्यादा)");
+    const age=ageYears(dob); if((age<18 || age>80)) return toast("सही जन्म तिथि डालें (18 साल या ज़्यादा)");
     if(!gUser && mail && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(mail)) return toast($("#je").readOnly ? "🔗 Google से ईमेल जोड़ें बटन दबाएँ" : "सही Gmail लिखें");
     if((!T||idRaw) && idt==="aadhaar" && !/^[2-9]\d{11}$/.test(idRaw)){ $("#ji").focus(); return toast(idRaw.length!==12 ? `आधार 12 अंक का होना चाहिए — अभी ${idRaw.length} अंक हैं` : "आधार 0 या 1 से शुरू नहीं होता — नंबर दोबारा देखें"); }
     if((!T||idRaw) && idt==="pan" && !/^[A-Z]{5}\d{4}[A-Z]$/.test(idRaw)) return toast("PAN सही नहीं (जैसे ABCDE1234F)");
     if((!T||idRaw) && idRaw.length<6) return toast("ID नंबर सही डालें");
     if(!T && !$("#jf").files[0]) return toast("ID की फ़ोटो लगाएँ");
-    if(!T && !$("#js").files[0]) return toast("लाइव फ़ोटो (सेल्फ़ी) लें");
+    if(!$("#js").files[0]) return toast("लाइव फ़ोटो (सेल्फ़ी) लें");
     const hours=+$("#jhr").value; if(!T && ![2,4,8,10,12].includes(hours)) return toast("💼 जॉब टाइटल (घंटे) चुनें");
     if(!T && !home) return toast("📍 घर की लाइव लोकेशन लें (Location चालू करें)");
     const addr=$("#jad").value.trim().replace(/\s+/g," "); if((!T||addr) && addr.length<10) return toast("🏠 घर का पूरा पता लिखें");
     const tg=$("#jtg").value.trim().replace(/^@?/,""); if(tg && !/^[A-Za-z0-9_]{5,32}$/.test(tg)) return toast("Telegram ID सही नहीं — जैसे @dilip_kumar (5+ अक्षर)");
-    if(!T && !vidBlob) return toast("🎥 30 सेकंड का लाइव वीडियो रिकॉर्ड करें");
+    if(!vidBlob) return toast("🎥 30 सेकंड का लाइव वीडियो रिकॉर्ड करें");
     if(!$("#jc").checked) return toast("सहमति वाले डिब्बे पर ✔ लगाएँ");
     const b=$("#jgo"); b.disabled=true; b.textContent="जमा हो रहा है…";
     let idImg, selfie;
@@ -493,7 +494,7 @@ async function showJoin(){
       try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"🆕 नया वर्कर फ़ॉर्म — "+name,_template:"table",_captcha:"false","नाम":name,"मोबाइल":m,"Gmail":mail,"जॉब (घंटे)":hours+" घंटा","Telegram":tg?"@"+tg:"—","घर का पता":addr,"घर की लोकेशन":home?`https://maps.google.com/?q=${home.lat},${home.lng}`:"—","जन्म तिथि":$("#jd").value,"ID":(ID_TYPES[idt]||idt)+" (आखिरी 4: "+idRaw.slice(-4)+")","शिफ्ट":inv.shift==="evening"?"शाम":"सुबह","समय":new Date().toLocaleString("hi-IN"),"मंज़ूरी के लिए":"https://thakurdip881-cloud.github.io/master-connector/ → वर्कर टैब"})}).catch(()=>{}); }catch(_){}
       try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(e){}
       app.innerHTML = `<div class="card">${DIYA(110)}<h3>✅ फ़ॉर्म जमा हो गया, ${esc(name)}!</h3>
-        <p>एडमिन आपकी जानकारी देखकर मंज़ूरी देंगे। तब तक ऐप डाउनलोड कर लें:</p>
+        <p>अब दूसरी सीढ़ी: यह ऐप फ़ोन में डाल लीजिए। 2 मिनट में आपका खाता अपने-आप चालू हो जाएगा, फिर नीचे वाले नंबर और पासवर्ड से लॉगिन कीजिए।</p>
         <a href="${APK_URL}"><button class="ok" style="width:100%">📥 MASTER CONNECTOR ऐप डाउनलोड करें</button></a>
         <p>1. ऐप इंस्टॉल करें (फ़ोन पूछे तो Allow)।<br>2. Location और Notification की अनुमति दें।<br>3. मंज़ूरी के बाद लॉगिन: मोबाइल <b>${m}</b> और पासवर्ड <b>${esc(pw)}</b> <button class="pwcp" data-pw="${esc(pw)}" style="padding:2px 10px;font-size:13px;width:auto">📋 कॉपी</button>${GOOGLE_ON?" — या सीधे <b>Google से लॉगिन</b>":""}।<br>4. <b>ड्यूटी शुरू करें</b> दबाएँ।</p></div>`;
     }catch(e){
@@ -593,21 +594,21 @@ async function workerFupNag(){ try{
 }catch(_){} }
 
 const TABS_ADMIN = [["nine","☷","9 खाने"],["home","🏠","होम"],["workers","👥","वर्कर"],["tour","🧳","ग्राहक"],["cmd","📢","कमांड"],["files","📁","फ़ाइलें"],["dip","⚡","DIP"]];
-const TABS_WORKER = [["nine","☷","6 खाने"],["duty","🕘","ड्यूटी"],["tour","🧳","मेरे ग्राहक"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // वर्कर: 3 पेज + 🤖 AI (सूचना ऊपर लाल पट्टी में आती है)   // वर्कर: DIP/लाइव/कॉल/स्क्रीन नहीं — वे सिर्फ़ मालिक के पास
+const TABS_WORKER = [["nine","🏠","घर"],["duty","🕘","ड्यूटी"],["tour","🧳","ज्वाइनिंग"],["baat","💬","मालिक"],["ai","🤖","AI"]];   // 24-12 मालिक: सारथी के 6 बॉक्स (घर पर); नीचे रोज़ वाले
 const TABS_SOFT = [["nine","☷","6 खाने"],["duty","🕘","ड्यूटी"],["soft","💻","मेरा काम"],["files","📁","फ़ाइलें"],["ai","🤖","AI से बात"]];   // 💻 सॉफ़्टवेयर वाला सारथी: लाभ मित्र वाला हिस्सा नहीं
 let pageSubs = [];
 const clearPage = () => { pageSubs.forEach(u=>{try{u()}catch(e){}}); pageSubs=[]; };
 const psub = u => pageSubs.push(u);
 
 function buildNav(){
-  const tabs = canEdit ? TABS_ADMIN : isSoft() ? TABS_SOFT : profile&&profile.canEdit===true ? [["team","👥","मेरी टीम"],...TABS_WORKER.filter(t=>t[0]!=="files")] : TABS_WORKER;
+  const tabs = canEdit ? TABS_ADMIN : isSoft() ? TABS_SOFT : profile&&profile.canEdit===true ? [["team","👥","मेरी टीम"],...TABS_WORKER] : TABS_WORKER;
   nav.innerHTML = tabs.map(([k,i,t])=>`<button data-k="${k}"><b>${i}</b>${t}</button>`).join("");
   nav.classList.remove("hidden");
   nav.querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.k));
   go(tabs[0][0]);
   if(!canEdit) liveListen();
   if(isOwner) teamLoad().then(()=>window.__tm.teamOwner()).catch(()=>{});
-  saathLoad().then(()=>canEdit?window.__saathO():window.__saathW()).catch(()=>{});   // 🤝 24-12: कौन किस पेज पर + साथ जाकर समझाना
+  saathLoad().then(()=>{ if(canEdit) return window.__saathO(); window.__saathW(); return window.__sarthi&&window.__sarthi(); }).catch(()=>{});   // 🤝 24-12: कौन किस पेज पर + साथ जाकर समझाना
   { const p=new URLSearchParams(location.search).get("p"); if(p && !window.__pDone){ window.__pDone=1; const k=tabs.some(t=>t[0]===p)?p:(canEdit&&["duty"].includes(p))?"workers":""; if(k) go(k); } }
 }
 // 🔊 AI से सुनें — हर पेज बोलकर समझाए (फ़ोन की अपनी आवाज़, डेटा नहीं लगता)
@@ -673,8 +674,8 @@ const PAATH7=[["ऐप को पहचानें",["ऊपर के 6 खा
   ["AI से सीखें",["🤖 AI से बात दबाएँ और बोलकर सवाल पूछें।","काम की कोई भी बात समझ न आए तो AI से पूछें।","पैसे या पासवर्ड की बात खुद तय न करें — मालिक से पूछें।"]],
   ["Telegram से जुड़ें",["✈️ मालिक से बात दबाकर Telegram खोलें।","अपना Telegram ID प्रोफ़ाइल में सही रखें।","ज़रूरी बात Telegram पर ही भेजें।"]],
   ["पूरा दिन खुद करें",["ड्यूटी शुरू से रिपोर्ट तक पूरा दिन खुद करें।","आज के सारे सदस्यों से बात पूरी करें।","7 दिन पूरे — मालिक आगे का काम (Google ID) देंगे।"]]];
-const NINE_W=[["duty","🕘","ड्यूटी","काम शुरू/खत्म दबाएँ, रिपोर्ट भरें"],["tour","🧳","मेरे सदस्य","अपना लिंक भेजें, अपने सदस्य देखें"],["files","📁","फ़ाइलें","मालिक की भेजी फ़ाइलें"],
-  ["ai","🤖","AI से बात","कुछ भी पूछें, बोलकर"],["#tg","✈️","मालिक से बात","Telegram पर सीधा संदेश"],["#say","🔊","यह पेज समझाओ","बोलकर पूरा पैनल समझाए"]];   // 22-12 मालिक: टीम साथी के 6 खाने
+const NINE_W=[["duty","🕘","ड्यूटी","शुरू, खत्म, रिपोर्ट"],["tour","🧳","ज्वाइनिंग","नए लाभ मित्र जोड़ो"],["social","📣","सोशल साइट","संदेश भेजो, पोस्ट गिनो"],
+  ["baat","💬","मालिक से बात","लिखो या स्क्रीनशॉट"],["ai","🤖","AI से बात","बोलकर पूछो"],["rec","📒","मेरा रिकॉर्ड","हाज़िरी, रिपोर्ट, ID"]];   // 24-12 मालिक: सारथी के 6 बॉक्स
 const NINE_S=[["duty","🕘","ड्यूटी","सेल्फ़ी से शुरू, काम खत्म पर बंद"],["soft","💻","मेरा काम","मालिक का दिया सॉफ़्टवेयर काम"],["files","📁","फ़ाइलें","मालिक की भेजी फ़ाइलें"],
   ["ai","🤖","AI से बात","कुछ भी पूछें, बोलकर"],["#tg","✈️","मालिक से बात","Telegram पर सीधा संदेश"],["#say","🔊","यह पेज समझाओ","बोलकर पूरा पैनल समझाए"]];
 function nineGrid(list,hint){ return `<div class="card"><h3 style="margin:0 0 8px">${hint}</h3><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">`+
@@ -708,7 +709,7 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
   $("#clX").onclick=()=>p.classList.add("hidden");
   $("#clAll").onclick=async()=>{ if($("#clAllT").value.trim()!=="हटाओ") return toast("पहले डिब्बे में 'हटाओ' लिखें");
     const b=$("#clAll"), N=$("#clAllN"); b.disabled=true;
-    const COLS=["users","kyc","kycVideo","duty","acks","dutyVid","reports","commands","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","custVid","aiQ","wreq","help","logins","pwreset","devReq","screens","screenReq","live","secrets","dipPlanReq","dipCustomers","dipDevices"];
+    const COLS=["users","kyc","kycVideo","kyc2","jaanch","duty","acks","dutyVid","reports","commands","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","custVid","aiQ","wreq","help","logins","pwreset","devReq","screens","screenReq","live","secrets","dipPlanReq","dipCustomers","dipDevices"];
     const keep=(c,d)=>(c==="users"&&(d.id===OWNER_UID||d.data().role==="admin")) || (c==="kyc"&&d.id===OWNER_UID) || (c==="secrets"&&(d.id===OWNER_UID||d.id==="tg_"+OWNER_UID)) || ((c==="refCodes"||c==="custCodes")&&d.data().uid===OWNER_UID) ||  (c==="dipDevices"&&d.data().owner===true);
     // 💾 पहले बैकअप — फ़ोन में फ़ाइल
     const out={app:"MASTER CONNECTOR",at:new Date().toISOString(),data:{}}, snaps={};
@@ -724,10 +725,11 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
     const b=$("#clGo"); b.disabled=true; let n=0;
     for(const x of sel){ $("#clN").textContent=`⏳ ${++n}/${sel.length} हटा रहा है…`;
       try{ const refs=[];
-        if(x.k==="u"){ refs.push(doc(db,"users",x.id),doc(db,"kyc",x.id),doc(db,"kycVideo",x.id)); for(const c of ["duty","acks","dutyVid","reports"]){ try{ (await getDocs(query(collection(db,c),where("uid","==",x.id)))).docs.forEach(d=>refs.push(d.ref)); }catch(_){} } }
+        if(x.k==="u"){ refs.push(doc(db,"users",x.id),doc(db,"kyc",x.id),doc(db,"kycVideo",x.id),doc(db,"kyc2",x.id),doc(db,"jaanch",x.id),doc(db,"live",x.id)); for(const c of ["duty","acks","dutyVid","reports","aiQ","wreq","followups","logins"]){ try{ (await getDocs(query(collection(db,c),where("uid","==",x.id)))).docs.forEach(d=>refs.push(d.ref)); }catch(_){} } }
         else { refs.push(doc(db,"tCustomers",x.id)); for(const c of ["tMsgs","tDocs"]){ try{ (await getDocs(query(collection(db,c),where("uid","==",x.id)))).docs.forEach(d=>refs.push(d.ref)); }catch(_){} } }
         while(refs.length){ const bt=writeBatch(db); refs.splice(0,400).forEach(r=>bt.delete(r)); await bt.commit(); } }catch(e){ toast(errMsg(e)); } }
-    $("#clN").innerHTML=`✅ ${sel.length} हटा दिए। अब इन्हें नए सिरे से जोड़ना हो तो: खाना 2 → नया सारथी जोड़ें, या 30% Partner में "जोड़ो <नाम> <नंबर>".<br><small>उनका पुराना लॉगिन (नंबर) Firebase में बचा रहता है — उसी नंबर से दोबारा फ़ॉर्म भरें तो "पहले से है" आए तो मुझे बताएँ।</small>`; b.disabled=false; };
+    try{ await setDoc(doc(db,"pLive","safai"),{at:serverTimestamp()},{merge:true}); }catch(_){}   // पुराना लॉगिन बॉट हटाता है
+    $("#clN").innerHTML=`✅ ${sel.length} हटा दिए। अब इन्हें नए सिरे से जोड़ना हो तो: खाना 2 → नया सारथी जोड़ें, या 30% Partner में "जोड़ो <नाम> <नंबर>".<br><small>उनका पुराना लॉगिन 15 मिनट में अपने-आप हट जाएगा, फिर वही नंबर दोबारा जुड़ सकता है।</small>`; b.disabled=false; };
 }
 function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
   /* 🪜 22-12 मालिक: जुड़ते समय Google ID नहीं — पहले 7 दिन AI से ट्रेनिंग/रिपोर्ट; 7 दिन अच्छा काम = तब Google ID */
@@ -781,7 +783,7 @@ function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
     if(k==="#ref") return location.reload();
     if(k==="#lang"){ try{ localStorage.setItem("mcGLang",gLang()==="en"?"hi":"en"); }catch(_){} return toast(gLang()==="en"?"Guide: English":"गाइड: हिंदी"); }
     go(k); }); }
-function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({team:()=>teamLoad().then(()=>{ if(tab==="team") window.__tm.pageTeam(); }).catch(e=>toast(errMsg(e))),soft:pageSoft,swb:pageSwBoard,nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k]();  if(window.__pgLog) window.__pgLog(k); }
+function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({social:()=>saathLoad().then(()=>window.__sp.social()),baat:()=>saathLoad().then(()=>window.__sp.baat()),rec:()=>saathLoad().then(()=>window.__sp.rec()),team:()=>teamLoad().then(()=>{ if(tab==="team") window.__tm.pageTeam(); }).catch(e=>toast(errMsg(e))),soft:pageSoft,swb:pageSwBoard,nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k]();  if(window.__pgLog) window.__pgLog(k); }
 
 /* ---------- 🖥️ स्क्रीन + 🙂 चेहरा — PC/लैपटॉप: ब्राउज़र स्क्रीन-शेयर · फ़ोन ऐप: native (MainActivity) ---------- */
 let scrStream = null, scrStopIv = null, scrStopLive = null, scrReqUnsub = null, scrFor = null, scrNativeAsked = false;
@@ -1160,6 +1162,7 @@ const stOf=(fs)=>{ const f=fs.find(x=>x.stage); return f?f.stage:"new"; };   // 
 const todayKey=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 // हर लाभ मित्र की आखिरी "अगली बात" तारीख आज या पहले → बात करनी है
 const dueFups=F=>{ const seen={}, out=[]; F.forEach(f=>{ if(seen[f.cust]) return; seen[f.cust]=1; if(f.next && f.next<=todayKey() && stOf(F.filter(x=>x.cust===f.cust))!=="done") out.push(f); }); return out; };
+const FB_PAGE="https://www.facebook.com/share/1FJjuNrZew/";   // मालिक का दिया Facebook पेज (24-12)
 const TOUR_APK="https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk";
 const tMail=(subject,data,cc)=>{ try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"table",_captcha:"false",...(cc?{_cc:cc}:{}),...data})}).catch(()=>{}); }catch(_){} };
 /* 🧳 लाभ मित्र लिस्ट — टूर वाला पूरा हिस्सा (मैसेज, लेन-देन, सूचना) हटाया; सिर्फ़ सूची (user ने कहा) */

@@ -56,6 +56,25 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // ---------- दूसरा फ़ॉर्म (7 दिन बाद, जब मालिक पक्का करे): ID, पता, UPI. सिर्फ़ मालिक और वो खुद ----------
+    match /kyc2/{uid} {
+      allow read: if isOwner() || (signed() && request.auth.uid == uid);
+      allow create: if active() && request.auth.uid == uid && me().get('pakka', false) == true
+        && request.resource.data.keys().hasOnly(['uid', 'addr', 'mail', 'idType', 'idNo', 'idImg', 'upi', 'at'])
+        && request.resource.data.uid == uid && request.resource.data.at == request.time
+        && request.resource.data.addr is string && request.resource.data.addr.size() <= 200
+        && request.resource.data.mail is string && request.resource.data.mail.size() <= 80
+        && request.resource.data.upi is string && request.resource.data.upi.size() <= 60
+        && request.resource.data.idType in ['aadhaar', 'pan', 'voter', 'dl']
+        && request.resource.data.idNo is string && request.resource.data.idNo.size() <= 20
+        && (request.resource.data.idType != 'aadhaar' || request.resource.data.idNo.matches('XXXX-XXXX-[0-9]{4}'))
+        && request.resource.data.idImg is string && request.resource.data.idImg.size() < 400000;
+      allow update: if false;
+      allow delete: if isOwner();
+    }
+    // ---------- मालिक ने किसका वीडियो/कागज़ देखकर जाँच लिया ----------
+    match /jaanch/{uid} { allow read, write: if isOwner(); }
+
     // ---------- KYC लाइव वीडियो (30 सेकंड, छोटा) — सिर्फ़ मालिक और वो खुद ----------
     match /kycVideo/{uid} {
       allow read: if isOwner() || (signed() && request.auth.uid == uid);
@@ -155,7 +174,10 @@ service cloud.firestore {
         && code.size() >= 16
         && request.resource.data.role in ['worker', 'trainee']
         && request.resource.data.used == false && request.resource.data.exp is timestamp;
-      allow update: if signed() && resource.data.used == false && resource.data.exp > request.time
+      // 👀 लिंक खुलते ही एक बार समय दर्ज (लॉगिन से पहले), और कुछ नहीं बदल सकता
+      allow update: if (resource.data.used == false && resource.data.exp > request.time && !('openAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openAt']) && request.resource.data.openAt == request.time)
+        || signed() && resource.data.used == false && resource.data.exp > request.time
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used', 'usedBy', 'usedAt'])
         && request.resource.data.used == true && request.resource.data.usedBy == request.auth.uid
         && !exists(userDoc(request.auth.uid))

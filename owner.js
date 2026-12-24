@@ -495,15 +495,12 @@ pageWorkers = function pageWorkers(){
     <p class="muted">पासवर्ड आपके रिकॉर्ड में सेव रहेगा (वर्कर लिस्ट में 🔑)। ये मोबाइल नंबर और पासवर्ड वर्कर को दे दें।</p></div>
     <div class="card" style="border:2px solid #16a34a"><h3>➕ नंबर डालिए, सही ऐप खुद जाएगा</h3>
     <div class="row" style="gap:8px"><button id="kS" class="ok" style="flex:1">🚗 सारथी</button><button id="kM" class="sec" style="flex:1">🤝 लाभ मित्र</button></div>
-    <p class="muted" id="kH" style="margin:8px 0">सारथी को मास्टर कनेक्टर ऐप (APK) और एक बार वाला कोड जाएगा।</p>
+    <p class="muted" id="kH" style="margin:8px 0">सारथी को पहले छोटे फ़ॉर्म का लिंक जाएगा, फ़ॉर्म भरते ही वहीं ऐप (APK) मिलेगा।</p>
     <label>मोबाइल नंबर</label><input id="im" inputmode="numeric" placeholder="10 अंक"><div id="kSh">
     <label>शिफ्ट</label><select id="is"><option value="morning">सुबह</option><option value="evening">शाम</option></select></div>
     <div class="row" style="margin-top:12px"><button class="ok" id="inv" style="flex:1">📲 WhatsApp पर भेजें</button><button class="sec" id="invSms" style="flex:1">💬 SMS से भेजें</button></div>
     <div class="list" id="invList" style="margin-top:10px"></div></div>`:""}
     ${isOwner?`<button id="swOpen" style="width:100%;margin-bottom:10px;background:#1c7ed6">💻 सॉफ़्टवेयर टीम: काम दें, हाल देखें</button>`:""}<div class="card"><div class="between"><h3 style="margin:0">सभी लोग</h3>${delSwBtn()}</div><div class="list" id="wl" style="margin-top:8px"></div></div>
-    ${isOwner?`<div class="card" style="border:2px dashed #e69500"><h3>🧪 ट्रायल फ़ॉर्म रीसेट</h3>
-      <p class="muted">सिर्फ़ ट्रायल (पहले 10) फ़ॉर्म वाले वर्कर, उनकी KYC/फ़ोटो/वीडियो, ड्यूटी और ट्रायल बुलावे हटेंगे। असली वर्कर नहीं हटेंगे। इसके बाद गिनती फिर 1/10 से शुरू होगी।</p>
-      <div><button id="trialReset" style="width:100%;background:#e69500">🧪 ट्रायल डेटा रीसेट करें</button></div><p class="muted" id="trialNote"></p></div>`:""}
     ${isOwner?`<div class="card" style="border:2px solid #c0262d"><h3>🧹 पुराना डेटा साफ़ करें</h3>
       <p class="muted">आपको छोड़कर सारे वर्कर/कर्मचारी, उनकी KYC-फ़ोटो-वीडियो, ड्यूटी रिपोर्ट, कमांड, फ़ाइलें, WhatsApp बुलावे और DIP ग्राहक लिस्ट (Device, ट्रायल, अर्ज़ी) हमेशा के लिए हट जाएँगे। DIP चालू/बंद सेटिंग बनी रहेगी।</p>
       <label>पक्का करने के लिए लिखें: <b>हटाओ</b></label><input id="wipeTxt" autocomplete="off">
@@ -519,8 +516,7 @@ pageWorkers = function pageWorkers(){
       const code=newCode(); try{ await teamLoad(); }catch(_){ return toast("नेट देखें, फिर दबाएँ"); }
       const b=via==="sms"?$("#invSms"):$("#inv"); b.disabled=true;
       try{
-        let trialNo=0; try{ trialNo=(await getDocs(collection(db,"kyc"))).size+1; }catch(_){ trialNo=99; }
-        await setDoc(doc(db,"invites",code),{role:"worker",mobile:m,trial:trialNo<=10,...(trialNo<=10?{trialNo}:{}),shift:$("#is").value,used:false,exp:Timestamp.fromDate(new Date(Date.now()+7*864e5)),by:me.uid,createdAt:serverTimestamp()});
+        await setDoc(doc(db,"invites",code),{role:"worker",mobile:m,trial:true,sentBy:via,sentAt:Date.now(),shift:$("#is").value,used:false,exp:Timestamp.fromDate(new Date(Date.now()+7*864e5)),by:me.uid,createdAt:serverTimestamp()});
         joinSend_(m,joinMsg_(code),via);
         $("#im").value=""; toast((via==="sms"?"SMS":"WhatsApp")+" खुल रहा है — वहाँ Send दबाएँ");
       }catch(e){ toast(errMsg(e)); }
@@ -530,11 +526,10 @@ pageWorkers = function pageWorkers(){
     $("#invSms").onclick = () => sendInvite("sms");
     psub(onSnapshot(query(collection(db,"invites"),orderBy("createdAt","desc"),limit(10)), s => {
       const el=$("#invList"); if(!el) return;
-      el.innerHTML = s.docs.map(d=>{ const v=d.data(); const st=v.used?'<span class="pill ok">✅ जुड़ गया</span>':(toD(v.exp)||0)<Date.now()?'<span class="pill bad">समय खत्म</span>':'<span class="pill warn">इंतज़ार</span>';
-        return `<div class="between"><span>📱 ${esc(v.mobile||"—")} · ${shiftName(v.shift)}<br><span class="muted">${fmtD(v.createdAt)} ${fmtT(v.createdAt)}</span></span>${st}</div>`; }).join("") || `<p class="muted">अभी कोई लिंक नहीं भेजा</p>`;
+      teamLoad().then(()=>{ el.innerHTML = s.docs.map(d=>window.__tm.invRow(d.id,d.data())).join("") || `<p class="muted">अभी कोई लिंक नहीं भेजा</p>`; window.__tm.invBind(el); }).catch(()=>{});
     }, ()=>{}));
   }
-  if(isOwner) $("#trialReset").onclick = async () => {
+  if(isOwner&&$("#trialReset")) $("#trialReset").onclick = async () => {
     const b=$("#trialReset"); if(b.dataset.sure!=="1"){ b.dataset.sure="1"; b.textContent="⚠️ पक्का? दोबारा दबाएँ"; setTimeout(()=>{ b.dataset.sure=""; b.textContent="🧪 ट्रायल डेटा रीसेट करें"; },6000); return; }
     b.disabled=true; let n=0;
     try{
