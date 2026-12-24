@@ -252,7 +252,13 @@ async function aiSummary(){
   const act=us.filter(u=>u.active!==false && u.status!=="pending"), absent=act.filter(u=>!todayIds.has(u.id)), idle=open.filter(d=>d.idleAlert), far=open.filter(d=>d.awayKm>LIMIT_KM), pend=us.filter(u=>u.status==="pending");
   const lines=[`🟢 ड्यूटी पर (${open.length}): ${open.map(d=>esc(d.name)).join(", ")||"कोई नहीं"}`, `⚪ आज नहीं आए (${absent.length}): ${absent.map(u=>esc(u.name)).join(", ")||"कोई नहीं"}`];
   if(idle.length) lines.push(`⚠️ फ़ोन से दूर: ${idle.map(d=>esc(d.name)).join(", ")}`); if(far.length) lines.push(`🚩 जगह से दूर: ${far.map(d=>esc(d.name)).join(", ")}`); if(pend.length) lines.push(`⏳ मंज़ूरी बाकी: ${pend.map(u=>esc(u.name)).join(", ")}`);
-  return {short:`${open.length} ड्यूटी पर · ${absent.length} नहीं आए${idle.length||far.length?` · ⚠️ ${idle.length+far.length}`:""}`, lines, notify:`${open.length} ड्यूटी पर, ${absent.length} आज नहीं आए${idle.length?`, ${idle.length} फ़ोन से दूर`:""}`};
+  const acts=[];
+  if(pend.length) acts.push({t:`✋ ${pend.length} सारथी की मंज़ूरी बाकी`, d:"हर नाम पर मंज़ूर या मना करें", p:"workers"});
+  if(idle.length) acts.push({t:`⚠️ ${idle.length} फ़ोन से दूर`, d:"देखें और स्क्रीन/चेहरा जाँचें", p:"workers"});
+  if(far.length) acts.push({t:`🚩 ${far.length} जगह से दूर`, d:"देखें कौन, कहाँ है", p:"workers"});
+  if(absent.length) acts.push({t:`⚪ ${absent.length} आज नहीं आए`, d:"मैसेज भेजकर बुलाएँ", p:"workers"});
+  if(!open.length && !pend.length) acts.push({t:"कोई सारथी अभी ड्यूटी पर नहीं", d:"सारथी देखें या नया जोड़ें", p:"workers"});
+  return {short:`${open.length} ड्यूटी पर · ${absent.length} नहीं आए${idle.length||far.length?` · ⚠️ ${idle.length+far.length}`:""}`, lines, acts, notify:`${open.length} ड्यूटी पर, ${absent.length} आज नहीं आए${idle.length?`, ${idle.length} फ़ोन से दूर`:""}`};
 }
 /* 🤖 वर्कर AI बॉक्स (नीचे दाएँ): बोलता हुआ AI. दबाएँ → बोलकर पूछें → जवाब बोलकर (लिखा नहीं). 🖥️ स्क्रीन दिखाकर पूछें, 🧭 पेज टूर.
    जवाब: मालिक का फ़ोन (खुला हो) या सर्वर AI — चाबी वर्कर तक कभी नहीं. मालिक दिन में एक बार चालू करें. दिन में 30 सवाल */
@@ -312,11 +318,12 @@ function startAIBox(){
   run(false); window.__aiIv=setInterval(()=>run(true),3600e3);
   b.onclick = async () => { if(isOwner && window.DipAgent){ window.DipAgent.open(); return; } await run(false); const p=$("#popup"); p.classList.remove("hidden");
     p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🤖 AI रिपोर्ट</h3><button class="sec sm" id="aix">बंद</button></div>
-      <p class="muted">${aiLast?`${fmtD(aiLast.at)} ${fmtT(aiLast.at)} — हर घंटे अपने-आप ताज़ा`:""}</p>${(aiLast?.lines||[]).map(l=>`<p style="margin:6px 0">${l}</p>`).join("")}
+      <p class="muted">${aiLast?`${fmtD(aiLast.at)} ${fmtT(aiLast.at)} — हर घंटे अपने-आप ताज़ा`:""}</p>${(aiLast?.lines||[]).map(l=>`<p style="margin:6px 0">${l}</p>`).join("")}${(aiLast?.acts||[]).length?`<p style="margin:12px 0 4px;font-weight:700;color:#14213d">👉 अब क्या करें (दबाएँ):</p>`+(aiLast.acts).map(a=>`<button class="aiAct" data-p="${a.p}" style="width:100%;text-align:right;margin:5px 0;padding:11px 12px;border-radius:12px;border:2px solid #1b7fb3;background:#eef6ff;color:#14213d"><b>${a.t}</b><br><span style="font-size:14px;color:#1b7fb3">${a.d} — दबाएँ ›</span></button>`).join(""):""}
       <button class="ok" id="aiG" style="width:100%;margin-top:8px">🎙️ AI से पूछें — पूरा गाइड (लॉगिन, पासवर्ड, जॉइनिंग, खाता बंद…)</button>
       ${canEdit?`<button class="sec" id="aiN" style="width:100%;margin-top:8px">🔔 हर घंटे फ़ोन पर सूचना ${window.Notification&&Notification.permission==="granted"?"(चालू ✅)":"चालू करें"}</button>`:""}
       <button class="bad" id="aiOut" style="width:100%;margin-top:10px">लॉग आउट</button></div>`;
     $("#aix").onclick=()=>p.classList.add("hidden");
+    p.querySelectorAll(".aiAct").forEach(b=>b.onclick=()=>{ p.classList.add("hidden"); try{ go(b.dataset.p); }catch(_){} });
     $("#aiG").onclick=()=>{ p.classList.add("hidden"); const f=document.querySelector(".dva-fab"); if(f){ if(!document.querySelector(".dva")) f.click(); } else toast("🎙️ पूछें बटन लोड हो रहा है — थोड़ी देर में दबाएँ"); };
     $("#aiOut").onclick=async()=>{ if(confirm("लॉग आउट करें?")){ p.classList.add("hidden"); clearSubs(); await signOut(auth); } };
     const n=$("#aiN"); if(n) n.onclick=async()=>{ if(!window.Notification) return toast("इस ऐप में सूचना नहीं चलती — Chrome में खोलें"); const r=await Notification.requestPermission(); toast(r==="granted"?"🔔 हर घंटे सूचना चालू":"सूचना की अनुमति नहीं मिली"); n.textContent=`🔔 हर घंटे फ़ोन पर सूचना ${r==="granted"?"(चालू ✅)":"चालू करें"}`; };
