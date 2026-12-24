@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  pages: write
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -74,3 +75,16 @@ jobs:
           name: MASTER CONNECTOR APK v${{ github.run_number }}
           files: MasterConnector.apk
           make_latest: true
+      # 🔄 24-12: APK चढ़ने के बाद सूची में नंबर, ताकि हर पुराने ऐप में खुलते ही अपडेट का बटन आए
+      - name: अपडेट की सूची
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git checkout -q -B suchi origin/main
+            jq '.mc = "${{ github.run_number }}"' apps/versions.json > v.tmp && mv v.tmp apps/versions.json
+            git add apps/versions.json && git commit -qm "अपडेट की सूची: mc ${{ github.run_number }}" || break
+            git push -q origin suchi:main && break; sleep 4
+          done
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null && echo "::notice::सूची चालू" || echo "::warning::पेज बनाने को नहीं कह पाया"

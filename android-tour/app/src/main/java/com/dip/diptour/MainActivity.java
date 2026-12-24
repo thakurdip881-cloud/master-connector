@@ -115,6 +115,9 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        /** 🔄 नया संस्करण: कौन सा लगा है, और बटन से लगाना. हाल: window.onUpd(हाल, %, बात) */
+        @JavascriptInterface public int appVer() { return Upd.ver(MainActivity.this); }
+        @JavascriptInterface public void update(String url) { Upd.start(MainActivity.this, url, (st, pct, msg) -> runOnUiThread(() -> { try { web.evaluateJavascript("window.onUpd&&onUpd(" + org.json.JSONObject.quote(st) + "," + pct + "," + org.json.JSONObject.quote(msg) + ")", null); } catch (Exception e) { } })); }
         @JavascriptInterface public boolean speak(String t) { if (tts == null || !ttsReady) return false; tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "g"); return true; }
         @JavascriptInterface public void stop() { if (tts != null) tts.stop(); }
         @JavascriptInterface public boolean speaking() { return tts != null && tts.isSpeaking(); }

@@ -225,6 +225,9 @@ public class MainActivity extends Activity {
         public void stopDuty() { runOnUiThread(() -> { DutyService.stop(MainActivity.this); ScreenService.stop(MainActivity.this); }); }
         @JavascriptInterface
         public int version() { return 7; }
+        /** 🔄 नया संस्करण: कौन सा लगा है, और बटन से लगाना. हाल: window.onUpd(हाल, %, बात) */
+        @JavascriptInterface public int appVer() { return Upd.ver(MainActivity.this); }
+        @JavascriptInterface public void update(String url) { Upd.start(MainActivity.this, url, (st, pct, msg) -> runOnUiThread(() -> { try { web.evaluateJavascript("window.onUpd&&onUpd(" + org.json.JSONObject.quote(st) + "," + pct + "," + org.json.JSONObject.quote(msg) + ")", null); } catch (Exception e) { } })); }
         /** ⏰ follow-up अलार्म (v7): at = समय (ms), at=0 → हटाओ */
         @JavascriptInterface
         public void remind(int id, double at, String title) { try { AlarmReceiver.set(MainActivity.this, id, (long) at, title); } catch (Exception e) { } }
