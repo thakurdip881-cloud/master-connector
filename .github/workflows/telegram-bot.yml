@@ -142,7 +142,7 @@ jobs:
               const st=text.match(/^\/start\s+([A-Z0-9]{6,20})/i);
               if(st){ const id=byCode[st[1].toUpperCase()];
               if(!id && /^C[A-Z0-9]{5,12}$/i.test(st[1])){ const cc=(await db.doc("custCodes/"+st[1].toUpperCase()).get()).data()||{}, cu=cc.uid, cd=cu?(await db.doc("tCustomers/"+cu).get()).data():null;   // 🤝 लाभ मित्र जुड़ा
-                if(!cd){ await send(chat,"❌ यह लिंक सही नहीं — ऐप में फिर से ✈️ बटन दबाएँ।"); continue; }
+                if(!cd){ await db.doc("botWait/"+chat).set({ref:"",at:NOW,w:""},{merge:true}); await tg("sendMessage",{chat_id:chat,text:"🙏 राम राम! 30% Partner में आपका स्वागत है। जुड़ने के लिए नीचे का बटन दबाएँ:",reply_markup:{keyboard:[[{text:"🤝 लाभ मित्र बनना है"}],[{text:"🚗 सारथी बनकर काम करना है"}],[{text:"🔑 मैं पहले से जुड़ा हूँ"}]],resize_keyboard:true,one_time_keyboard:true}}); continue; }
                 const old=custChat[cu]; if(old&&old!==chat) delete custByChat[old];
                 await db.doc("secrets/tc_"+cu).set({chat,uid:cu,linkedAt:NOW},{merge:true}); custChat[cu]=chat; custByChat[chat]=cu; await db.doc("tCustomers/"+cu).set({tgL:true},{merge:true});
                 await send(chat,"🙏 राम राम "+(cd.name||"")+" जी! DIP Tour & Travels में आपका स्वागत है।\n🪪 आपकी ID: "+st[1].toUpperCase()+"\n🤝 पद: लाभ मित्र\nअब कोई भी बात यहाँ लिखें — टीम तक पहुँचेगी, जवाब यहीं आएगा।");
