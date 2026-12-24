@@ -227,7 +227,7 @@ function showAuth(reg){
   $("#rGo").onclick=async()=>{ const name=$("#rN").value.trim(), m=mob($("#rM").value), wa=mob($("#rW").value)||m, mail=$("#rE").value.trim().toLowerCase(), tg=$("#rT").value.trim().replace(/^@?/,""), it=$("#rIt").value, raw=$("#rI").value.replace(/[\s-]/g,"").toUpperCase(), p=$("#rP").value;
     if(name.length<3) return toast("पूरा नाम लिखें"); if(!m) return toast("सही 10 अंक का मोबाइल नंबर डालें"); if($("#rW").value && !mob($("#rW").value)) return toast("WhatsApp नंबर सही नहीं");
     if(mail && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(mail)) return toast("सही Gmail लिखें"); if(tg && !/^[A-Za-z0-9_]{5,32}$/.test(tg)) return toast("Telegram ID सही नहीं");
-    if(raw && it==="aadhaar" && !/^[2-9]\d{11}$/.test(raw)) return toast("आधार 12 अंक का होना चाहिए"); if(it==="pan" && !/^[A-Z]{5}\d{4}[A-Z]$/.test(raw)) return toast("PAN सही नहीं"); if(raw.length<5) return toast("ID नंबर सही डालें");
+    if(raw && it==="aadhaar" && !/^[2-9]\d{11}$/.test(raw)) return toast("आधार 12 अंक का होना चाहिए"); if(raw && it==="pan" && !/^[A-Z]{5}\d{4}[A-Z]$/.test(raw)) return toast("PAN सही नहीं"); if(raw && raw.length<5) return toast("ID नंबर सही डालें");
     if(p && p.length<6) return toast("पासवर्ड कम से कम 6 अक्षर"); if(p && p!==$("#rP2").value) return toast("दोनों पासवर्ड एक जैसे नहीं"); if(!$("#rC").checked) return toast("सहमति पर ✔ लगाएँ");
     const rcTxt=$("#rRef").value, rK=(document.querySelector('input[name="rK"]:checked')||{}).value||"friend"; let refUid="", refX=null;
     if(refClean(rcTxt).length>=3){ refX=await resolveRef(rcTxt,rK,""); if(refX&&refX.ref) refUid=refX.ref; }
