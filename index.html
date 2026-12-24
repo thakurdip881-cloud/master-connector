@@ -105,8 +105,9 @@ window.__setPin = async () => { const cur=localStorage.getItem("mcPin"); const p
   if((prompt("PIN दोबारा लिखें:")||"").trim()!==p) return toast("दोनों PIN अलग हैं"); localStorage.setItem("mcPin",await pinHash(p)); toast("🔐 PIN लग गया — 10 मिनट बाहर रहने पर पूछेगा"); };
 /* ⚡ मालिक वाला कोड owner.js में — वर्कर के फ़ोन पर डाउनलोड नहीं होता; ज़रूरत पड़े तो अपने-आप लोड */
 let __ownP=null; const ownerLoad=()=>__ownP||(__ownP=fetch("owner.js?v="+OWN_V).then(r=>{ if(!r.ok) throw new Error("owner.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __ownP=null; throw e; }));
-const OWN_V="19";
+const OWN_V="20";
 /* 💻 24-12: सॉफ़्टवेयर वाले सारथी का अलग हिस्सा soft.js में — ज़रूरत पर ही लोड */
+let __saP=null; const saathLoad=()=>__saP||(__saP=fetch("saath.js?v=1").then(r=>{ if(!r.ok) throw new Error("saath.js "+r.status); return r.text(); }).then(t=>{ eval(t+"\n;window.__saathW=saathW;window.__saathO=saathOwner;"); }).catch(e=>{ __saP=null; throw e; }));
 let __swP=null; const softLoad=()=>__swP||(__swP=fetch("soft.js?v=1").then(r=>{ if(!r.ok) throw new Error("soft.js "+r.status); return r.text(); }).then(t=>{ eval(t); }).catch(e=>{ __swP=null; throw e; }));
 let pageSoft=(...a)=>softLoad().then(()=>pageSoft(...a)), pageSwBoard=(...a)=>softLoad().then(()=>pageSwBoard(...a));
 const isSoft=()=>!canEdit && !!profile && profile.kind==="soft";
@@ -602,16 +603,18 @@ function buildNav(){
   nav.querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.k));
   go(tabs[0][0]);
   if(!canEdit) liveListen();
+  saathLoad().then(()=>canEdit?window.__saathO():window.__saathW()).catch(()=>{});   // 🤝 24-12: कौन किस पेज पर + साथ जाकर समझाना
+  { const p=new URLSearchParams(location.search).get("p"); if(p && !window.__pDone){ window.__pDone=1; const k=tabs.some(t=>t[0]===p)?p:(canEdit&&["duty"].includes(p))?"workers":""; if(k) go(k); } }
 }
 // 🔊 AI से सुनें — हर पेज बोलकर समझाए (फ़ोन की अपनी आवाज़, डेटा नहीं लगता)
-const GUIDE_A={swb:"यह सॉफ़्टवेयर टीम का पेज है। ऊपर हर साथी की ड्यूटी और चालू काम दिखता है। नया काम देने के लिए नाम चुनें, काम लिखें और काम भेजें दबाएँ। जाँच में आए काम पर ठीक है या सुधार बताएँ दबाएँ।",home:"यह होम पेज है। ऊपर अभी ड्यूटी पर या कुल वर्कर का डिब्बा दबाएँ। फिर किसी वर्कर का नाम दबाएँ। अगर वह ड्यूटी पर है तो हरा स्क्रीन और चेहरा देखें बटन दबाकर देखें कि वह सच में काम कर रहा है या नहीं।",
-  workers:"यह वर्कर पेज है। नाम के आगे लाल बंद लिखा हो तो हरा चालू करें बटन दबाएँ। पासवर्ड, शिफ्ट, सैलरी, एडमिन अनुमति और टेलीग्राम यहीं से बदलें।",
-  tour:"यह ग्राहक लिस्ट है। हर ग्राहक के नीचे दिखता है कि वह किस वर्कर का है। चाहें तो वहीं से वर्कर बदल सकते हैं। स्थिति में नया, बात हुई या पूरा चुनें।",
-  cmd:"यह कमांड पेज है। आदेश लिखें, वर्कर चुनें और भेजें दबाएँ। वर्कर के फ़ोन पर तुरंत पहुँच जाएगा।",
-  files:"यह फ़ाइलें पेज है। यहाँ फ़ाइल डालें, वर्कर इसे अपने फ़ोन में खोल या डाउनलोड कर सकेंगे।",
+const GUIDE_A={swb:"यह सॉफ़्टवेयर टीम का पेज है। ऊपर हर साथी की ड्यूटी और चालू काम दिखता है। नया काम देने के लिए नाम चुनें, काम लिखें और काम भेजें दबाएँ। जाँच में आए काम पर ठीक है या सुधार बताएँ दबाएँ।",home:"यह होम पेज है। ऊपर अभी ड्यूटी पर या कुल सारथी का डिब्बा दबाएँ। फिर किसी सारथी का नाम दबाएँ। अगर वह ड्यूटी पर है तो हरा स्क्रीन और चेहरा देखें बटन दबाकर देखें कि वह सच में काम कर रहा है या नहीं।",
+  workers:"यह सारथी पेज है। नाम के आगे लाल बंद लिखा हो तो हरा चालू करें बटन दबाएँ। पासवर्ड, शिफ्ट, सैलरी, एडमिन अनुमति और टेलीग्राम यहीं से बदलें।",
+  tour:"यह लाभ मित्र लिस्ट है। हर लाभ मित्र के नीचे दिखता है कि वह किस सारथी का है। चाहें तो वहीं से सारथी बदल सकते हैं। स्थिति में नया, बात हुई या पूरा चुनें।",
+  cmd:"यह कमांड पेज है। आदेश लिखें, सारथी चुनें और भेजें दबाएँ। सारथी के फ़ोन पर तुरंत पहुँच जाएगा।",
+  files:"यह फ़ाइलें पेज है। यहाँ फ़ाइल डालें, सारथी इसे अपने फ़ोन में खोल या डाउनलोड कर सकेंगे।",
   dip:"यह डीआईपी पेज है। यहाँ से डीआईपी मास्टर ऐप चालू या बंद करें।"};
 const GUIDE_W={soft:"यह मेरा काम पेज है। मालिक का दिया सॉफ़्टवेयर काम यहाँ दिखता है। काम शुरू करते समय शुरू करें दबाएँ। अटक जाएँ तो रुक गया दबाकर वजह लिखें। पूरा होने पर जाँच के लिए भेजें दबाएँ और लिंक लिखें। मालिक ठीक कहेंगे तब काम पूरा होगा।",duty:"यह ड्यूटी पेज है। काम शुरू करते समय ड्यूटी शुरू करें दबाएँ। फ़ोन लोकेशन, कैमरा या स्क्रीन की अनुमति माँगे तो अनुमति दें। ड्यूटी के समय कोई निजी वीडियो न खोलें। काम खत्म होने पर ड्यूटी खत्म करें दबाएँ और रिपोर्ट भरें।",
-  tour:"यह ग्राहक पेज है। ऊपर आपका रेफर आईडी और लिंक है। कॉपी बटन से या व्हाट्सऐप पर भेजें बटन से लिंक ग्राहक को भेजें। जो ग्राहक इस लिंक से या आपका आठ अंक का रेफर आईडी लिखकर रजिस्टर करेगा, वह नीचे आपकी लिस्ट में आएगा। हर ग्राहक से बात करके फॉलो-अप लिखें।",
+  tour:"यह लाभ मित्र पेज है। ऊपर आपका रेफर आईडी और लिंक है। कॉपी बटन से या व्हाट्सऐप पर भेजें बटन से लिंक लाभ मित्र को भेजें। जो लाभ मित्र इस लिंक से या आपका आठ अंक का रेफर आईडी लिखकर रजिस्टर करेगा, वह नीचे आपकी लिस्ट में आएगा। हर लाभ मित्र से बात करके फॉलो-अप लिखें।",
   cmd:"यह सूचना पेज है। एडमिन के आदेश यहाँ आते हैं। आदेश पढ़कर ठीक है दबाएँ और काम पूरा करें।",
   files:"यह फ़ाइलें पेज है। एडमिन की भेजी फ़ाइलें यहाँ हैं, इन्हें खोलें या डाउनलोड करें।",
   dip:"यह डीआईपी पेज है। यहाँ डीआईपी मास्टर की जानकारी है।"};
@@ -654,10 +657,10 @@ function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("bu
   let lb=$("#gLangBtn"); if(!lb){ lb=document.createElement("button"); lb.id="gLangBtn"; lb.className="sec"; lb.style.cssText="position:fixed;left:12px;bottom:198px;z-index:40;width:auto;padding:5px 10px;border-radius:16px;font-size:13px"; document.body.appendChild(lb); }
   lb.textContent=en?"🌐 हिंदी":"🌐 EN"; lb.classList.toggle("hidden",!txt||!canEdit); lb.onclick=()=>{ try{ localStorage.setItem("mcGLang",en?"hi":"en"); }catch(_){} guideBtn(k); toast(en?"गाइड अब हिंदी में":"Guide is now in English"); };
   g.onclick=()=>guideTour(txt,g); }
-/* ☷ 22-12 मालिक: "हर पेज 3-3-3 = 9 हिस्सों में" — पहला पेज 9 बड़े खाने (मालिक/वर्कर अलग) · हर खाने के नीचे एक लाइन समझ · 🔊 बोलकर समझाओ (फ़ोन की आवाज़, डेटा नहीं) */
-const NINE_A=[["home","🏠","होम","आज कौन ड्यूटी पर है"],["workers","👥","वर्कर","नाम, पासवर्ड, शिफ्ट, चालू/बंद"],["tour","🧳","ग्राहक","सारे ग्राहक, किसका कौन"],
+/* ☷ 22-12 मालिक: "हर पेज 3-3-3 = 9 हिस्सों में" — पहला पेज 9 बड़े खाने (मालिक/सारथी अलग) · हर खाने के नीचे एक लाइन समझ · 🔊 बोलकर समझाओ (फ़ोन की आवाज़, डेटा नहीं) */
+const NINE_A=[["home","🏠","होम","आज कौन ड्यूटी पर है"],["workers","👥","सारथी","नाम, पासवर्ड, शिफ्ट, चालू/बंद"],["tour","🧳","लाभ मित्र","सारे लाभ मित्र, किसका कौन"],
   ["cmd","📢","कमांड","सबको एक साथ हुक्म/संदेश"],["files","📁","फ़ाइलें","सबको फ़ाइल भेजें"],["dip","⚡","DIP","बोर्ड चालू/बंद, समय"],
-  ["@links.html","🔗","मेरे लिंक","सारे लिंक एक जगह, कॉपी"],["@recover.html","💾","बैकअप","पीछे रखी कॉपी से वापस लाएँ"],["#wpanel","👀","वर्कर पैनल समझो","वर्कर के फ़ोन में क्या दिखता है"]];
+  ["@links.html","🔗","मेरे लिंक","सारे लिंक एक जगह, कॉपी"],["@recover.html","💾","बैकअप","पीछे रखी कॉपी से वापस लाएँ"],["#wpanel","👀","सारथी पैनल समझो","सारथी के फ़ोन में क्या दिखता है"]];
 /* 📘 22-12 मालिक: 7 दिन, रोज़ एक छोटा पाठ (ऐप में जो सच में है वही) */
 const PAATH7=[["ऐप को पहचानें",["ऊपर के 6 खाने एक-एक दबाकर देखें।","🕘 ड्यूटी खोलें — काम शुरू करते समय 'ड्यूटी शुरू' दबाएँ।","काम खत्म हो तो 'ड्यूटी खत्म' दबाकर रिपोर्ट भरें।"]],
   ["अपना ID और लिंक",["🧳 मेरे सदस्य खोलें — ऊपर आपका 8 अंक का ID है।","WhatsApp या Telegram बटन से ऐप (APK) और PDF भेजें।","जो आपके ID से जुड़ेंगे, वे आपकी सूची में दिखेंगे।"]],
@@ -766,14 +769,14 @@ function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
       el.innerHTML=`<h3 style="margin:0">🪜 7 दिन की सीढ़ी</h3><p style="margin:6px 0 0">📘 ट्रेनिंग में (${tr.length}): ${tr.length?tr.map(u=>esc(u.name||"—")+" — दिन "+(dayN(u.createdAt)+1)+" · पाठ ✅ "+(P7[u.id]||0)+"/7").join(", "):"कोई नहीं"}</p><p style="margin:4px 0 0">✅ 7 दिन पूरे — Google ID देने पर विचार करें (${ok.length}): ${ok.length?ok.map(u=>esc(u.name||"—")+" (पाठ "+(P7[u.id]||0)+"/7)").join(", "):"कोई नहीं"}</p><p class="muted" style="margin:4px 0 0">जोड़ने के लिए Google ID नहीं — सिर्फ़ APK और PDF भेजें</p>`; }).catch(()=>{ const el=$("#n9lad"); if(el) el.remove(); }); }
   app.querySelectorAll("[data-n9]").forEach(b=>b.onclick=()=>{ const k=b.dataset.n9;
     if(k[0]==="@") return void window.open(k.slice(1),"_blank");
-    if(k==="#wpanel"){ $("#n9x").innerHTML=nineGrid(NINE_W,"👀 टीम साथी के फ़ोन में यही 6 खाने दिखते हैं")+`<button class="ok" id="n9s" style="width:100%">🔊 वर्कर पैनल बोलकर समझाओ</button>`; $("#n9s").onclick=()=>nineSay(NINE_W,"यह वर्कर का पैनल है"); $("#n9x").querySelectorAll("[data-n9]").forEach(x=>x.disabled=true); $("#n9x").scrollIntoView({behavior:"smooth"}); return; }
+    if(k==="#wpanel"){ $("#n9x").innerHTML=nineGrid(NINE_W,"👀 टीम साथी के फ़ोन में यही 6 खाने दिखते हैं")+`<button class="ok" id="n9s" style="width:100%">🔊 सारथी पैनल बोलकर समझाओ</button>`; $("#n9s").onclick=()=>nineSay(NINE_W,"यह सारथी का पैनल है"); $("#n9x").querySelectorAll("[data-n9]").forEach(x=>x.disabled=true); $("#n9x").scrollIntoView({behavior:"smooth"}); return; }
     if(k==="#wa") return void window.open("https://wa.me/919136063435?text="+encodeURIComponent("राम राम 🙏 — "+((profile&&profile.name)||"")),"_blank");
     if(k==="#tg") return void window.open("https://t.me/WorkforhomeIndia","_blank");
     if(k==="#say") return nineSay(L,"यह आपका पैनल है");
     if(k==="#ref") return location.reload();
     if(k==="#lang"){ try{ localStorage.setItem("mcGLang",gLang()==="en"?"hi":"en"); }catch(_){} return toast(gLang()==="en"?"Guide: English":"गाइड: हिंदी"); }
     go(k); }); }
-function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({soft:pageSoft,swb:pageSwBoard,nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k](); }
+function go(k){ if(k==="ai"){ if(window.__openWAI) window.__openWAI(); return; } tab=k; clearPage(); guideBtn(k); nav.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k===k)); window.scrollTo(0,0); ({soft:pageSoft,swb:pageSwBoard,nine:pageNine,home:pageHome,workers:pageWorkers,duty:pageDuty,cmd:pageCmd,files:pageFiles,tour:(canEdit?pageTour:pageMyCust),dip:pageDip})[k]();  if(window.__pgLog) window.__pgLog(k); }
 
 /* ---------- 🖥️ स्क्रीन + 🙂 चेहरा — PC/लैपटॉप: ब्राउज़र स्क्रीन-शेयर · फ़ोन ऐप: native (MainActivity) ---------- */
 let scrStream = null, scrStopIv = null, scrStopLive = null, scrReqUnsub = null, scrFor = null, scrNativeAsked = false;
@@ -844,11 +847,11 @@ async function pcAsk(){
     try{ const url=await recScreenFace(30, x=>{ m.textContent=`⏺ रिकॉर्डिंग चालू — ${x} सेकंड`; });
       m.textContent="⏳ मालिक को भेज रहा है…"; const rec=url?await upVid(url,"pc_"+me.uid):"";
       await setDoc(doc(db,"devReq",me.uid),{uid:me.uid,name:profile.name||"",dev:"pc",ua:navigator.userAgent.slice(0,150),status:"pending",at:serverTimestamp(),rec});
-      tMail("💻 PC/लैपटॉप पर काम की अनुमति — "+(profile.name||""),{"वर्कर":profile.name||"","मोबाइल":profile.mobile||"","डिवाइस":"लैपटॉप/PC","समय":new Date().toLocaleString("hi-IN"),"क्या करें":"MASTER CONNECTOR → होम → 30 सेकंड वीडियो देखकर ✅ अनुमति दें"});
+      tMail("💻 PC/लैपटॉप पर काम की अनुमति — "+(profile.name||""),{"सारथी":profile.name||"","मोबाइल":profile.mobile||"","डिवाइस":"लैपटॉप/PC","समय":new Date().toLocaleString("hi-IN"),"क्या करें":"MASTER CONNECTOR → होम → 30 सेकंड वीडियो देखकर ✅ अनुमति दें"});
       m.innerHTML="✅ अनुरोध भेज दिया। <b>मालिक की मंज़ूरी का इंतज़ार…</b> मंज़ूरी मिलते ही ड्यूटी शुरू कर सकेंगे।";
     }catch(e){ b.disabled=false; m.textContent="⚠️ नहीं भेजा जा सका: "+errMsg(e); } };
 }
-// 🖥️ मालिक: वर्कर की लाइव स्क्रीन
+// 🖥️ मालिक: सारथी की लाइव स्क्रीन
 /* showScreen → owner.js */
 
 
@@ -863,7 +866,7 @@ function liveQ(pc){ try{ pc.getSenders().forEach(sn=>{ const t=sn.track; if(!t) 
   sn.setParameters(p).catch(()=>{}); }); }catch(_){} }
 const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp","turn:openrelay.metered.ca:80?transport=tcp","turns:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}],iceCandidatePoolSize:4};
 const iceDone=pc=>new Promise(r=>{ if(pc.iceGatheringState==="complete") return r(); const t=setTimeout(r,4000); pc.addEventListener("icegatheringstatechange",()=>{ if(pc.iceGatheringState==="complete"){ clearTimeout(t); r(); } }); });
-// वर्कर: एडमिन माँगे तो कैमरा+माइक (PC पर स्क्रीन भी) चुपचाप भेजें — स्क्रीन पर कोई पट्टी नहीं, काम नहीं रुकता
+// सारथी: एडमिन माँगे तो कैमरा+माइक (PC पर स्क्रीन भी) चुपचाप भेजें — स्क्रीन पर कोई पट्टी नहीं, काम नहीं रुकता
 let liveUn=null, livePc=null, liveSt=null, liveDone="", liveCamSnd=null, liveScrTx=null, liveCam="user", liveScrAt=0;
 // एडमिन के बटन: आगे/पीछे कैमरा बदलना, स्क्रीन माँगना (बिना नया कनेक्शन — replaceTrack)
 async function liveCtl(L){ const pc=livePc; if(!pc) return;
@@ -898,9 +901,9 @@ function liveListen(){ if(liveUn||canEdit) return;
 }
 // एडमिन: लाइव देखें — चेहरा + आवाज़, साथ में स्क्रीन (फ़ोन: हर 5 सेकंड, PC: लाइव)
 /* showLive → owner.js */
-// 💬 वर्कर को मैसेज
+// 💬 सारथी को मैसेज
 function showMsgBox(uid,name){ const p=$("#popup"); p.classList.remove("hidden");
-  p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">💬 ${esc(name)} को मैसेज</h3><button class="sec sm" id="mbX">बंद</button></div><textarea id="mbT" rows="3" style="width:100%;margin-top:8px" placeholder="मैसेज लिखें…"></textarea><button id="mbS" style="width:100%;margin-top:8px">📤 भेजें</button><p class="muted">वर्कर के ऐप में घंटी के साथ आएगा (Telegram जुड़ा हो तो वहाँ भी)।</p></div>`;
+  p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">💬 ${esc(name)} को मैसेज</h3><button class="sec sm" id="mbX">बंद</button></div><textarea id="mbT" rows="3" style="width:100%;margin-top:8px" placeholder="मैसेज लिखें…"></textarea><button id="mbS" style="width:100%;margin-top:8px">📤 भेजें</button><p class="muted">सारथी के ऐप में घंटी के साथ आएगा (Telegram जुड़ा हो तो वहाँ भी)।</p></div>`;
   $("#mbX").onclick=()=>p.classList.add("hidden");
   $("#mbS").onclick=async()=>{ const t=$("#mbT").value.trim(); if(!t) return toast("मैसेज लिखें"); try{ await addDoc(collection(db,"commands"),{text:t,to:uid,toName:name,kind:"msg",ref:"",autoOpen:false,by:me.uid,byName:"30% Partner",createdAt:serverTimestamp()}); toast("✅ मैसेज भेजा"); p.classList.add("hidden"); }catch(e){ toast(errMsg(e)); } };
 }
@@ -909,7 +912,7 @@ function showMsgBox(uid,name){ const p=$("#popup"); p.classList.remove("hidden")
 // Android ऐप में: native service हर 2 मिनट location देखती है (फ़ोन लॉक होने पर भी)
 function nativeStart(id, lat, lng){
   if(!NATIVE) return false;
-  // 👷 बॉस 6-12: ड्यूटी चालू = वर्कर एक बार "Allow" — फिर ड्यूटी भर मालिक जब चाहे चुपचाप स्क्रीन देख सके.
+  // 👷 बॉस 6-12: ड्यूटी चालू = सारथी एक बार "Allow" — फिर ड्यूटी भर मालिक जब चाहे चुपचाप स्क्रीन देख सके.
   // सेवा चुप रहती है (कोई फ़ोटो नहीं); सिर्फ़ मालिक "देखें" दबाएँ तब फ़ोटो जाती है → बैटरी कम. ड्यूटी खत्म = सब बंद.
   // 📍 बॉस 19-12 (6-12 का फ़ैसला): पीछे से हर 2 मिनट जगह जाँच और 30 km घंटी बंद — इसलिए location सेवा शुरू नहीं करते
   try{ nativeScreen(); return true; }catch(e){ return false; }
@@ -918,7 +921,7 @@ function nativeStop(){ try{ NATIVE && NATIVE.stopDuty(); }catch(e){} try{ NATIVE
 let resumed = false;
 async function resumeNativeDuty(){
   if(!NATIVE || resumed) return; resumed = true;
-  // 👑 बॉस 6-12: मालिक के फ़ोन/टैब पर पीछे से ड्यूटी (हर 2 मिनट जगह जाँच) और स्क्रीन जाँच कभी नहीं — वह वर्करों के लिए है
+  // 👑 बॉस 6-12: मालिक के फ़ोन/टैब पर पीछे से ड्यूटी (हर 2 मिनट जगह जाँच) और स्क्रीन जाँच कभी नहीं — वह सारथियों के लिए है
   if(isOwner){ nativeStop(); try{ NATIVE.stopScreen && NATIVE.stopScreen(); }catch(e){} return; }
   try{
     const { getDocs } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
@@ -928,9 +931,9 @@ async function resumeNativeDuty(){
   }catch(e){}
 }
 function pageDuty(){
-  app.innerHTML = `<div class="card" style="border:2px solid #229ed9"><div class="between"><b>✈️ टीम Telegram ग्रुप</b><a href="https://t.me/+OOetzngvAwsyMjM1" target="_blank" rel="noopener" style="background:#229ed9;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">जॉइन करें</a></div><div class="muted" style="margin-top:4px">सारी ज़रूरी सूचनाएँ यहाँ आएँगी — एक बार ज़रूर जॉइन करें</div></div><div class="card" style="border:2px solid #229ed9"><div class="between"><b>✈️ मालिक को सीधा संदेश</b><a href="https://t.me/WorkforhomeIndia" target="_blank" rel="noopener" style="background:#229ed9;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">संदेश भेजें</a></div><div class="muted" style="margin-top:4px">Telegram: @WorkforhomeIndia — कोई भी बात सीधे मालिक को</div></div><div class="card" style="border:2px solid #25d366"><div class="between"><b>💬 टीम WhatsApp ग्रुप</b><a href="https://chat.whatsapp.com/K4Zrf1xq8024eyEjeP6NK9" target="_blank" rel="noopener" style="background:#25d366;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">जॉइन करें</a></div><div class="muted" style="margin-top:4px">सिर्फ़ वर्करों का ग्रुप — एक बार ज़रूर जॉइन करें</div></div><div class="card" style="border:2px solid #0a7d3b"><h3>💰 मेरी सैलरी · कमीशन · ड्यूटी समय</h3><p style="margin:4px 0">💰 ${payText(profile?.pay)?esc(payText(profile.pay)):`<span class="muted">एडमिन ने अभी सैलरी नहीं भरी</span>`}</p><div id="myStats" class="muted">लोड हो रहा है…</div></div><div class="card" id="dutyBox">लोड हो रहा है…</div><div class="card" id="repCard"><h3>📝 काम की रिपोर्ट <span class="muted" style="font-size:13px">(हर 12 घंटे)</span></h3><p class="muted" id="repDue"></p>
-    <label class="req">आज क्या-क्या काम किया</label><textarea id="rpText" rows="3" maxlength="600" placeholder="जैसे: 2 ग्राहकों से बात, 10 पोस्ट"></textarea>
-    <div class="row"><div style="flex:1"><label>कितने काम / ग्राहक</label><input id="rpCnt" inputmode="numeric" maxlength="4"></div><div style="flex:1"><label>बिक्री / कमाई ₹</label><input id="rpAmt" inputmode="numeric" maxlength="8"></div></div>
+  app.innerHTML = `<div class="card" style="border:2px solid #229ed9"><div class="between"><b>✈️ टीम Telegram ग्रुप</b><a href="https://t.me/+OOetzngvAwsyMjM1" target="_blank" rel="noopener" style="background:#229ed9;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">जॉइन करें</a></div><div class="muted" style="margin-top:4px">सारी ज़रूरी सूचनाएँ यहाँ आएँगी — एक बार ज़रूर जॉइन करें</div></div><div class="card" style="border:2px solid #229ed9"><div class="between"><b>✈️ मालिक को सीधा संदेश</b><a href="https://t.me/WorkforhomeIndia" target="_blank" rel="noopener" style="background:#229ed9;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">संदेश भेजें</a></div><div class="muted" style="margin-top:4px">Telegram: @WorkforhomeIndia — कोई भी बात सीधे मालिक को</div></div><div class="card" style="border:2px solid #25d366"><div class="between"><b>💬 टीम WhatsApp ग्रुप</b><a href="https://chat.whatsapp.com/K4Zrf1xq8024eyEjeP6NK9" target="_blank" rel="noopener" style="background:#25d366;color:#fff;padding:9px 14px;border-radius:10px;text-decoration:none;font-weight:bold">जॉइन करें</a></div><div class="muted" style="margin-top:4px">सिर्फ़ सारथियों का ग्रुप — एक बार ज़रूर जॉइन करें</div></div><div class="card" style="border:2px solid #0a7d3b"><h3>💰 मेरी सैलरी · कमीशन · ड्यूटी समय</h3><p style="margin:4px 0">💰 ${payText(profile?.pay)?esc(payText(profile.pay)):`<span class="muted">एडमिन ने अभी सैलरी नहीं भरी</span>`}</p><div id="myStats" class="muted">लोड हो रहा है…</div></div><div class="card" id="dutyBox">लोड हो रहा है…</div><div class="card" id="repCard"><h3>📝 काम की रिपोर्ट <span class="muted" style="font-size:13px">(हर 12 घंटे)</span></h3><p class="muted" id="repDue"></p>
+    <label class="req">आज क्या-क्या काम किया</label><textarea id="rpText" rows="3" maxlength="600" placeholder="जैसे: 2 लाभ मित्रों से बात, 10 पोस्ट"></textarea>
+    <div class="row"><div style="flex:1"><label>कितने काम / लाभ मित्र</label><input id="rpCnt" inputmode="numeric" maxlength="4"></div><div style="flex:1"><label>बिक्री / कमाई ₹</label><input id="rpAmt" inputmode="numeric" maxlength="8"></div></div>
     <label>दिक्कत / नोट</label><input id="rpNote" maxlength="200">
     <label>मेरी Gmail (रिपोर्ट की कॉपी यहाँ आएगी)</label><input id="rpMail" type="email" inputmode="email" placeholder="naam@gmail.com">
     <div style="margin-top:10px"><button id="rpGo" class="ok" style="width:100%">📤 रिपोर्ट भेजें</button></div></div>
@@ -941,59 +944,59 @@ function pageDuty(){
     <div style="border:1px solid #cbd5e1;border-radius:12px;padding:10px;margin-bottom:8px"><b>📸 स्क्रीनशॉट लगाएँ</b><input type="file" id="mdF" accept="image/*" style="width:100%;margin-top:6px"><div id="mdP"></div></div>
     <button class="ok" id="mdGo" style="width:100%">📨 मालिक को भेजें</button><div class="list" id="mdL" style="margin-top:8px"></div></div>
   <div class="card"><h3>🙋 मदद / छुट्टी</h3><p class="muted" style="margin:0 0 6px">एक टैप में मालिक को बताएँ</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="sec" data-iss="📶 नेट की दिक्कत">📶 नेट दिक्कत</button><button class="sec" data-iss="🔋 फ़ोन की बैटरी कम">🔋 बैटरी कम</button><button class="sec" data-iss="📱 ऐप में दिक्कत">📱 ऐप दिक्कत</button><button class="sec" data-iss="❓ ग्राहक के काम में मदद चाहिए">❓ मदद चाहिए</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><button class="sec" data-iss="📶 नेट की दिक्कत">📶 नेट दिक्कत</button><button class="sec" data-iss="🔋 फ़ोन की बैटरी कम">🔋 बैटरी कम</button><button class="sec" data-iss="📱 ऐप में दिक्कत">📱 ऐप दिक्कत</button><button class="sec" data-iss="❓ लाभ मित्र के काम में मदद चाहिए">❓ मदद चाहिए</button></div>
     <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:bold">🏖️ छुट्टी माँगें</summary><div class="row" style="gap:6px"><input type="date" id="lvF" style="flex:1"><input type="date" id="lvT" style="flex:1"></div><input id="lvR" maxlength="150" placeholder="कारण (जैसे: घर में शादी)"><button id="lvGo" class="ok" style="width:100%;margin-top:6px">📤 छुट्टी की अर्ज़ी भेजें</button></details>
     <div class="list" id="myReq" style="margin-top:6px"></div></div>
-  <div class="card" style="border:2px solid #16a34a"><h3>🖥️ ग्राहक को स्क्रीन दिखाएँ + बात करें</h3>
-    <p class="muted" style="margin:0 0 6px">फ़्री Google Meet से — ग्राहक बस लिंक खोलकर जुड़ेगा, आपकी स्क्रीन देखेगा और आप बात करेंगे. पीछे कुछ नहीं चलता — मीटिंग बंद = सब बंद.</p>
-    <label>ग्राहक का WhatsApp नंबर</label><input id="csNum" inputmode="numeric" maxlength="13" placeholder="10 अंक">
+  <div class="card" style="border:2px solid #16a34a"><h3>🖥️ लाभ मित्र को स्क्रीन दिखाएँ + बात करें</h3>
+    <p class="muted" style="margin:0 0 6px">फ़्री Google Meet से — लाभ मित्र बस लिंक खोलकर जुड़ेगा, आपकी स्क्रीन देखेगा और आप बात करेंगे. पीछे कुछ नहीं चलता — मीटिंग बंद = सब बंद.</p>
+    <label>लाभ मित्र का WhatsApp नंबर</label><input id="csNum" inputmode="numeric" maxlength="13" placeholder="10 अंक">
     <button id="csGo" class="ok" style="width:100%;margin-top:6px">1️⃣ Meet खोलें — नई मीटिंग</button>
     <label style="margin-top:8px">Meet का लिंक (Meet में "शेयर/Share" → "कॉपी" करके यहाँ चिपकाएँ)</label><input id="csLink" placeholder="meet.google.com/abc-defg-hij">
-    <button id="csSend" style="width:100%;margin-top:6px">2️⃣ ग्राहक को WhatsApp पर लिंक भेजें</button>
-    <p class="muted" style="margin:8px 0 0">3️⃣ ग्राहक जुड़ जाए तो Meet में नीचे ⋮ → "Share screen / स्क्रीन शेयर" दबाएँ. खत्म हो तो लाल 📞 दबाएँ.</p></div>
+    <button id="csSend" style="width:100%;margin-top:6px">2️⃣ लाभ मित्र को WhatsApp पर लिंक भेजें</button>
+    <p class="muted" style="margin:8px 0 0">3️⃣ लाभ मित्र जुड़ जाए तो Meet में नीचे ⋮ → "Share screen / स्क्रीन शेयर" दबाएँ. खत्म हो तो लाल 📞 दबाएँ.</p></div>
   <div class="card"><h3>📅 इस महीने की हाज़िरी</h3><div id="myCal"></div></div>
   <div class="card"><h3>🎓 ट्रेनिंग और नियम</h3><button class="sec" id="fullTour" style="width:100%;margin-bottom:6px">🧭 पूरे ऐप का टूर (5 मिनट)</button><div id="trn"></div></div>
   ${GOOGLE_ON && !(me.providerData||[]).some(x=>x.providerId==="google.com") ? `<div class="card" id="gLinkCard"><h3>🔗 Google से लॉगिन</h3><p class="muted" style="margin:0 0 6px">एक बार जोड़ लें, फिर पासवर्ड के बिना Google से लॉगिन कर सकेंगे (Chrome में)।</p><button class="sec" id="gLink" style="width:100%">🔗 Google जोड़ें</button></div>` : ""}
   <div class="card"><h3>मेरी पिछली ड्यूटी</h3><div class="list" id="myDuty"></div></div><p class="muted" style="text-align:center;font-size:12px">📱 डिवाइस ID: ${esc(window.MC_DEV||"—")}</p>`;
   { const gb=$("#gLink"); if(gb) gb.onclick=async()=>{ try{ await linkWithPopup(me,new GoogleAuthProvider()); toast("✅ Google जुड़ गया — अब Google से भी लॉगिन होगा"); const c=$("#gLinkCard"); if(c) c.remove(); }catch(e){ const c=String(e.code||""); if(c.includes("popup-closed")) return; toast(c.includes("credential-already-in-use")||c.includes("email-already-in-use")?"यह Gmail किसी दूसरे खाते में है — दूसरी Gmail चुनें":c.includes("web-storage")||c.includes("operation-not-supported")?"ऐप में यह नहीं चलता — Chrome में साइट खोलकर जोड़ें":errMsg(e)); } }; }
-  /* बैच 6 (वर्कर): 🎯 टारगेट, 🙋 दिक्कत/छुट्टी, ⭐ तारीफ़/चेतावनी देखना, 🔋 बैटरी सूचना, 🆕 नए वर्कर का 3 दिन का प्लान */
+  /* बैच 6 (सारथी): 🎯 टारगेट, 🙋 दिक्कत/छुट्टी, ⭐ तारीफ़/चेतावनी देखना, 🔋 बैटरी सूचना, 🆕 नए सारथी का 3 दिन का प्लान */
   (async()=>{ try{
     const tgt=+(profile?.pay?.tgt)||0, T0=new Date(); T0.setHours(0,0,0,0);
     const fs=(await getDocs(query(collection(db,"followups"),where("uid","==",me.uid)))).docs.map(d=>d.data()).filter(f=>(toD(f.at)||0)>=T0);
     const n=new Set(fs.map(f=>f.cust)).size, el=$("#myTgt"); if(!el) return;
-    el.innerHTML = tgt ? `<div class="between"><b style="color:#222">${n} / ${tgt} ग्राहक</b><span>${n>=tgt?"🎉 पूरा!":Math.round(n*100/tgt)+"%"}</span></div><div style="background:#e9ecef;border-radius:8px;height:14px;margin-top:6px"><div style="height:14px;border-radius:8px;background:${n>=tgt?"#2b8a3e":"#f08c00"};width:${Math.min(100,Math.round(n*100/tgt))}%"></div></div><p class="muted" style="margin:4px 0 0">आज जितने ग्राहकों का follow-up लिखा, वही गिने जाते हैं</p>` : `आज ${n} ग्राहकों का follow-up लिखा · मालिक ने अभी टारगेट नहीं रखा`;
+    el.innerHTML = tgt ? `<div class="between"><b style="color:#222">${n} / ${tgt} लाभ मित्र</b><span>${n>=tgt?"🎉 पूरा!":Math.round(n*100/tgt)+"%"}</span></div><div style="background:#e9ecef;border-radius:8px;height:14px;margin-top:6px"><div style="height:14px;border-radius:8px;background:${n>=tgt?"#2b8a3e":"#f08c00"};width:${Math.min(100,Math.round(n*100/tgt))}%"></div></div><p class="muted" style="margin:4px 0 0">आज जितने लाभ मित्रों का follow-up लिखा, वही गिने जाते हैं</p>` : `आज ${n} लाभ मित्रों का follow-up लिखा · मालिक ने अभी टारगेट नहीं रखा`;
   }catch(_){ const el=$("#myTgt"); if(el) el.textContent="—"; } })();
   { const ca=toD(profile?.createdAt), dd=ca?Math.floor((Date.now()-ca.getTime())/864e5):99; if(dd<3){ const el=$("#newPlan"); el.classList.remove("hidden"); el.style.border="2px solid #1c7ed6";
-      const P=[["पहला दिन","🤖 AI गाइड टूर देखें (हर पेज पर)","अपनी ड्यूटी शुरू करें","काम की रिपोर्ट भेजें"],["दूसरा दिन","🧳 मेरे ग्राहक में अपना link कॉपी करें","3 लोगों को link भेजें","AI से बात में एक सवाल पूछें"],["तीसरा दिन","पहले ग्राहक का follow-up लिखें","अगली बात की तारीख तय करें","दिन के आख़िर में रिपोर्ट भेजें"]][dd];
+      const P=[["पहला दिन","🤖 AI गाइड टूर देखें (हर पेज पर)","अपनी ड्यूटी शुरू करें","काम की रिपोर्ट भेजें"],["दूसरा दिन","🧳 मेरे लाभ मित्र में अपना link कॉपी करें","3 लोगों को link भेजें","AI से बात में एक सवाल पूछें"],["तीसरा दिन","पहले लाभ मित्र का follow-up लिखें","अगली बात की तारीख तय करें","दिन के आख़िर में रिपोर्ट भेजें"]][dd];
       const k="np"+dd, D=JSON.parse(localStorage.getItem(k)||"{}");
-      el.innerHTML=`<h3>🆕 नए वर्कर का प्लान — ${P[0]}</h3>`+P.slice(1).map((t,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:normal"><input type="checkbox" data-np="${i}" ${D[i]?"checked":""} style="width:auto;margin:0">${t}</label>`).join("");
+      el.innerHTML=`<h3>🆕 नए सारथी का प्लान — ${P[0]}</h3>`+P.slice(1).map((t,i)=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:normal"><input type="checkbox" data-np="${i}" ${D[i]?"checked":""} style="width:auto;margin:0">${t}</label>`).join("");
       el.querySelectorAll("[data-np]").forEach(c=>c.onchange=()=>{ D[c.dataset.np]=c.checked; localStorage.setItem(k,JSON.stringify(D)); if(Object.values(D).filter(Boolean).length===3) toast("🎉 आज का प्लान पूरा!"); }); } }
-  $("#fullTour").onclick=()=>{ const ST=[["duty","🕘 ड्यूटी","यहाँ ड्यूटी शुरू/खत्म करें, काम की रिपोर्ट भेजें, अपना टारगेट, हाज़िरी, मदद और छुट्टी देखें।"],["tour","🧳 मेरे ग्राहक","यहाँ आपका ग्राहक link और QR है। link भेजें — ग्राहक आपके नाम जुड़ेगा। हर ग्राहक पर WhatsApp/Telegram बटन और 📝 follow-up।"],["files","📁 फ़ाइलें","मालिक की भेजी फ़ाइलें, फ़ोटो और पाठ यहाँ मिलते हैं — टैप करके खोलें या सेव करें।"],["ai","🤖 AI से बात","कुछ भी समझ न आए तो यहाँ बोलकर या लिखकर पूछें — AI बताएगा।"],["","✅ बस इतना!","रोज़: ड्यूटी शुरू → ग्राहकों से बात → follow-up → रिपोर्ट → ड्यूटी खत्म। ऊपर लाल 📣 मैसेज आए तो OK दबाएँ।"]];
+  $("#fullTour").onclick=()=>{ const ST=[["duty","🕘 ड्यूटी","यहाँ ड्यूटी शुरू/खत्म करें, काम की रिपोर्ट भेजें, अपना टारगेट, हाज़िरी, मदद और छुट्टी देखें।"],["tour","🧳 मेरे लाभ मित्र","यहाँ आपका लाभ मित्र link और QR है। link भेजें — लाभ मित्र आपके नाम जुड़ेगा। हर लाभ मित्र पर WhatsApp/Telegram बटन और 📝 follow-up।"],["files","📁 फ़ाइलें","मालिक की भेजी फ़ाइलें, फ़ोटो और पाठ यहाँ मिलते हैं — टैप करके खोलें या सेव करें।"],["ai","🤖 AI से बात","कुछ भी समझ न आए तो यहाँ बोलकर या लिखकर पूछें — AI बताएगा।"],["","✅ बस इतना!","रोज़: ड्यूटी शुरू → लाभ मित्रों से बात → follow-up → रिपोर्ट → ड्यूटी खत्म। ऊपर लाल 📣 मैसेज आए तो OK दबाएँ।"]];
     let i=0; const o=document.createElement("div"); o.style.cssText="position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0 10px 100px"; document.body.appendChild(o);
     const show=()=>{ nav.querySelectorAll("button").forEach(b=>b.style.outline=""); const [k,t,d]=ST[i]; const nb=k&&nav.querySelector(`button[data-k="${k}"]`); if(nb){ nb.style.outline="3px solid #ffd43b"; nb.style.position="relative"; nb.style.zIndex="61"; }
       o.innerHTML=`<div style="background:#fff;border-radius:14px;padding:14px;max-width:420px;width:100%"><b style="font-size:18px">${t}</b><p style="font-size:16px;margin:8px 0">${d}</p><div class="between"><span class="muted">${i+1}/${ST.length}</span><button id="ftN" style="width:auto">${i<ST.length-1?"आगे ▶":"✅ समझ गया"}</button></div></div>`;
       try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t.replace(/[^\p{L}\s]/gu,"")+"। "+d); u.lang="hi-IN"; speechSynthesis.speak(u); }catch(_){}
       o.querySelector("#ftN").onclick=()=>{ if(++i<ST.length) show(); else { o.remove(); nav.querySelectorAll("button").forEach(b=>{ b.style.outline=""; b.style.zIndex=""; }); try{ speechSynthesis.cancel(); }catch(_){} toast("🎉 टूर पूरा"); } }; };
     show(); };
-  /* 🎓 बैच 9 (ट्रेनिंग): 5 छोटे पाठ + हर पाठ के 3 सवाल, पास होने पर मालिक को दिखे, 🎭 मुश्किल ग्राहक अभ्यास, 📜 नियम-पुस्तिका, 📹 ट्रेनिंग कॉल, 🏅 सर्टिफ़िकेट — बिना नेट भी (कोई डेटा नहीं) */
-  { const LS=[["📞 ग्राहक से पहली बात","नाम लेकर नमस्ते करें, अपना और DIP का नाम बताएँ, फिर एक सवाल पूछें: 'आपको किस बात की जानकारी चाहिए?' ज़्यादा न बोलें, ग्राहक को बोलने दें।",[["पहली बात में सबसे पहले क्या करें?",["ग्राहक का नाम लेकर नमस्ते","सीधे पैसे की बात","लंबा भाषण"],0],["ग्राहक बोल रहा हो तो?",["बीच में टोकें","ध्यान से सुनें","फ़ोन रख दें"],1],["पहली बात के आख़िर में?",["कुछ नहीं","अगली बात का समय तय करें","बार-बार कॉल करें"],1]]],
-    ["📝 follow-up सही लिखना","हर बात के बाद 2 लाइन में लिखें: क्या बात हुई और ग्राहक ने क्या कहा। अगली बात की तारीख ज़रूर रखें — AI उसी दिन याद दिलाएगा।",[["follow-up कब लिखें?",["हफ़्ते के आख़िर में","बात के तुरंत बाद","कभी नहीं"],1],["follow-up में ज़रूरी क्या है?",["अगली बात की तारीख","ग्राहक का पता","कुछ नहीं"],0],["तारीख रखने से क्या होगा?",["कुछ नहीं","उस दिन AI याद दिलाएगा","ग्राहक हट जाएगा"],1]]],
-    ["🔗 अपना link भेजना","नए ग्राहक को हमेशा 'मेरे ग्राहक' वाला अपना link भेजें — तभी वह आपके नाम जुड़ेगा। WhatsApp/Telegram बटन या QR इस्तेमाल करें।",[["ग्राहक आपके नाम कैसे जुड़ेगा?",["आपके link से फ़ॉर्म भरे","किसी भी link से","अपने-आप"],0],["link कहाँ मिलेगा?",["मेरे ग्राहक पेज पर","Google पर","कहीं नहीं"],0],["सामने बैठे ग्राहक के लिए आसान तरीका?",["QR स्कैन करवाएँ","link बोलकर लिखवाएँ","कुछ नहीं"],0]]],
-    ["🔒 डेटा और भरोसा","ग्राहक का नंबर/जानकारी किसी और को न भेजें, न अपने पास कहीं और सेव करें। झूठा वादा या पक्की कमाई का दावा कभी न करें।",[["ग्राहक का नंबर दोस्त माँगे तो?",["दे दें","मना करें","आधा दे दें"],1],["पक्की कमाई का वादा?",["कभी नहीं","हमेशा","कभी-कभी"],0],["ग्राहक की जानकारी कहाँ रहे?",["सिर्फ़ ऐप में","अपनी डायरी में","WhatsApp स्टेटस पर"],0]]],
-    ["🙏 याद दिलाना — एक ही बार","किसी ग्राहक को एक दिन में एक ही बार याद दिलाएँ। बार-बार मैसेज/कॉल से ग्राहक परेशान होता है। जवाब न मिले तो 2 दिन बाद एक आख़िरी मैसेज।",[["एक दिन में कितनी बार याद दिलाएँ?",["एक बार","पाँच बार","हर घंटे"],0],["जवाब न आए तो?",["लगातार कॉल","2 दिन बाद एक आख़िरी मैसेज","गुस्सा करें"],1],["बार-बार मैसेज से?",["ग्राहक खुश","ग्राहक परेशान","कुछ नहीं"],1]]]];
-    const RP=[["ग्राहक: 'अभी टाइम नहीं है।'",["ठीक है जी, शाम 6 बजे 2 मिनट बात कर लूँ?","तो कब होगा टाइम? जल्दी बताओ","फिर कभी नहीं करूँगा"],0],["ग्राहक: 'यह फ़्रॉड तो नहीं?'",["आपका सवाल सही है — पहले पूरी जानकारी देखिए, फिर ही फ़ैसला लीजिए","हाँ है, आपको क्या","आप गलत सोचते हो"],0],["ग्राहक: 'पैसे पक्के मिलेंगे?'",["मेहनत पर निर्भर है, पक्का वादा नहीं कर सकते — पर पूरा तरीका बताता हूँ","हाँ, पक्के डबल","पता नहीं"],0],["ग्राहक: 'बार-बार फ़ोन मत करो।'",["माफ़ कीजिए, अब आप जब कहेंगे तभी बात करूँगा","ठीक है, पर कल फिर करूँगा","आप तो जवाब ही नहीं देते"],0],["ग्राहक: 'मुझे सोचना है।'",["ज़रूर सोचिए, मैं परसों एक बार पूछ लूँ?","अभी फ़ैसला करो","ठीक है, अलविदा"],0]];
-    const RULES=["⏰ ड्यूटी शुरू और खत्म ऐप से ही करें","📝 हर ग्राहक की बात के बाद follow-up लिखें","📤 हर 12 घंटे में काम की रिपोर्ट भेजें","🔒 ग्राहक का डेटा किसी को न दें","🙏 एक दिन में एक बार ही याद दिलाएँ","🚫 झूठा वादा / पक्की कमाई का दावा नहीं","🤖 अटकें तो AI से बात या 🙋 मदद बटन","🏖️ छुट्टी पहले से ऐप में माँगें"];
+  /* 🎓 बैच 9 (ट्रेनिंग): 5 छोटे पाठ + हर पाठ के 3 सवाल, पास होने पर मालिक को दिखे, 🎭 मुश्किल लाभ मित्र अभ्यास, 📜 नियम-पुस्तिका, 📹 ट्रेनिंग कॉल, 🏅 सर्टिफ़िकेट — बिना नेट भी (कोई डेटा नहीं) */
+  { const LS=[["📞 लाभ मित्र से पहली बात","नाम लेकर नमस्ते करें, अपना और DIP का नाम बताएँ, फिर एक सवाल पूछें: 'आपको किस बात की जानकारी चाहिए?' ज़्यादा न बोलें, लाभ मित्र को बोलने दें।",[["पहली बात में सबसे पहले क्या करें?",["लाभ मित्र का नाम लेकर नमस्ते","सीधे पैसे की बात","लंबा भाषण"],0],["लाभ मित्र बोल रहा हो तो?",["बीच में टोकें","ध्यान से सुनें","फ़ोन रख दें"],1],["पहली बात के आख़िर में?",["कुछ नहीं","अगली बात का समय तय करें","बार-बार कॉल करें"],1]]],
+    ["📝 follow-up सही लिखना","हर बात के बाद 2 लाइन में लिखें: क्या बात हुई और लाभ मित्र ने क्या कहा। अगली बात की तारीख ज़रूर रखें — AI उसी दिन याद दिलाएगा।",[["follow-up कब लिखें?",["हफ़्ते के आख़िर में","बात के तुरंत बाद","कभी नहीं"],1],["follow-up में ज़रूरी क्या है?",["अगली बात की तारीख","लाभ मित्र का पता","कुछ नहीं"],0],["तारीख रखने से क्या होगा?",["कुछ नहीं","उस दिन AI याद दिलाएगा","लाभ मित्र हट जाएगा"],1]]],
+    ["🔗 अपना link भेजना","नए लाभ मित्र को हमेशा 'मेरे लाभ मित्र' वाला अपना link भेजें — तभी वह आपके नाम जुड़ेगा। WhatsApp/Telegram बटन या QR इस्तेमाल करें।",[["लाभ मित्र आपके नाम कैसे जुड़ेगा?",["आपके link से फ़ॉर्म भरे","किसी भी link से","अपने-आप"],0],["link कहाँ मिलेगा?",["मेरे लाभ मित्र पेज पर","Google पर","कहीं नहीं"],0],["सामने बैठे लाभ मित्र के लिए आसान तरीका?",["QR स्कैन करवाएँ","link बोलकर लिखवाएँ","कुछ नहीं"],0]]],
+    ["🔒 डेटा और भरोसा","लाभ मित्र का नंबर/जानकारी किसी और को न भेजें, न अपने पास कहीं और सेव करें। झूठा वादा या पक्की कमाई का दावा कभी न करें।",[["लाभ मित्र का नंबर दोस्त माँगे तो?",["दे दें","मना करें","आधा दे दें"],1],["पक्की कमाई का वादा?",["कभी नहीं","हमेशा","कभी-कभी"],0],["लाभ मित्र की जानकारी कहाँ रहे?",["सिर्फ़ ऐप में","अपनी डायरी में","WhatsApp स्टेटस पर"],0]]],
+    ["🙏 याद दिलाना — एक ही बार","किसी लाभ मित्र को एक दिन में एक ही बार याद दिलाएँ। बार-बार मैसेज/कॉल से लाभ मित्र परेशान होता है। जवाब न मिले तो 2 दिन बाद एक आख़िरी मैसेज।",[["एक दिन में कितनी बार याद दिलाएँ?",["एक बार","पाँच बार","हर घंटे"],0],["जवाब न आए तो?",["लगातार कॉल","2 दिन बाद एक आख़िरी मैसेज","गुस्सा करें"],1],["बार-बार मैसेज से?",["लाभ मित्र खुश","लाभ मित्र परेशान","कुछ नहीं"],1]]]];
+    const RP=[["लाभ मित्र: 'अभी टाइम नहीं है।'",["ठीक है जी, शाम 6 बजे 2 मिनट बात कर लूँ?","तो कब होगा टाइम? जल्दी बताओ","फिर कभी नहीं करूँगा"],0],["लाभ मित्र: 'यह फ़्रॉड तो नहीं?'",["आपका सवाल सही है — पहले पूरी जानकारी देखिए, फिर ही फ़ैसला लीजिए","हाँ है, आपको क्या","आप गलत सोचते हो"],0],["लाभ मित्र: 'पैसे पक्के मिलेंगे?'",["मेहनत पर निर्भर है, पक्का वादा नहीं कर सकते — पर पूरा तरीका बताता हूँ","हाँ, पक्के डबल","पता नहीं"],0],["लाभ मित्र: 'बार-बार फ़ोन मत करो।'",["माफ़ कीजिए, अब आप जब कहेंगे तभी बात करूँगा","ठीक है, पर कल फिर करूँगा","आप तो जवाब ही नहीं देते"],0],["लाभ मित्र: 'मुझे सोचना है।'",["ज़रूर सोचिए, मैं परसों एक बार पूछ लूँ?","अभी फ़ैसला करो","ठीक है, अलविदा"],0]];
+    const RULES=["⏰ ड्यूटी शुरू और खत्म ऐप से ही करें","📝 हर लाभ मित्र की बात के बाद follow-up लिखें","📤 हर 12 घंटे में काम की रिपोर्ट भेजें","🔒 लाभ मित्र का डेटा किसी को न दें","🙏 एक दिन में एक बार ही याद दिलाएँ","🚫 झूठा वादा / पक्की कमाई का दावा नहीं","🤖 अटकें तो AI से बात या 🙋 मदद बटन","🏖️ छुट्टी पहले से ऐप में माँगें"];
     const K="trn_"+me.uid, D=JSON.parse(localStorage.getItem(K)||"{}"), el=$("#trn");
     const draw=()=>{ const done=LS.filter((_,i)=>D[i]).length;
       el.innerHTML=`<div class="between"><span>${done}/${LS.length} पाठ पूरे</span>${done===LS.length?`<button class="ok sm" id="trCert" style="width:auto">🏅 सर्टिफ़िकेट</button>`:""}</div>`+
         LS.map((l,i)=>`<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">${D[i]?"✅":"📘"} पाठ ${i+1}: ${l[0]}</summary><p>${l[1]}</p>${l[2].map((q,j)=>`<div style="margin:6px 0"><b style="font-size:14px">${j+1}. ${q[0]}</b>${q[1].map((o,k)=>`<label style="display:flex;gap:6px;align-items:center;font-weight:normal;margin:3px 0"><input type="radio" name="q${i}_${j}" value="${k}" style="width:auto;margin:0">${o}</label>`).join("")}</div>`).join("")}<button class="sec sm" data-lq="${i}" style="width:auto">✔️ जवाब जाँचें</button></details>`).join("")+
-        `<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">🎭 मुश्किल ग्राहक का अभ्यास</summary>${RP.map((r,i)=>`<div style="margin:8px 0"><b style="font-size:14px">${r[0]}</b>${r[1].map((o,k)=>`<button class="sec sm" data-rp="${i}|${k}" style="display:block;width:100%;text-align:left;margin:3px 0">${o}</button>`).join("")}</div>`).join("")}</details>`+
+        `<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">🎭 मुश्किल लाभ मित्र का अभ्यास</summary>${RP.map((r,i)=>`<div style="margin:8px 0"><b style="font-size:14px">${r[0]}</b>${r[1].map((o,k)=>`<button class="sec sm" data-rp="${i}|${k}" style="display:block;width:100%;text-align:left;margin:3px 0">${o}</button>`).join("")}</div>`).join("")}</details>`+
         `<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">📜 कंपनी के नियम</summary><ol style="padding-left:20px;margin:6px 0">${RULES.map(r=>`<li style="margin:3px 0">${r}</li>`).join("")}</ol></details>`+
         `<div id="ownLes"></div><button class="sec" id="trCall" style="width:100%;margin-top:4px">📹 मालिक से ट्रेनिंग वीडियो कॉल (फ़्री)</button>`;
       getDocs(query(collection(db,"files"),orderBy("createdAt","desc"),limit(40))).then(s=>{ const F=s.docs.map(d=>d.data()).filter(f=>/^\s*(पाठ|lesson|ट्रेनिंग)/i.test(f.title||"")); const e=$("#ownLes"); if(e&&F.length) e.innerHTML=`<details style="margin:6px 0;border:1px solid #e5e7eb;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:bold">🎙️ मालिक के पाठ (${F.length})</summary>${F.map(f=>`<div style="margin:4px 0">▶️ ${esc(f.title)} <span class="muted">— 📁 फ़ाइलें टैब में खोलें</span></div>`).join("")}</details>`; }).catch(()=>{});
       el.querySelectorAll("[data-lq]").forEach(b=>b.onclick=async()=>{ const i=+b.dataset.lq; let ok=0; LS[i][2].forEach((q,j)=>{ const v=el.querySelector(`input[name="q${i}_${j}"]:checked`); if(v&&+v.value===q[2]) ok++; });
         if(ok<3){ toast(`${ok}/3 सही — पाठ फिर पढ़कर दोबारा करें`); return; } D[i]=1; localStorage.setItem(K,JSON.stringify(D)); toast("🎉 पाठ "+(i+1)+" पास!"); try{ await sendReq("lesson","🎓 पाठ "+(i+1)+" पास (3/3): "+LS[i][0]); }catch(_){} draw(); });
-      el.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.rp.split("|").map(Number); const ok=k===RP[i][2]; b.style.background=ok?"#d3f9d8":"#ffe3e3"; toast(ok?"✅ बढ़िया जवाब":"❌ यह जवाब ग्राहक को नाराज़ कर सकता है — दूसरा चुनें"); });
+      el.querySelectorAll("[data-rp]").forEach(b=>b.onclick=()=>{ const [i,k]=b.dataset.rp.split("|").map(Number); const ok=k===RP[i][2]; b.style.background=ok?"#d3f9d8":"#ffe3e3"; toast(ok?"✅ बढ़िया जवाब":"❌ यह जवाब लाभ मित्र को नाराज़ कर सकता है — दूसरा चुनें"); });
       const ce=$("#trCert"); if(ce) ce.onclick=()=>{ const w=window.open("","_blank"); if(!w) return toast("दोबारा दबाएँ"); w.document.write(`<meta charset="utf-8"><body style="font-family:sans-serif;text-align:center;padding:30px;border:10px double #b8862b"><h1>🏅 ट्रेनिंग सर्टिफ़िकेट</h1><p style="font-size:20px">यह प्रमाणित किया जाता है कि</p><h2>${esc(profile.name||"")}</h2><p style="font-size:18px">ने DIP की ${LS.length} पाठ वाली ट्रेनिंग सफलतापूर्वक पूरी की।</p><p>${new Date().toLocaleDateString("hi-IN")}</p><p>— DIP Tour & Travels</p></body>`); w.document.close(); setTimeout(()=>{ try{ w.print(); }catch(_){} },400); };
       $("#trCall").onclick=async()=>{ const room="https://meet.jit.si/DIP-Training-"+me.uid.slice(0,8); try{ await sendReq("issue","📹 ट्रेनिंग कॉल में जुड़ें: "+room); }catch(_){} window.open(room,"_blank"); toast("📹 कॉल खुली — मालिक को link भेज दिया"); }; };
     draw(); }
@@ -1014,7 +1017,7 @@ function pageDuty(){
       :`<div class="between"><span>${r.kind==="leave"?"🏖️ छुट्टी "+esc(r.from)+(r.to&&r.to!==r.from?" से "+esc(r.to):""):esc(r.text)}</span><span class="pill ${r.status==="ok"?"ok":r.status==="no"?"bad":""}">${r.status==="ok"?"✅ मंज़ूर":r.status==="no"?"❌ नामंज़ूर":r.status==="seen"?"👀 देखा":"⏳ भेजा"}</span></div>`).join(""); },()=>{}));
   (async()=>{ try{ if(!navigator.getBattery) return; const bt=await navigator.getBattery(); const chk=async()=>{ const k="bat"+todayKey(); if(bt.level<=0.15 && !bt.charging && !localStorage.getItem(k)){ localStorage.setItem(k,"1"); try{ await sendReq("bat","🔋 बैटरी "+Math.round(bt.level*100)+"% — चार्ज नहीं हो रहा"); }catch(_){} toast("🔋 बैटरी कम है — चार्जर लगाएँ"); } };
     chk(); bt.onlevelchange=chk; psub(()=>{ bt.onlevelchange=null; }); }catch(_){} })();
-  { const TIPS=["ग्राहक का नाम लेकर बात शुरू करें — भरोसा जल्दी बनता है।","बात के तुरंत बाद follow-up लिखें, बाद में भूल जाते हैं।","एक दिन में एक ग्राहक को सिर्फ़ एक बार याद दिलाएँ।","ग्राहक के सवाल का जवाब न पता हो तो 'पूछकर बताता हूँ' कहें — अंदाज़ा न लगाएँ।","सुबह सबसे पहले आज वाले (⏰) ग्राहक देखें।","मैसेज छोटा रखें: नमस्ते, काम, एक सवाल।","ग्राहक की आवाज़ धीमी हो तो खुद भी धीरे बोलें।","हर ग्राहक से अगली बात की तारीख तय करके ही फ़ोन रखें।","किसी का नंबर/डेटा किसी और को न भेजें।","अटकें तो 🤖 AI से बात में पूछें।","काम की रिपोर्ट रोज़ भेजें — मेहनत दिखती है।","नया ग्राहक मिले तो अपना link भेजें, ताकि वह आपके नाम जुड़े।"];
+  { const TIPS=["लाभ मित्र का नाम लेकर बात शुरू करें — भरोसा जल्दी बनता है।","बात के तुरंत बाद follow-up लिखें, बाद में भूल जाते हैं।","एक दिन में एक लाभ मित्र को सिर्फ़ एक बार याद दिलाएँ।","लाभ मित्र के सवाल का जवाब न पता हो तो 'पूछकर बताता हूँ' कहें — अंदाज़ा न लगाएँ।","सुबह सबसे पहले आज वाले (⏰) लाभ मित्र देखें।","मैसेज छोटा रखें: नमस्ते, काम, एक सवाल।","लाभ मित्र की आवाज़ धीमी हो तो खुद भी धीरे बोलें।","हर लाभ मित्र से अगली बात की तारीख तय करके ही फ़ोन रखें।","किसी का नंबर/डेटा किसी और को न भेजें।","अटकें तो 🤖 AI से बात में पूछें।","काम की रिपोर्ट रोज़ भेजें — मेहनत दिखती है।","नया लाभ मित्र मिले तो अपना link भेजें, ताकि वह आपके नाम जुड़े।"];
     const st=document.createElement("div"); st.className="card"; st.style.cssText="background:#fff8e1;border:1px solid #f2c94c";
     st.innerHTML=`<b>💡 आज का टिप</b><div style="margin-top:4px">${TIPS[Math.floor(Date.now()/864e5)%TIPS.length]}</div>`; app.prepend(st); }
   let webIv = null, webFor = null;
@@ -1025,10 +1028,10 @@ function pageDuty(){
   psub(onSnapshot(query(collection(db,"reports"),where("uid","==",me.uid),limit(50)), s=>{ const last=Math.max(0,...s.docs.map(d=>toD(d.data().at)?.getTime()||0)); const due=!last || Date.now()-last>12*3600e3; const el=$("#repDue"); if(!el) return;
     el.innerHTML = due ? `<b style="color:#c0262d">⏰ रिपोर्ट भेजने का समय हो गया है</b>` : `✅ आखिरी रिपोर्ट: ${fmtD(new Date(last))} ${fmtT(new Date(last))} — अगली ${fmtT(new Date(last+12*3600e3))} के बाद`;
     if(due && !sessionStorage.getItem("repNag")){ sessionStorage.setItem("repNag","1"); toast("⏰ 12 घंटे हो गए — काम की रिपोर्ट भेजें"); } }, ()=>{}));
-  // 🖥️ बॉस 6-12: वर्कर ↔ ग्राहक स्क्रीन शेयर (Google Meet, फ़्री)
+  // 🖥️ बॉस 6-12: सारथी ↔ लाभ मित्र स्क्रीन शेयर (Google Meet, फ़्री)
   { const cg=$("#csGo"), cs=$("#csSend");
     if(cg) cg.onclick=()=>{ window.open("https://meet.google.com/new","_blank"); toast("Meet खुला — 'शेयर' से लिंक कॉपी करके यहाँ चिपकाएँ"); };
-    if(cs) cs.onclick=()=>{ let n=($("#csNum").value||"").replace(/\D/g,""); if(n.length===10) n="91"+n; if(n.length<12) return toast("ग्राहक का 10 अंक का नंबर डालें");
+    if(cs) cs.onclick=()=>{ let n=($("#csNum").value||"").replace(/\D/g,""); if(n.length===10) n="91"+n; if(n.length<12) return toast("लाभ मित्र का 10 अंक का नंबर डालें");
       const l=($("#csLink").value||"").trim().match(/(https?:\/\/)?meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/i); if(!l) return toast("Meet का लिंक चिपकाएँ (meet.google.com/...)");
       const link=l[0].startsWith("http")?l[0]:"https://"+l[0];
       window.open("https://wa.me/"+n+"?text="+encodeURIComponent("नमस्ते 🙏 मैं "+(profile?.name||"")+" (DIP) — आपको अपनी स्क्रीन दिखाकर समझाना चाहता हूँ. इस लिंक को दबाकर जुड़ें (कोई ऐप/खाता ज़रूरी नहीं):\n"+link),"_blank"); }; }
@@ -1037,7 +1040,7 @@ function pageDuty(){
     const b=$("#rpGo"); b.disabled=true; b.textContent="भेज रहा है…";
     try{ await addDoc(collection(db,"reports"),{uid:me.uid,name:profile.name||"",mobile:profile.mobile||"",text,cnt,amt,note,mail,at:serverTimestamp()});
       if(mail) try{ localStorage.setItem("mcMail",mail); }catch(_){}
-      try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"📝 काम की रिपोर्ट — "+(profile.name||""),_template:"table",_captcha:"false",...(mail?{_cc:mail}:{}),"नाम":profile.name||"","मोबाइल":profile.mobile||"","क्या काम किया":text,"कितने काम/ग्राहक":cnt,"बिक्री/कमाई ₹":amt,"दिक्कत/नोट":note||"—","समय":new Date().toLocaleString("hi-IN")})}).catch(()=>{}); }catch(_){}
+      try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"📝 काम की रिपोर्ट — "+(profile.name||""),_template:"table",_captcha:"false",...(mail?{_cc:mail}:{}),"नाम":profile.name||"","मोबाइल":profile.mobile||"","क्या काम किया":text,"कितने काम/लाभ मित्र":cnt,"बिक्री/कमाई ₹":amt,"दिक्कत/नोट":note||"—","समय":new Date().toLocaleString("hi-IN")})}).catch(()=>{}); }catch(_){}
       ["#rpText","#rpCnt","#rpAmt","#rpNote"].forEach(x=>$(x).value=""); toast("✅ रिपोर्ट भेज दी");
     }catch(e){ toast(errMsg(e)); } b.disabled=false; b.textContent="📤 रिपोर्ट भेजें"; };
   // 👁️ फ़ोन से दूर जाँच: सिर्फ़ सेंसर (हिलना/छूना), कैमरा नहीं। 1 घंटा हलचल नहीं → ऊपर लाल पट्टी "OK"; 2 मिनट में न दबाया → एडमिन को सूचना। हर 30 मिनट छोटा संदेश
@@ -1054,7 +1057,7 @@ function pageDuty(){
   let wl=null; const wake = async () => { try{ if(idleFor && navigator.wakeLock && document.visibilityState==="visible" && !wl){ wl=await navigator.wakeLock.request("screen"); wl.addEventListener("release",()=>{ wl=null; }); } }catch(_){ wl=null; } };
   const onVis = () => { if(document.visibilityState==="visible") wake(); };
   psub(()=>{ try{ wl&&wl.release(); }catch(_){} wl=null; document.removeEventListener("visibilitychange",onVis); });
-  // 👁️ एडमिन "अभी देखें" दबाए → कोने में छोटा कैमरा, 1 मिनट की रिकॉर्डिंग; वर्कर का काम नहीं रुकता
+  // 👁️ एडमिन "अभी देखें" दबाए → कोने में छोटा कैमरा, 1 मिनट की रिकॉर्डिंग; सारथी का काम नहीं रुकता
   let watchDone=null, watching=false;
   const watchClip = async d => { if(watching) return; watching=true; const b={remove(){}};   // स्क्रीन पर कुछ नहीं दिखता
     try{ const url=await recScreenFace(30, ()=>{});
@@ -1092,7 +1095,7 @@ function pageDuty(){
       $("#endBtn").onclick = async () => { if(!confirm("ड्यूटी खत्म करें?")) return; try{ await updateDoc(doc(db,"duty",open.id),{end:serverTimestamp()}); nativeStop(); stopWeb(); toast("ड्यूटी खत्म दर्ज हुई"); }catch(e){ toast(errMsg(e)); } };
       if(NATIVE) nativeStart(open.id, open.startLat, open.startLng); else startWeb(open);
       startIdle(open);
-      if(!canEdit){ const sb=document.createElement("div"); sb.id="scrBox"; sb.style.display="none"; box.insertBefore(sb, $("#endBtn"));   // वर्कर को स्क्रीन/वीडियो का कोई बटन नहीं (सिर्फ़ मालिक के पास)
+      if(!canEdit){ const sb=document.createElement("div"); sb.id="scrBox"; sb.style.display="none"; box.insertBefore(sb, $("#endBtn"));   // सारथी को स्क्रीन/वीडियो का कोई बटन नहीं (सिर्फ़ मालिक के पास)
         if(DEV==="pc"){ const paint=()=>{ const el=$("#scrBox"); if(!el) return; el.innerHTML = scrLive() ? `<p class="pill ok" style="font-size:13px">🖥️ स्क्रीन जाँच चालू (💻 PC)</p>` : `<p class="muted" style="font-size:13px;margin:4px 0">🖥️ स्क्रीन जाँच के लिए एक बार नीचे वाला बटन दबाएँ।</p><button class="ok" id="scrOn" style="width:100%;margin:6px 0">🖥️ स्क्रीन शेयर चालू करें</button>`;
             const bt=$("#scrOn"); if(bt) bt.onclick=async()=>{ const st=await getScreen(); if(st){ hookScr(open.id); updateDoc(doc(db,"duty",open.id),{scrOn:serverTimestamp()}).catch(()=>{}); startScrWatch(open.id); } paint(); }; };
           const hookScr=id=>{ if(!scrStream || scrStream._mc===id) return; scrStream._mc=id; scrStream.getVideoTracks().forEach(t=>t.addEventListener("ended",()=>{ updateDoc(doc(db,"duty",id),{scrOff:serverTimestamp()}).catch(()=>{}); paint(); })); };
@@ -1140,32 +1143,32 @@ function pageDuty(){
 }
 
 /* ---------- ADMIN: HOME ---------- */
-/* 👆 होम के डिब्बे दबाएँ → वर्कर लिस्ट → किसी वर्कर पर दबाएँ → उसकी हर ड्यूटी का कदम-दर-कदम रिकॉर्ड */
+/* 👆 होम के डिब्बे दबाएँ → सारथी लिस्ट → किसी सारथी पर दबाएँ → उसकी हर ड्यूटी का कदम-दर-कदम रिकॉर्ड */
 /* showWorkerList → owner.js */
 /* showWorkerLog → owner.js */
-/* ---------- 🧳 DIP Tour & Travels — ग्राहक पैनल (डेटा अलग: tCustomers, tTxn, tMsgs, tDocs) ---------- */
+/* ---------- 🧳 DIP Tour & Travels — लाभ मित्र पैनल (डेटा अलग: tCustomers, tTxn, tMsgs, tDocs) ---------- */
 const TOUR_URL="https://thakurdip881-cloud.github.io/master-connector/tour/";
-// 🧳 ग्राहक की स्थिति (follow-up से बदलती है)
+// 🧳 लाभ मित्र की स्थिति (follow-up से बदलती है)
 const STAGES=[["new","🆕 नया"],["talk","💬 बात हुई"],["done","✅ पूरा"]];
 const stName=k=>(STAGES.find(x=>x[0]===k)||STAGES[0])[1];
 const stOf=(fs)=>{ const f=fs.find(x=>x.stage); return f?f.stage:"new"; };   // fs: नया पहले
 const todayKey=()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
-// हर ग्राहक की आखिरी "अगली बात" तारीख आज या पहले → बात करनी है
+// हर लाभ मित्र की आखिरी "अगली बात" तारीख आज या पहले → बात करनी है
 const dueFups=F=>{ const seen={}, out=[]; F.forEach(f=>{ if(seen[f.cust]) return; seen[f.cust]=1; if(f.next && f.next<=todayKey() && stOf(F.filter(x=>x.cust===f.cust))!=="done") out.push(f); }); return out; };
 const TOUR_APK="https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk";
 const tMail=(subject,data,cc)=>{ try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"table",_captcha:"false",...(cc?{_cc:cc}:{}),...data})}).catch(()=>{}); }catch(_){} };
-/* 🧳 ग्राहक लिस्ट — टूर वाला पूरा हिस्सा (मैसेज, लेन-देन, सूचना) हटाया; सिर्फ़ सूची (user ने कहा) */
+/* 🧳 लाभ मित्र लिस्ट — टूर वाला पूरा हिस्सा (मैसेज, लेन-देन, सूचना) हटाया; सिर्फ़ सूची (user ने कहा) */
 async function custVidClean(){ if(!isOwner) return; try{ const old=await getDocs(query(collection(db,"custVid"),where("at","<",Timestamp.fromDate(new Date(Date.now()-7*864e5))),limit(200))); for(const d of old.docs) await deleteDoc(d.ref); }catch(_){} }
 /* pageTour → owner.js */
-/* 👷 वर्कर: मेरे ग्राहक — अपना link + सिर्फ़ अपने ग्राहक + follow-up */
-// 🆔 वर्कर का रेफर ID — 8 अंक का नंबर (जैसे 13174393) — refCodes/{ID} = {uid}
+/* 👷 सारथी: मेरे लाभ मित्र — अपना link + सिर्फ़ अपने लाभ मित्र + follow-up */
+// 🆔 सारथी का रेफर ID — 8 अंक का नंबर (जैसे 13174393) — refCodes/{ID} = {uid}
 async function myRefCode(uid){ uid=uid||me.uid;
   try{ const q=await getDocs(query(collection(db,"refCodes"),where("uid","==",uid),limit(10))); const num=q.docs.map(d=>d.id).find(id=>/^\d{8}$/.test(id)); if(num) return num;
     for(let i=0;i<8;i++){ const id=String(10000000+Math.floor(Math.random()*90000000)), r=doc(db,"refCodes",id);
       if((await getDoc(r)).exists()) continue; await setDoc(r,{uid}); return id; }
   }catch(_){} return "";
 }
-// 👥 एडमिन: किसी भी वर्कर का 8 अंक ID + ग्राहक link — कॉपी / WhatsApp
+// 👥 एडमिन: किसी भी सारथी का 8 अंक ID + लाभ मित्र link — कॉपी / WhatsApp
 /* showRefLink → owner.js */
 // 🪪 ID कार्ड — सदस्य की पहचान (नाम रजिस्टर वाला), हर पैनल में एक जैसा
 const ID_PHOTO="🪪 ID फ़ोटो", CO_MAIL="thakurdip881@gmail.com", CO_TG="WorkforhomeIndia";
@@ -1178,8 +1181,8 @@ function idCardHtml(c,img,logo,mob){ const e=s=>String(s??"").replace(/[&<>"']/g
    <div style="min-width:0;font-size:14px;line-height:1.55"><b style="font-size:18px">${e(c.name||"—")}</b><br>🆔 <b style="letter-spacing:1px">${e(idOf(c))}</b><br>📱 ${e(mob??c.mobile??"—")}${(c.refCode||c.refRaw)?`<br>🤝 सहयोगी ID: ${e(c.refCode||c.refRaw)}`:""}</div></div>
   <div style="background:#f5c518;color:#0b5d4b;padding:7px 12px;font-size:13px;font-weight:700;line-height:1.5"><div style="text-align:center">📞 सपोर्ट (सिर्फ़ ये 2)</div><span style="word-break:break-all">✉️ ${CO_MAIL}</span><br><a href="https://t.me/${CO_TG}" target="_blank" rel="noopener" style="color:#0b5d4b">✈️ Telegram: @${CO_TG} (दबाएँ)</a></div></div>`; }
 const idSayText=(c,mob)=>"सदस्य पहचान पत्र। नाम "+(c.name||"")+"। आईडी "+idOf(c).split("").join(" ")+"। मोबाइल "+String(mob??c.mobile??"").split("").join(" ")+"। सपोर्ट के लिए ईमेल और टेलीग्राम।";
-// 📋 वर्कर का रोज़ का काम — ग्राहक से बात कैसे करें
-const WC_GUIDE=["ड्यूटी शुरू करते ही 'मेरे ग्राहक' खोलें। जिन पर ⏰ आज बात करें लिखा है, पहले उनसे बात करें।",
+// 📋 सारथी का रोज़ का काम — लाभ मित्र से बात कैसे करें
+const WC_GUIDE=["ड्यूटी शुरू करते ही 'मेरे लाभ मित्र' खोलें। जिन पर ⏰ आज बात करें लिखा है, पहले उनसे बात करें।",
  "हर सदस्य के आगे '💬 बात करें' दबाएँ। उन्हें हमेशा उनके नाम से बुलाएँ, जैसे 'नगमा जी'। पहले नमस्ते लिखें, अपना नाम बताएँ: 'मैं DIP Tour से … बोल रहा/रही हूँ'।",
  "सदस्य की समस्या पूरी पढ़ें या 🔊 से सुनें। स्क्रीनशॉट भेजा हो तो नीचे फ़ोटो देखें।",
  "जवाब छोटा और साफ़ लिखें या 🎤 से बोलें। पैसे या पासवर्ड की बात खुद तय न करें — मालिक को बताएँ।",
@@ -1191,15 +1194,15 @@ function wcSay(t){ t=String(t||"").replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; u.rate=0.92; speechSynthesis.speak(u); }catch(_){ toast("🔊 इस फ़ोन में आवाज़ नहीं चली"); } }
 async function pageMyCust(){
   const t0=tab, code=await myRefCode(); if(tab!==t0) return; const link=TOUR_URL+"?ref="+(code||me.uid), today=new Date().toISOString().slice(0,10);
-  app.innerHTML=`<div class="card" style="border:2px solid #0e8a6a"><h3>🔗 मेरा ग्राहक link</h3>${code?`<p style="font-size:20px;margin:4px 0">🆔 मेरा वर्कर ID: <b>${esc(code)}</b> <button id="myCc" class="sec sm" style="width:auto">📋 कॉपी</button></p>`:""}<p class="muted">यह link ग्राहक को भेजें। जो इससे रजिस्टर करेगा (या फ़ॉर्म में यह वर्कर ID लिखेगा), वह सीधे आपके ग्राहक में आएगा।</p>
-    <div id="myLink" style="background:#f1f5f9;border:1px dashed #0e8a6a;border-radius:10px;padding:9px 10px;font-size:14px;word-break:break-all;user-select:all;color:#0b4f3f">${esc(link)}</div><button id="myCp" style="width:100%;margin-top:6px">📋 पूरा link कॉपी करें</button><details style="margin-top:6px"><summary class="muted" style="cursor:pointer">🔳 QR कोड दिखाएँ (ग्राहक कैमरे से स्कैन करे)</summary><div style="text-align:center;padding:8px"><img loading="lazy" alt="QR" style="width:200px;height:200px;background:#fff;padding:6px;border-radius:8px" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=${encodeURIComponent(link)}"></div></details>
+  app.innerHTML=`<div class="card" style="border:2px solid #0e8a6a"><h3>🔗 मेरा लाभ मित्र link</h3>${code?`<p style="font-size:20px;margin:4px 0">🆔 मेरा सारथी ID: <b>${esc(code)}</b> <button id="myCc" class="sec sm" style="width:auto">📋 कॉपी</button></p>`:""}<p class="muted">यह link लाभ मित्र को भेजें। जो इससे रजिस्टर करेगा (या फ़ॉर्म में यह सारथी ID लिखेगा), वह सीधे आपके लाभ मित्र में आएगा।</p>
+    <div id="myLink" style="background:#f1f5f9;border:1px dashed #0e8a6a;border-radius:10px;padding:9px 10px;font-size:14px;word-break:break-all;user-select:all;color:#0b4f3f">${esc(link)}</div><button id="myCp" style="width:100%;margin-top:6px">📋 पूरा link कॉपी करें</button><details style="margin-top:6px"><summary class="muted" style="cursor:pointer">🔳 QR कोड दिखाएँ (लाभ मित्र कैमरे से स्कैन करे)</summary><div style="text-align:center;padding:8px"><img loading="lazy" alt="QR" style="width:200px;height:200px;background:#fff;padding:6px;border-radius:8px" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=0&data=${encodeURIComponent(link)}"></div></details>
     <a href="https://t.me/share/url?url=${encodeURIComponent(TOUR_APK)}&text=${encodeURIComponent("राम राम 🙏 यह ऐप (APK) डाउनलोड करके खोलें"+(code?"\nरजिस्टर करते समय यह ID भरें: "+code:"")+"\n📄 पूरी जानकारी (PDF): https://thakurdip881-cloud.github.io/master-connector/pdf/Sadasya-Jankari.pdf")}" target="_blank" rel="noopener" style="text-decoration:none"><button style="width:100%;margin-top:8px;background:#229ed9;color:#fff">✈️ Telegram पर भेजें</button></a>
     <a href="https://wa.me/?text=${encodeURIComponent("राम राम 🙏 यह ऐप (APK) डाउनलोड करके खोलें"+(code?"\nरजिस्टर करते समय यह ID भरें: "+code:"")+"\n📄 पूरी जानकारी (PDF): https://thakurdip881-cloud.github.io/master-connector/pdf/Sadasya-Jankari.pdf"+"\n"+TOUR_APK)}" target="_blank" rel="noopener" style="text-decoration:none"><button class="ok" style="width:100%;margin-top:8px">💬 WhatsApp पर भेजें</button></a>
-    <div style="border-top:1px solid #e5e7eb;margin-top:10px;padding-top:10px"><b>📤 नए ग्राहक को सीधे भेजें</b><p class="muted" style="margin:2px 0 6px">उसका WhatsApp नंबर या Telegram ID (@नाम) डालें</p>
+    <div style="border-top:1px solid #e5e7eb;margin-top:10px;padding-top:10px"><b>📤 नए लाभ मित्र को सीधे भेजें</b><p class="muted" style="margin:2px 0 6px">उसका WhatsApp नंबर या Telegram ID (@नाम) डालें</p>
       <input id="nwTo" placeholder="जैसे: 9876543210 या @ramesh" autocomplete="off"><p id="nwE" style="color:#c0262d;font-size:13px;margin:2px 0;display:none"></p>
       <div class="row" style="gap:6px;margin-top:6px"><button id="nwWa" class="ok" style="flex:1;white-space:nowrap">💬 WhatsApp</button><button id="nwTg" style="flex:1;background:#229ed9;color:#fff;white-space:nowrap">✈️ Telegram</button></div></div></div>
     <div class="card hidden" id="hubPin"><h3>📌 मालिक के लिंक</h3><div class="list" id="hubPL"></div></div>
-    <div class="card"><h3>🧳 मेरे ग्राहक <span class="pill" id="mcN">0</span></h3><div class="list" id="mcL"><p class="muted">लोड हो रहा है…</p></div></div>
+    <div class="card"><h3>🧳 मेरे लाभ मित्र <span class="pill" id="mcN">0</span></h3><div class="list" id="mcL"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card hidden" id="wcCard" style="border:2px solid #0e8a6a"><div class="between"><h3 style="margin:0">💬 <span id="wcName"></span> से बात</h3><button class="sec sm" id="wcX" style="width:auto">✖ बंद</button></div>
       <div id="wcId" style="margin-top:8px"></div><button class="sec sm" id="wcIdSay" style="width:auto;margin-top:6px">🔊 पहचान सुनें</button>
       <div id="wcChat" style="max-height:46vh;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:8px 0"></div>
@@ -1209,7 +1212,7 @@ async function pageMyCust(){
       <ol style="margin:8px 0 0;padding-left:20px;line-height:1.7">${WC_GUIDE.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
       <button class="sec sm" id="wcGuideSay" style="width:auto;margin-top:6px">🔊 सुनें</button></details></div>`;
   { const cc=$("#myCc"); if(cc) cc.onclick=()=>{ try{ navigator.clipboard.writeText(code).then(()=>toast("📋 रेफर ID कॉपी हो गया")); }catch(_){} }; }
-  { const msg="नमस्ते! DIP Tour & Travels में रजिस्टर करें: "+link+(code?"\nवर्कर ID: "+code:""), err=t=>{ const e=$("#nwE"); e.textContent=t; e.style.display="block"; };
+  { const msg="नमस्ते! DIP Tour & Travels में रजिस्टर करें: "+link+(code?"\nसारथी ID: "+code:""), err=t=>{ const e=$("#nwE"); e.textContent=t; e.style.display="block"; };
     $("#nwTo").oninput=()=>{ $("#nwE").style.display="none"; };
     $("#nwWa").onclick=()=>{ const d=($("#nwTo").value||"").replace(/\D/g,""); if(d.length<10) return err("10 अंक का WhatsApp नंबर डालें"); window.open("https://wa.me/"+(d.length===10?"91"+d:d)+"?text="+encodeURIComponent(msg),"_blank"); };
     $("#nwTg").onclick=()=>{ const u=($("#nwTo").value||"").trim().replace(/^https?:\/\/t\.me\//i,"").replace(/^@/,""); if(!/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(u)) return err("Telegram ID डालें, जैसे @ramesh"); try{ navigator.clipboard.writeText(msg); }catch(_){} toast("📋 मैसेज कॉपी — Telegram चैट में पेस्ट करके भेजें"); window.open("https://t.me/"+u,"_blank"); }; }
@@ -1223,14 +1226,14 @@ async function pageMyCust(){
       return `<div data-cid="${esc(c.id)}"><div class="between"><b>${esc(c.name)}</b><span>${due?`<span class="pill bad">⏰ आज बात करें</span> `:""}<span class="pill">${stName(stOf(fs))}</span></span></div><span class="muted">📱 ${esc(canEdit?(c.mobile||"—"):String(c.mobile||"—").replace(/^(\d{2})\d+(\d{3})$/,"$1xxxxx$2"))}${c.at?` · जुड़े: ${fmtD(c.at)}`:""}</span>
         ${lf?`<p class="muted" style="margin:4px 0">📝 ${fmtD(lf.at)}: ${esc(lf.note)}${lf.next?` · ⏰ ${esc(lf.next)}`:""}</p>`:`<p class="muted" style="margin:4px 0">📝 अभी कोई follow-up नहीं</p>`}
         <div class="row" style="gap:6px;flex-wrap:wrap">${pLinks(x).map(([l,h])=>`<a class="sec sm" style="text-decoration:none;padding:4px 10px;border-radius:8px;white-space:nowrap" href="${esc(h)}" target="_blank" rel="noopener">${l}</a>`).join("")}<button class="sec sm fup" data-id="${esc(c.id)}" style="width:auto">📝 follow-up लिखें</button><button class="sm wcht" data-id="${esc(c.id)}" style="width:auto">💬 बात करें</button></div>
-        ${open===c.id?`<div style="margin-top:6px"><textarea id="fN" rows="2" maxlength="300" placeholder="क्या बात हुई? (जैसे: गोवा टूर में रुचि, अगले हफ़्ते बताएँगे)"></textarea><div class="row" style="gap:6px"><div style="flex:1"><label>स्थिति</label><select id="fSt">${STAGES.map(([k,l])=>`<option value="${k}"${stOf(fs)===k?" selected":""}>${l}</option>`).join("")}</select></div><div style="flex:1"><label>अगली बात कब</label><input type="date" id="fD" min="${today}"></div></div><button class="ok" id="fS" style="width:100%;margin-top:6px">💾 सेव करें</button></div>`:""}</div>`; }).join("") || `<p class="muted">अभी कोई ग्राहक नहीं। ऊपर वाला link ग्राहकों को भेजें।</p>`;
+        ${open===c.id?`<div style="margin-top:6px"><textarea id="fN" rows="2" maxlength="300" placeholder="क्या बात हुई? (जैसे: गोवा टूर में रुचि, अगले हफ़्ते बताएँगे)"></textarea><div class="row" style="gap:6px"><div style="flex:1"><label>स्थिति</label><select id="fSt">${STAGES.map(([k,l])=>`<option value="${k}"${stOf(fs)===k?" selected":""}>${l}</option>`).join("")}</select></div><div style="flex:1"><label>अगली बात कब</label><input type="date" id="fD" min="${today}"></div></div><button class="ok" id="fS" style="width:100%;margin-top:6px">💾 सेव करें</button></div>`:""}</div>`; }).join("") || `<p class="muted">अभी कोई लाभ मित्र नहीं। ऊपर वाला link लाभ मित्रों को भेजें।</p>`;
     const seen=id=>{ try{ const k="cv_"+todayKey()+"_"+id; if(localStorage.getItem(k)) return; localStorage.setItem(k,"1"); setDoc(doc(db,"cview",me.uid+"_"+todayKey()),{uid:me.uid,name:profile.name||"",d:todayKey(),m:{[id]:serverTimestamp()}},{merge:true}).catch(()=>{}); }catch(_){} };
     $("#mcL").querySelectorAll(".wcht").forEach(b=>b.onclick=()=>{ seen(b.dataset.id); wcOpen(C.find(x=>x.id===b.dataset.id)); });
     $("#mcL").querySelectorAll(".fup").forEach(b=>b.onclick=()=>{ seen(b.dataset.id); open=open===b.dataset.id?"":b.dataset.id; draw(); const t=$("#fN"); if(t) t.focus(); });
     $("#mcL").querySelectorAll("a[href]").forEach(a=>a.addEventListener("click",()=>{ const r=a.closest("[data-cid]"); if(r) seen(r.dataset.cid); }));
     const sv=$("#fS"); if(sv) sv.onclick=async()=>{ const c=C.find(x=>x.id===open), note=$("#fN").value.trim(), next=$("#fD").value||""; if(!c) return; if(note.length<2) return toast("क्या बात हुई, लिखें");
       sv.disabled=true; try{ await addDoc(collection(db,"followups"),{uid:me.uid,wname:profile.name||"",cust:c.id,cname:c.name||"",note:note.slice(0,300),next:/^\d{4}-\d{2}-\d{2}$/.test(next)?next:"",stage:$("#fSt").value||"talk",at:serverTimestamp()}); open=""; if(!/^\d{4}-\d{2}-\d{2}$/.test(next)) setTimeout(()=>toast("💡 टिप: अगली बात की तारीख भी रखें — AI उसी दिन याद दिलाएगा"),2600); toast("✅ follow-up सेव हुआ"+(NATIVE&&NATIVE.remind&&/^\d{4}-\d{2}-\d{2}$/.test(next)?" — उस दिन सुबह 10 बजे फ़ोन में अलार्म बजेगा ⏰":"")); window.__mcAlarms&&window.__mcAlarms(); draw(); }catch(e){ toast(errMsg(e)); sv.disabled=false; } }; };
-  // 💬 ग्राहक ↔ वर्कर बात (tMsgs, from:'w') — मालिक भी देखता है
+  // 💬 लाभ मित्र ↔ सारथी बात (tMsgs, from:'w') — मालिक भी देखता है
   let wcU=null, wcC=null;
   const wcClose=()=>{ if(wcU){ try{ wcU(); }catch(_){} wcU=null; } wcC=null; const k=$("#wcCard"); if(k) k.classList.add("hidden"); };
   const wcOpen=c=>{ if(!c) return; wcClose(); wcC=c; $("#wcName").textContent=c.name||"सदस्य"; $("#wcCard").classList.remove("hidden"); $("#wcChat").innerHTML=`<p class="muted">लोड हो रहा है…</p>`;

@@ -587,13 +587,13 @@ pageWorkers = function pageWorkers(){
       ${isOwner&&!owner?`<div class="muted kpw" data-uid="${u.id}" style="margin-top:4px">${u.pw?pwRow(u.pw):"🔑 पासवर्ड देख रहा है…"}</div>`:""}
       ${!owner&&payText(u.pay)?`<div class="muted" style="margin-top:4px">💰 ${esc(payText(u.pay))}</div>`:""}
       ${isOwner&&owner?`<div class="row" style="margin-top:8px"><button class="sec sm" data-a="name" data-id="${u.id}">✏️ मेरा नाम बदलें</button></div>`:""}
-      ${isOwner&&!owner?`<div class="row" style="margin-top:8px">
+      ${isOwner&&!owner?`<div class="row" style="margin-top:8px;flex-wrap:wrap">
         <button class="sec sm" data-a="name" data-id="${u.id}">✏️ नाम</button>
         <button class="sec sm" data-a="shift" data-id="${u.id}">शिफ्ट बदलें</button>
         <button class="sec sm" data-a="pay" data-id="${u.id}">💰 सैलरी/कमीशन/टारगेट</button>
         <button class="sec sm" data-a="note" data-id="${u.id}">⭐ तारीफ़ / ⚠️ सलाह</button>
         <button class="sec sm" data-a="perm" data-id="${u.id}">${u.canEdit?"अनुमति हटाएँ":"एडमिन अनुमति दें"}</button>
-        <button class="sm" data-a="ref" data-id="${u.id}" style="background:#0e8a6a">🆔 वर्कर ID / link</button>
+        <button class="sm" data-a="ref" data-id="${u.id}" style="background:#0e8a6a">🆔 सारथी ID / लिंक</button>
         <button class="sec sm" data-a="pwr" data-id="${u.id}">🔁 नया पासवर्ड</button>
         <button class="sm" data-a="tg" data-id="${u.id}" style="background:${u.tgLinked?"#0a7d3b":"#229ED9"}">✈️ ${u.tgLinked?"Telegram ✔":"Telegram जोड़ें"}</button>
         <button class="sm" data-a="kind" data-id="${u.id}" style="background:${u.kind==="soft"?"#1c7ed6":"#495057"}">${u.kind==="soft"?"💻 सॉफ़्टवेयर ✔ (मार्केटिंग में करें)":"💻 सॉफ़्टवेयर में करें"}</button>
