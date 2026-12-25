@@ -380,6 +380,22 @@ pageHome = function pageHome(){
     el.innerHTML=W.map(u=>{ const md=D.filter(d=>d.uid===u.id), hrs=md.reduce((a,d)=>a+Math.max(0,((toD(d.end)||new Date())-toD(d.start))/36e5),0), on=md.some(d=>!d.end), n=new Set(F.filter(f=>f.uid===u.id).map(f=>f.cust)).size, tg=+(u.pay?.tgt)||0;
       return `<div class="between"><span><b>${esc(u.name)}</b> ${on?'<span class="pill ok">ड्यूटी पर</span>':md.length?'':'<span class="pill bad">आज नहीं आया</span>'}<br><span class="muted">🕘 ${hrs.toFixed(1)} घं · 📝 ${n}${tg?" / "+tg:""} लाभ मित्र</span></span>${tg?`<span style="font-weight:bold;color:${n>=tg?"#2b8a3e":"#f08c00"}">${Math.min(100,Math.round(n*100/tg))}%</span>`:""}</div>`; }).join("")||'<p class="muted">कोई सारथी नहीं</p>';
   }catch(e){ const el=$("#wToday"); if(el) el.innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; } })();
+  if(isOwner && !window.__wLight){ window.__wLight=1;
+    const L=document.createElement("div"); L.id="workLight";
+    L.style.cssText="position:fixed;top:6px;left:8px;right:8px;z-index:45;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.22);cursor:pointer;color:#fff;background:#15803d";
+    L.innerHTML='<span id="wlDot">🟢</span><span id="wlTxt" style="flex:1">काम चल रहा है · सब ठीक</span><span id="wlClk" style="font-variant-numeric:tabular-nums"></span>';
+    document.body.appendChild(L);
+    let pend=0, leads=0;
+    const wlRender=()=>{ const dot=$("#wlDot"),txt=$("#wlTxt"); if(!dot) return; const need=pend+leads;
+      if(need>0){ L.style.background="#c0262d"; dot.textContent="🔴"; txt.textContent="लाल — ध्यान चाहिए: "+(pend?pend+" मंज़ूरी ":"")+(leads?leads+" नए लोग":""); }
+      else { L.style.background="#15803d"; dot.textContent="🟢"; txt.textContent="हरा — काम चल रहा है, आप आराम से रहिए"; } };
+    const wlClk=()=>{ const c=$("#wlClk"); if(c) c.textContent=new Date().toLocaleTimeString("hi-IN",{hour:"2-digit",minute:"2-digit",second:"2-digit"}); };
+    setInterval(wlClk,1000); wlClk();
+    L.onclick=()=>{ try{ window.showReport&&window.showReport(); }catch(_){} };
+    try{ psub(onSnapshot(collection(db,"users"), s=>{ pend=s.docs.filter(d=>d.data().role!=="admin"&&d.data().status==="pending").length; wlRender(); },()=>{})); }catch(_){}
+    try{ psub(onSnapshot(query(collection(db,"wreq"),where("status","==","new"),limit(40)), s=>{ leads=s.docs.map(d=>d.data()).filter(r=>r.kind!=="note").length; wlRender(); },()=>{})); }catch(_){}
+    wlRender();
+  }
   { const ot=$("#ownTg"); if(ot) ot.onclick=()=>tgLink({id:OWNER_UID,name:"मालिक (आप)",mobile:""}); }
   $("#payXls").onclick = () => payReport();
   const dt = $("#dt"); const today = new Date(), todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`; dt.value = todayStr;
