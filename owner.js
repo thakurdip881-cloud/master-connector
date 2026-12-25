@@ -1094,6 +1094,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/ज्ञान|सीखी बात|सीखी हुई|मेरी मेमोरी|क्या सीखा|knowledge/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showGyan&&window.showGyan(); }catch(_){} },150); return "🧠 सीखी बातें खोल रहा हूँ — मार्केट/काम से जो सीखा, सब जमा।"; }
   if(has(/बैकअप|backup|डेटा बचा|वापस लाओ|सब सेव कर/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showBackup&&window.showBackup(); }catch(_){} },150); return "💾 बैकअप खोल रहा हूँ — एक फ़ाइल में सब बचाइए, कभी भी वापस लाइए।"; }
   if(has(/ख़ुद सुधार|खुद सुधार|सुधार सुझाव|खुद ठीक|अपने आप ठीक|सेल्फ फिक्स|self fix/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.DipAgent&&window.DipAgent.selfFix&&window.DipAgent.selfFix(); }catch(_){} },150); return "🔧 ख़ुद सुधार — AI अभी सिस्टम के सुधार सुझा रहा है (अपने-आप लागू नहीं, आप देखकर तय करेंगे)।"; }
+  if(has(/ब्लूप्रिंट|blueprint|नक्शा|ढाँचा|पूरा नक्शा/i)){ const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"blueprint/","_blank"); }catch(_){} return "📘 ताज़ा ब्लूप्रिंट खोल रहा हूँ — आज का पूरा सिस्टम एक पन्ने पर।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
