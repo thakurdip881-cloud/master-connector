@@ -910,6 +910,13 @@ window.showAllMsgs = async function(){
     $("#amL").innerHTML = items.map(i=>`<div style="padding:7px 0;border-bottom:1px solid #e5e7eb"><b>${i.src}</b> ${esc(i.name||"")} <span class="muted" style="float:right">${i.at?fmtT(i.at):""}</span><br>${esc(String(i.text).slice(0,160))}</div>`).join("")||'<p class="muted">अभी कोई संदेश नहीं</p>';
   }catch(e){ $("#amL").innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; }
 };
+window.showPages = function(){
+  const B=location.pathname.replace(/[^/]*$/,"");
+  const P=[{n:"🏠 होम",t:"go",v:"home"},{n:"👥 सारथी पैनल",t:"go",v:"workers"},{n:"🧳 लाभ मित्र पैनल",t:"go",v:"tour"},{n:"📢 कमांड",t:"go",v:"cmd"},{n:"📁 फ़ाइलें",t:"go",v:"files"},{n:"⚡ DIP बोर्ड",t:"go",v:"dip"},{n:"📨 सब संदेश",t:"fn",v:"msg"},{n:"🎓 ट्रेनिंग",t:"ext",v:"training/"},{n:"📚 सॉफ्टवेयर सीखो",t:"ext",v:"seekho/"},{n:"📋 सारे काम",t:"ext",v:"kaam/"},{n:"🧊 3D बनाओ",t:"ext",v:"3d/"}];
+  const p=$("#popup"); p.innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="between"><h3 style="margin:0">📋 सारे पन्ने</h3><button class="sec sm" id="pgX">बंद</button></div><p class="muted">एक-एक खोलकर देखिए — हर पन्ना चालू है ✅</p><div class="list">`+P.map((x,i)=>`<div class="between" style="padding:8px 0;border-bottom:1px solid #e5e7eb"><b>${x.n}</b><button class="sec sm" data-pg="${i}">खोलो ▶</button></div>`).join("")+`</div></div>`; p.classList.remove("hidden");
+  $("#pgX").onclick=()=>p.classList.add("hidden");
+  p.querySelectorAll("[data-pg]").forEach(b=>b.onclick=()=>{ const x=P[+b.dataset.pg]; p.classList.add("hidden"); try{ if(x.t==="go") go(x.v); else if(x.t==="ext") window.open(B+x.v,"_blank"); else if(x.v==="msg"&&window.showAllMsgs) window.showAllMsgs(); }catch(_){} });
+};
 showQueue = async function showQueue(){
   const p=$("#popup"); const Q=qLoad();
   const live=Q.filter(x=>x.st==="wait"||x.st==="run"), old=Q.filter(x=>!(x.st==="wait"||x.st==="run")).slice(-15).reverse();
@@ -976,6 +983,7 @@ aiAction0 = async function aiAction0(q){
   const ownerOnly = () => isOwner ? null : "यह काम सिर्फ़ मुख्य एडमिन कर सकते हैं।";
   const yes = (text, run) => ({ text: text + "\n\n✅ हाँ दबाएँ या बोलें \"हाँ\"", say: text + "। करूँ? हाँ या नहीं बोलें।", confirm: true, buttons: [{ label: "✅ हाँ, करो", run }, { label: "❌ नहीं", run: async () => "ठीक है, नहीं किया।" }] });
 
+  if(has(/सारे पन्ने|सब पन्ने|सब पेज|सारे पेज|पेज दिखाओ|कौन सा पेज|सब पन्ना|all page/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showPages&&window.showPages(); }catch(_){} },150); return "📋 सारे पन्ने खोल रहा हूँ — एक-एक टैप करके देख लीजिए, हर पन्ना चालू है।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
