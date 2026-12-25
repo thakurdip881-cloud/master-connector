@@ -314,7 +314,7 @@
     const bd = $('.bd'); $('.ft').style.display = view === 'chat' ? 'flex' : 'none';
     if (view === 'chat') {
       bd.innerHTML = (chat.length ? '' : '<div class="m a">राम राम गुरु! 🙏 मैं आपका 30% पार्टनर हूँ। नीचे दबाकर या बोलकर काम शुरू कीजिए — पेज तुरंत खुलेंगे, बिना इंटरनेट भी। ऊपर 📈 से आज का मार्केट ब्रीफ़ लीजिए। हर काम से पहले ✅ Allow माँगूँगा।</div><div class="ch">' + SUG.map(s => '<button data-q="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>') +
-        chat.map((m, i) => '<div class="m ' + m.r + '">' + esc(m.t) + '<div class="t">' + when(m.at) + (m.r === 'a' ? ' <button class="bt no" style="padding:1px 8px;margin:0 0 0 6px;font-size:12px" data-sp="' + i + '">🔊 सुनें</button>' : '') + '</div></div>' +
+        chat.map((m, i) => '<div class="m ' + m.r + '">' + esc(m.t) + '<div class="t">' + when(m.at) + (m.r === 'a' ? ' <button class="bt no" style="padding:1px 8px;margin:0 0 0 6px;font-size:12px" data-sp="' + i + '">🔊 सुनें</button> <button class="bt no" style="padding:1px 8px;margin:0 0 0 4px;font-size:12px" data-sv="' + i + '">💾 याद रखो</button>' : '') + '</div></div>' +
           (m.a || []).map(a => { const c = custOf(a.cid);
             return '<div class="ac"><b>' + TYPES[a.type] + '</b>' + (c.name ? ' · 👤 ' + esc(c.name) : '') + (a.page ? ' · 📍 ' + esc(a.page) : '') +
               (a.text ? '<div style="margin-top:4px;white-space:pre-wrap">' + esc(a.text) + '</div>' : '') + (a.stage ? '<div>स्थिति: ' + esc(a.stage) + '</div>' : '') + (a.date ? '<div>तारीख: ' + esc(a.date) + '</div>' : '') +
@@ -449,6 +449,7 @@
       if (d.v) { view = d.v; if (view === 'cust' || view === 'rep') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
       if (d.sp !== undefined) { const m = chat[+d.sp]; if (!m) return; const t = m.t + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड हैं।' : '');
         try { if (H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { } return; }
+      if (d.sv !== undefined) { const m = chat[+d.sv]; if (!m) return; try{ var _g=JSON.parse(localStorage.getItem("dipGyan")||"[]"); _g.unshift({t:"💾 "+new Date().toLocaleDateString("hi-IN"),x:String(m.t).slice(0,1200),at:Date.now()}); localStorage.setItem("dipGyan",JSON.stringify(_g.slice(0,100))); alert("🧠 याद रख लिया — 'ज्ञान' में सेव"); }catch(e){} return; }
       if (d.rsp) { say(root.__rep || ''); log({ type: 'note', text: '🔊 रिपोर्ट सुनी', res: 'हो गया', ok: true }); return; }
       if (d.rwa || d.rtg) { const t = '📊 DIP ' + new Date().toLocaleDateString('hi-IN') + '\n' + (root.__rep || '');
         if (H.openUrl) H.openUrl(d.rwa ? 'https://wa.me/?text=' + encodeURIComponent(t) : 'https://t.me/share/url?url=' + encodeURIComponent(' ') + '&text=' + encodeURIComponent(t)); else window.open(d.rwa ? 'https://wa.me/?text=' + encodeURIComponent(t) : 'https://t.me/share/url?url=%20&text=' + encodeURIComponent(t), '_blank');
