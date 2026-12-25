@@ -107,8 +107,9 @@
   function renderTools(){
     var a=getTools(), el=$("#toolList");
     if(!a.length){ el.innerHTML='<div style="color:#8aa;font-size:14px">अभी कोई टूल सेव नहीं — ऊपर बनवाकर 💾 सेव दबाइए।</div>'; return; }
-    el.innerHTML=a.map(function(t,i){ return '<div style="display:flex;gap:6px;align-items:center;padding:7px 0;border-bottom:1px solid #223"><b style="flex:1">'+(t.name||"टूल").replace(/[<>]/g,"")+'</b><button data-open="'+i+'" style="width:auto;padding:7px 12px;background:#1c7ed6">▶️ चलाओ</button><button data-del="'+i+'" style="width:auto;padding:7px 12px;background:#c0262d">🗑️</button></div>'; }).join("");
+    el.innerHTML=a.map(function(t,i){ return '<div style="display:flex;gap:5px;align-items:center;padding:7px 0;border-bottom:1px solid #223"><b style="flex:1">'+(t.name||"टूल").replace(/[<>]/g,"")+'</b><button data-open="'+i+'" style="width:auto;padding:7px 10px;background:#1c7ed6">▶️</button><button data-dl="'+i+'" style="width:auto;padding:7px 10px;background:#15803d">⬇️</button><button data-del="'+i+'" style="width:auto;padding:7px 10px;background:#c0262d">🗑️</button></div>'; }).join("");
     el.querySelectorAll("[data-open]").forEach(function(b){ b.onclick=function(){ var t=getTools()[+b.dataset.open]; if(!t) return; $("#code").value=t.code; $("#prev").srcdoc=t.code; $("#status").textContent="▶️ "+(t.name||"टूल")+" चल रहा है।"; }; });
+    el.querySelectorAll("[data-dl]").forEach(function(b){ b.onclick=function(){ var t=getTools()[+b.dataset.dl]; if(!t) return; try{ var bl=new Blob([t.code],{type:"text/html"}); var a3=document.createElement("a"); a3.href=URL.createObjectURL(bl); a3.download=(t.name||"tool").replace(/[^\w\u0900-\u097F -]/g,"")+".html"; document.body.appendChild(a3); a3.click(); a3.remove(); $("#status").textContent="⬇️ फ़ाइल डाउनलोड हो गई — अब आपकी अपनी।"; }catch(e){ $("#status").textContent="⚠️ डाउनलोड नहीं हुआ"; } }; });
     el.querySelectorAll("[data-del]").forEach(function(b){ b.onclick=function(){ var a2=getTools(); a2.splice(+b.dataset.del,1); saveTools(a2); renderTools(); }; });
   }
   $("#save").onclick=function(){
