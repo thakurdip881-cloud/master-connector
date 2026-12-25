@@ -1011,6 +1011,14 @@ window.showLinks = function(){
   };
   render(); p.classList.remove("hidden");
 };
+window.cleanDupes = function(){
+  let removed=0;
+  const dedup=(key,keyOf)=>{ try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); const seen={}; const b=a.filter(x=>{ const k=keyOf(x); if(seen[k]) return false; seen[k]=1; return true; }); removed+=a.length-b.length; localStorage.setItem(key,JSON.stringify(b)); }catch(_){} };
+  dedup("dipLinks",x=>String(x.u||"").trim());
+  dedup("dipTools",x=>String(x.name||"")+"|"+String(x.code||"").slice(0,200));
+  dedup("dipGyan",x=>String(x.x||"").slice(0,200));
+  try{ toast("🧹 सफ़ाई हो गई — "+removed+" दोहरी चीज़ें हटाईं"); }catch(_){ alert("🧹 "+removed+" दोहरी चीज़ें हटाईं"); }
+};
 window.showPages = function(){
   const B=location.pathname.replace(/[^/]*$/,"");
   const P=[{n:"🏠 होम",t:"go",v:"home"},{n:"👥 सारथी पैनल",t:"go",v:"workers"},{n:"🧳 लाभ मित्र पैनल",t:"go",v:"tour"},{n:"📢 कमांड",t:"go",v:"cmd"},{n:"📁 फ़ाइलें",t:"go",v:"files"},{n:"⚡ DIP बोर्ड",t:"go",v:"dip"},{n:"📨 सब संदेश",t:"fn",v:"msg"},{n:"🎓 ट्रेनिंग",t:"ext",v:"training/"},{n:"📚 सॉफ्टवेयर सीखो",t:"ext",v:"seekho/"},{n:"📋 सारे काम",t:"ext",v:"kaam/"},{n:"🧊 3D बनाओ",t:"ext",v:"3d/"}];
@@ -1097,6 +1105,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/ख़ुद सुधार|खुद सुधार|सुधार सुझाव|खुद ठीक|अपने आप ठीक|सेल्फ फिक्स|self fix/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.DipAgent&&window.DipAgent.selfFix&&window.DipAgent.selfFix(); }catch(_){} },150); return "🔧 ख़ुद सुधार — AI अभी सिस्टम के सुधार सुझा रहा है (अपने-आप लागू नहीं, आप देखकर तय करेंगे)।"; }
   if(has(/ब्लूप्रिंट|blueprint|नक्शा|ढाँचा|पूरा नक्शा/i)){ const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"blueprint/","_blank"); }catch(_){} return "📘 ताज़ा ब्लूप्रिंट खोल रहा हूँ — आज का पूरा सिस्टम एक पन्ने पर।"; }
   if(has(/टेस्ट लैब|सेल्फ कोड|सेल्फ-कोड|कोड लैब|खुद कोड बनाओ|code lab/i)){ if(!isOwner) return ownerOnly(); const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"test-lab/","_blank"); }catch(_){} return "🧪 सेल्फ-कोड टेस्ट लैब खोल रहा हूँ — यहाँ बच्चा (AI) ख़ुद कोड लिखकर चलाकर दिखाएगा, लाइव ऐप सुरक्षित।"; }
+  if(has(/सफ़ाई|सफाई|डुप्लीकेट हटा|दोहरी हटा|दोहरा हटा|clean|डुप्लिकेट हटा/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.cleanDupes&&window.cleanDupes(); }catch(_){} },100); return "🧹 सफ़ाई चला रहा हूँ — लिंक, टूल और सीखी बातों की दोहरी चीज़ें हटा रहा हूँ।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
