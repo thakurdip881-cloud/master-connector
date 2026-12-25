@@ -1087,11 +1087,32 @@ window.showNotes = function(){
   const t=$("#ntT"); t.oninput=()=>{ try{ localStorage.setItem("dipNotes",t.value); $("#ntS").textContent="सेव है ✅"; }catch(_){ $("#ntS").textContent="सेव नहीं हुआ"; } };
 };
 window.showMyTools = function(){
-  const a=(function(){try{return JSON.parse(localStorage.getItem("dipTools")||"[]")}catch(_){return[]}})();
-  const p=$("#popup");
-  p.innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="between"><h3 style="margin:0">🧰 मेरे बनाए टूल</h3><button class="sec sm" id="mtX">बंद</button></div><p class="muted">आपके ख़ुद बनाए टूल — यहीं लाइव ऐप में चलाइए (GitHub छुए बिना)</p>`+(a.length?a.map((t,i)=>`<button class="sec" style="width:100%;margin:4px 0;text-align:left;font-size:15px" data-mt="${i}">▶️ ${esc(t.name||"टूल")}</button>`).join(""):'<p class="muted">अभी कोई टूल नहीं — 🧪 टेस्ट लैब में बनाकर 💾 सेव कीजिए, फिर यहाँ चलेंगे।</p>')+`</div>`;
+  /* ⚙️ 25-12 इंजन चरण 2 (मालिक: "खुद कोड बदले — बैकअप + जाँच + वापसी"): बनाया टूल 📌 ऐप में लगाओ →
+     पहले बंद डिब्बे में 2.5 सेकंड चलाकर जाँच (गलती हो तो नहीं लगेगा) · पुराना रूप बैकअप में (5 तक) · ↩️ एक टैप में वापसी · ✖ हटाओ.
+     असली ऐप-फ़ाइलें नहीं छूता — टूल अलग बंद डिब्बे में चलता है, इसलिए ऐप कभी नहीं टूटता. फ़ाइल: owner.js (showMyTools, dipPins) */
+  const J=(k)=>{try{return JSON.parse(localStorage.getItem(k)||"[]")}catch(_){return[]}}, SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+  const a=J("dipTools"), pins=J("dipPins"), p=$("#popup"), B='class="sec sm" style="margin:2px"';
+  const check=code=>new Promise(res=>{ const f=document.createElement("iframe"); f.setAttribute("sandbox","allow-scripts"); f.style.cssText="position:fixed;left:-9999px;width:300px;height:300px";
+    let done=false; const fin=r=>{ if(done) return; done=true; window.removeEventListener("message",on); try{f.remove()}catch(_){} res(r); };
+    const on=e=>{ if(e.source!==f.contentWindow||!e.data||!e.data.chk) return; fin(e.data.err?{ok:false,err:e.data.err}:{ok:true}); };
+    window.addEventListener("message",on); setTimeout(()=>fin({ok:false,err:"जाँच का जवाब नहीं आया"}),6000);
+    f.srcdoc="<script>window.onerror=function(m){parent.postMessage({chk:1,err:String(m)},'*')};setTimeout(function(){parent.postMessage({chk:1,ok:1},'*')},2500)<\/script>"+String(code||""); document.body.appendChild(f); });
+  const run=(t,back)=>{ p.innerHTML=`<div class="card" style="max-height:92vh;overflow:auto"><div class="between"><h3 style="margin:0">${esc(t.name||"टूल")}</h3><button class="sec sm" id="mtB">◀ वापस</button></div><iframe id="mtF" sandbox="allow-scripts" style="width:100%;height:430px;border:1px solid #ccc;border-radius:10px;background:#fff"></iframe></div>`; const f=$("#mtF"); if(f) f.srcdoc=t.code||""; $("#mtB").onclick=()=>window.showMyTools(); };
+  p.innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="between"><h3 style="margin:0">🧰 मेरे बनाए टूल</h3><button class="sec sm" id="mtX">बंद</button></div>`
+   +`<p class="muted">📌 ऐप में लगाने से पहले अपने-आप जाँच · पुराना रूप बैकअप · ↩️ एक टैप में वापसी (ऐप कभी नहीं टूटता)</p>`
+   +(pins.length?`<b>📌 ऐप में लगे टूल</b>`+pins.map((t,i)=>`<div style="margin:6px 0;padding:8px;border:1px solid #cfe3cf;border-radius:10px;background:#f4fbf4"><b>${esc(t.name||"टूल")}</b> <span class="muted">· ${new Date(t.at||0).toLocaleString("hi-IN")}${(t.prev||[]).length?" · बैकअप "+t.prev.length:""}</span><div><button ${B} data-pr="${i}">▶️ चलाओ</button>${(t.prev||[]).length?`<button ${B} data-pb="${i}">↩️ पिछला वापस</button>`:""}<button ${B} data-px="${i}">✖ हटाओ</button></div></div>`).join(""):"")
+   +`<b style="display:block;margin-top:8px">🧪 बनाए हुए (टेस्ट लैब से)</b>`
+   +(a.length?a.map((t,i)=>`<div style="margin:6px 0;padding:8px;border:1px solid #ddd;border-radius:10px"><b>${esc(t.name||"टूल")}</b><div><button ${B} data-mt="${i}">▶️ चलाओ</button><button ${B} data-mp="${i}">📌 ऐप में लगाओ</button></div></div>`).join(""):'<p class="muted">अभी कोई टूल नहीं — 🧪 टेस्ट लैब में बनाकर 💾 सेव कीजिए, फिर यहाँ चलेंगे।</p>')+`</div>`;
   p.classList.remove("hidden"); $("#mtX").onclick=()=>p.classList.add("hidden");
-  p.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>{ const t=a[+b.dataset.mt]; p.innerHTML=`<div class="card" style="max-height:92vh;overflow:auto"><div class="between"><h3 style="margin:0">${esc(t.name||"टूल")}</h3><button class="sec sm" id="mtB">◀ वापस</button></div><iframe id="mtF" sandbox="allow-scripts" style="width:100%;height:430px;border:1px solid #ccc;border-radius:10px;background:#fff"></iframe></div>`; const f=$("#mtF"); if(f) f.srcdoc=t.code||""; $("#mtB").onclick=()=>window.showMyTools(); });
+  p.querySelectorAll("[data-mt]").forEach(b=>b.onclick=()=>run(a[+b.dataset.mt]));
+  p.querySelectorAll("[data-pr]").forEach(b=>b.onclick=()=>run(pins[+b.dataset.pr]));
+  p.querySelectorAll("[data-mp]").forEach(b=>b.onclick=async()=>{ const t=a[+b.dataset.mp]; b.disabled=true; b.textContent="⏳ जाँच…";
+    const r=await check(t.code); if(!r.ok){ b.disabled=false; b.textContent="📌 ऐप में लगाओ"; return alert("❌ नहीं लगाया — टूल में गलती: "+r.err+"\n(ऐप पहले जैसा है। टेस्ट लैब में 'ठीक करो' बोलें)"); }
+    const ps=J("dipPins"), k=ps.findIndex(x=>x.name===t.name);
+    if(k>=0){ const o=ps[k]; o.prev=[{code:o.code,at:o.at}].concat(o.prev||[]).slice(0,5); o.code=t.code; o.at=Date.now(); } else ps.unshift({name:t.name||"टूल",code:t.code,at:Date.now(),prev:[]});
+    SV("dipPins",ps); try{toast("📌 जाँच ठीक — ऐप में लग गया"+(k>=0?" (पुराना बैकअप में)":""))}catch(_){} window.showMyTools(); });
+  p.querySelectorAll("[data-pb]").forEach(b=>b.onclick=()=>{ const ps=J("dipPins"), o=ps[+b.dataset.pb]; if(!o||!(o.prev||[]).length) return; const pv=o.prev.shift(); o.code=pv.code; o.at=pv.at||Date.now(); SV("dipPins",ps); try{toast("↩️ पिछला रूप वापस")}catch(_){} window.showMyTools(); });
+  p.querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>{ if(!confirm("यह टूल ऐप से हटाएँ? (टेस्ट लैब में बना रहेगा)")) return; const ps=J("dipPins"); ps.splice(+b.dataset.px,1); SV("dipPins",ps); window.showMyTools(); });
 };
 window.cleanDupes = function(){
   let removed=0;
