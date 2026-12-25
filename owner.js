@@ -898,6 +898,18 @@ tgLink = async function tgLink(u){
   const c=$("#tgc"); if(c) c.onclick=()=>{ try{ navigator.clipboard.writeText(msg); toast("📋 कॉपी हुआ"); }catch(_){ toast("कॉपी नहीं हुआ"); } };
   const w=$("#tgw"); if(w) w.onclick=()=>window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg)}`,"_blank");
 };
+window.showAllMsgs = async function(){
+  const p=$("#popup"); p.innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="between"><h3 style="margin:0">📨 सब संदेश — एक जगह</h3><button class="sec sm" id="amX">बंद</button></div><p class="muted">लाभ मित्र · सारथी · नए लोग — सब एक साथ, नया ऊपर</p><div class="list" id="amL"><p class="muted">लोड हो रहा है…</p></div></div>`; p.classList.remove("hidden");
+  $("#amX").onclick=()=>p.classList.add("hidden");
+  try{ const [tm,aq,wr]=await Promise.all([ getDocs(query(collection(db,"tMsgs"),orderBy("at","desc"),limit(40))), getDocs(query(collection(db,"aiQ"),orderBy("at","desc"),limit(40))), getDocs(query(collection(db,"wreq"),orderBy("at","desc"),limit(40))) ]);
+    let items=[];
+    tm.docs.forEach(d=>{ const x=d.data(); if(x.from==="c") items.push({src:"🧳 लाभ मित्र",name:"",text:x.text||"",at:toD(x.at)}); });
+    aq.docs.forEach(d=>{ const x=d.data(); items.push({src:"👷 सारथी",name:x.name||"",text:x.q||"",at:toD(x.at)}); });
+    wr.docs.forEach(d=>{ const x=d.data(); if(x.kind!=="note") items.push({src:x.kind==="lead"?"🆕 नया":"🙋 माँग",name:x.name||"",text:x.text||x.phone||"",at:toD(x.at)}); });
+    items=items.filter(i=>i.text).sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,60);
+    $("#amL").innerHTML = items.map(i=>`<div style="padding:7px 0;border-bottom:1px solid #e5e7eb"><b>${i.src}</b> ${esc(i.name||"")} <span class="muted" style="float:right">${i.at?fmtT(i.at):""}</span><br>${esc(String(i.text).slice(0,160))}</div>`).join("")||'<p class="muted">अभी कोई संदेश नहीं</p>';
+  }catch(e){ $("#amL").innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; }
+};
 showQueue = async function showQueue(){
   const p=$("#popup"); const Q=qLoad();
   const live=Q.filter(x=>x.st==="wait"||x.st==="run"), old=Q.filter(x=>!(x.st==="wait"||x.st==="run")).slice(-15).reverse();
@@ -983,6 +995,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/कॉमेडी|कोमेडी|हँसी|हंसी|स्किट|comedy|skit/)){ const B=location.pathname.replace(/[^/]*$/,""); setTimeout(()=>{ try{ window.open(B+"hansi/","_blank"); }catch(_){} },120); return "🎬 कॉमेडी स्किट का पन्ना खोल रहा हूँ — 4 दोस्तों के साथ शूट कीजिए। और चाहिए तो बोलिए, बना दूँगा।"; }
   // 📚 सीखो
   if(has(/3\s*d\b|3\s*डी|थ्री\s*डी|3d स्टूडियो/i)){ const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"3d/","_blank"); }catch(_){} return "🧊 3D स्टूडियो खोल दिया — नाम लिखिए, थीम चुनिए, फिर स्क्रीनशॉट या स्क्रीन-रिकॉर्ड करके पोस्ट कीजिए।"; }
+  if(has(/सब संदेश|सारे संदेश|सब मैसेज|सब तरफ़? नज़र|सब तरफ नजर|all message|इनबॉक्स/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showAllMsgs&&window.showAllMsgs(); }catch(_){} },150); return "📨 सब जगह के संदेश एक पैनल में खोल रहा हूँ — लाभ मित्र, सारथी, नए लोग — सब एक साथ, नया ऊपर।"; }
   if(has(/सीखो|सीखना|सीखूँ|सीखूं|सीखें|सिखाओ|learn|कैसे बनता|सॉफ्टवेयर सीख/)){ const B=location.pathname.replace(/[^/]*$/,""); return { text:"📚 सीखने के दो पन्ने तैयार हैं — देखकर सीखिए, अपने लोगों को भी दिखाइए:", say:"सीखने के दो पन्ने खोल रहा हूँ।", buttons:[{label:"📚 सॉफ्टवेयर सीखो (आसान)", run:async()=>{ try{ window.open(B+"seekho/","_blank"); }catch(_){} return "📚 खोल दिया।"; }},{label:"📋 30% Partner के सारे काम", run:async()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} return "📋 खोल दिया।"; }}] }; }
   // 🔊 आवाज़
   if(has(/काम शुरू|सारा काम|ऑटो चलाओ|सब काम करो|अपने आप काम|आज का काम करो/i)){ setTimeout(()=>{ try{ window.DipAgent && window.DipAgent.work(); }catch(_){} },150); return "▶️ आज का सारा काम निकाल रहा हूँ — follow-up, मैसेज और याद, एक-एक करके। हर काम पर ✅ Allow दबाइए, या ⚙️ में Auto-Allow चालू करके सब अपने-आप करवाइए।"; }
