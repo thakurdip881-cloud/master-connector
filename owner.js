@@ -910,6 +910,19 @@ window.showAllMsgs = async function(){
     $("#amL").innerHTML = items.map(i=>`<div style="padding:7px 0;border-bottom:1px solid #e5e7eb"><b>${i.src}</b> ${esc(i.name||"")} <span class="muted" style="float:right">${i.at?fmtT(i.at):""}</span><br>${esc(String(i.text).slice(0,160))}</div>`).join("")||'<p class="muted">अभी कोई संदेश नहीं</p>';
   }catch(e){ $("#amL").innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; }
 };
+window.showReport = async function(){
+  const p=$("#popup"); p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">📊 आज का हाल</h3><button class="sec sm" id="rpX">बंद</button></div><div id="rpL"><p class="muted">गिन रहा हूँ…</p></div></div>`; p.classList.remove("hidden");
+  $("#rpX").onclick=()=>p.classList.add("hidden");
+  try{ const T0=new Date(); T0.setHours(0,0,0,0);
+    const [us,cs,wr,tm]=await Promise.all([ getDocs(collection(db,"users")), getDocs(collection(db,"tCustomers")), getDocs(query(collection(db,"wreq"),where("status","==","new"),limit(100))), getDocs(query(collection(db,"tMsgs"),orderBy("at","desc"),limit(60))) ]);
+    const W=us.docs.map(d=>d.data()).filter(u=>u.role!=="admin");
+    const sarthi=W.filter(u=>u.status!=="pending"&&u.active!==false).length, pend=W.filter(u=>u.status==="pending").length, labh=cs.size;
+    const maang=wr.docs.map(d=>d.data()).filter(r=>r.kind!=="note").length;
+    const msgT=tm.docs.map(d=>d.data()).filter(x=>x.from==="c"&&(toD(x.at)||0)>=T0).length;
+    $("#rpL").innerHTML=`<div class="list"><div class="between" style="padding:6px 0"><b>🧳 लाभ मित्र</b><b>${labh}</b></div><div class="between" style="padding:6px 0"><b>👥 सारथी</b><b>${sarthi}${pend?' <span class=&quot;muted&quot;>(+'+pend+' मंज़ूरी बाकी)</span>':''}</b></div><div class="between" style="padding:6px 0"><b>🙋 नई माँगें / नए लोग</b><b>${maang}</b></div><div class="between" style="padding:6px 0"><b>📨 आज नए संदेश</b><b>${msgT}</b></div></div><button class="sec sm" id="rpHome" style="margin-top:8px">🏠 पूरी रिपोर्ट होम पर खोलो</button>`;
+    $("#rpHome").onclick=()=>{ p.classList.add("hidden"); try{go("home");}catch(_){} };
+  }catch(e){ $("#rpL").innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; }
+};
 window.showPages = function(){
   const B=location.pathname.replace(/[^/]*$/,"");
   const P=[{n:"🏠 होम",t:"go",v:"home"},{n:"👥 सारथी पैनल",t:"go",v:"workers"},{n:"🧳 लाभ मित्र पैनल",t:"go",v:"tour"},{n:"📢 कमांड",t:"go",v:"cmd"},{n:"📁 फ़ाइलें",t:"go",v:"files"},{n:"⚡ DIP बोर्ड",t:"go",v:"dip"},{n:"📨 सब संदेश",t:"fn",v:"msg"},{n:"🎓 ट्रेनिंग",t:"ext",v:"training/"},{n:"📚 सॉफ्टवेयर सीखो",t:"ext",v:"seekho/"},{n:"📋 सारे काम",t:"ext",v:"kaam/"},{n:"🧊 3D बनाओ",t:"ext",v:"3d/"}];
@@ -984,6 +997,7 @@ aiAction0 = async function aiAction0(q){
   const yes = (text, run) => ({ text: text + "\n\n✅ हाँ दबाएँ या बोलें \"हाँ\"", say: text + "। करूँ? हाँ या नहीं बोलें।", confirm: true, buttons: [{ label: "✅ हाँ, करो", run }, { label: "❌ नहीं", run: async () => "ठीक है, नहीं किया।" }] });
 
   if(has(/सारे पन्ने|सब पन्ने|सब पेज|सारे पेज|पेज दिखाओ|कौन सा पेज|सब पन्ना|all page/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showPages&&window.showPages(); }catch(_){} },150); return "📋 सारे पन्ने खोल रहा हूँ — एक-एक टैप करके देख लीजिए, हर पन्ना चालू है।"; }
+  if(has(/रिपोर्ट|report|कितने लोग|कितने सारथी|कितने लाभ|आज का हाल|गिनती|कुल लोग/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showReport&&window.showReport(); }catch(_){} },150); return "📊 आज का हाल गिन रहा हूँ — लाभ मित्र, सारथी, नई माँगें, आज के संदेश।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
