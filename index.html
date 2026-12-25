@@ -622,6 +622,7 @@ function buildNav(){
   { const p=new URLSearchParams(location.search).get("p"); if(p && !window.__pDone){ window.__pDone=1; const k=tabs.some(t=>t[0]===p)?p:(canEdit&&["duty"].includes(p))?"workers":""; if(k) go(k); } }
 }
 // 🔊 AI से सुनें — हर पेज बोलकर समझाए (फ़ोन की अपनी आवाज़, डेटा नहीं लगता)
+const TASK_A={nine:"ऊपर के खानों में से कोई भी पेज खोलें — हर खाने में एक काम।",home:"आज कौन ड्यूटी पर है देखें; सारथी का नाम दबाकर उसकी स्क्रीन/चेहरा देखें। ऊपर 💻 सॉफ्टवेयर कार्ड से सीखें।",workers:"सारथी जोड़ें/देखें — नाम, पासवर्ड, शिफ्ट, चालू-बंद।",tour:"सारे लाभ मित्र देखें — किसका कौन, follow-up और मैसेज करें।",cmd:"सब सारथी को एक साथ संदेश या हुक्म भेजें।",files:"सबको फ़ाइल या फ़ोटो भेजें।",dip:"DIP Master बोर्ड चालू/बंद करें और समय तय करें।",soft:"सॉफ्टवेयर का दिया काम यहाँ दिखेगा।",swb:"सॉफ्टवेयर टीम को काम दें और जाँचें।"};
 const GUIDE_A={swb:"यह सॉफ़्टवेयर टीम का पेज है। ऊपर हर साथी की ड्यूटी और चालू काम दिखता है। नया काम देने के लिए नाम चुनें, काम लिखें और काम भेजें दबाएँ। जाँच में आए काम पर ठीक है या सुधार बताएँ दबाएँ।",home:"यह होम पेज है। ऊपर अभी ड्यूटी पर या कुल सारथी का डिब्बा दबाएँ। फिर किसी सारथी का नाम दबाएँ। अगर वह ड्यूटी पर है तो हरा स्क्रीन और चेहरा देखें बटन दबाकर देखें कि वह सच में काम कर रहा है या नहीं।",
   workers:"यह सारथी पेज है। नाम के आगे लाल बंद लिखा हो तो हरा चालू करें बटन दबाएँ। पासवर्ड, शिफ्ट, सैलरी, एडमिन अनुमति और टेलीग्राम यहीं से बदलें।",
   tour:"यह लाभ मित्र लिस्ट है। हर लाभ मित्र के नीचे दिखता है कि वह किस सारथी का है। चाहें तो वहीं से सारथी बदल सकते हैं। स्थिति में नया, बात हुई या पूरा चुनें।",
@@ -671,7 +672,12 @@ function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("bu
   const en=gLang()==="en", txt=(en?(canEdit?GUIDE_A_EN:GUIDE_W_EN)[k]:"")||(canEdit?GUIDE_A:GUIDE_W)[k]||""; window.__guideTxt=txt; g.classList.toggle("hidden",!txt||!canEdit); try{ speechSynthesis.cancel(); }catch(_){} g.textContent=en?"🤖 Guide tour":"🤖 AI गाइड टूर";
   let lb=$("#gLangBtn"); if(!lb){ lb=document.createElement("button"); lb.id="gLangBtn"; lb.className="sec"; lb.style.cssText="position:fixed;left:12px;bottom:198px;z-index:40;width:auto;padding:5px 10px;border-radius:16px;font-size:13px"; document.body.appendChild(lb); }
   lb.textContent=en?"🌐 हिंदी":"🌐 EN"; lb.classList.toggle("hidden",!txt||!canEdit); lb.onclick=()=>{ try{ localStorage.setItem("mcGLang",en?"hi":"en"); }catch(_){} guideBtn(k); toast(en?"गाइड अब हिंदी में":"Guide is now in English"); };
-  g.onclick=()=>guideTour(txt,g); }
+  g.onclick=()=>guideTour(txt,g);
+  if(canEdit){ const tip=(TASK_A[k]||String(txt||"").split("।")[0]||""); let pt=$("#pageTip");
+    if(tip){ if(!pt){ pt=document.createElement("div"); pt.id="pageTip"; pt.style.cssText="position:fixed;top:52px;left:8px;right:8px;z-index:39;background:#14213d;color:#fff;border:2px solid #d4a84a;border-radius:12px;padding:8px 10px;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 10px rgba(0,0,0,.3)"; document.body.appendChild(pt); }
+      pt.innerHTML=`<span style="flex:1">👉 <b>इस पेज पे:</b> ${esc(tip)}</span><button id="ptSay" style="width:auto;flex:none;padding:5px 9px;border-radius:9px;background:#d4a84a;color:#111">🔊</button><button id="ptX" style="width:auto;flex:none;padding:5px 9px;border-radius:9px;background:#333;color:#fff">✕</button>`; pt.style.display="flex";
+      $("#ptSay").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("मालिक, इस पेज पे "+tip); u.lang="hi-IN"; u.rate=+(localStorage.getItem("dipai_rate")||0.95); speechSynthesis.speak(u); }catch(_){} };
+      $("#ptX").onclick=()=>{ pt.style.display="none"; }; } else if(pt){ pt.style.display="none"; } } }
 /* ☷ 22-12 मालिक: "हर पेज 3-3-3 = 9 हिस्सों में" — पहला पेज 9 बड़े खाने (मालिक/सारथी अलग) · हर खाने के नीचे एक लाइन समझ · 🔊 बोलकर समझाओ (फ़ोन की आवाज़, डेटा नहीं) */
 const NINE_A=[["home","🏠","होम","आज कौन ड्यूटी पर है"],["workers","👥","सारथी","नाम, पासवर्ड, शिफ्ट, चालू/बंद"],["tour","🧳","लाभ मित्र","सारे लाभ मित्र, किसका कौन"],
   ["cmd","📢","कमांड","सबको एक साथ हुक्म/संदेश"],["files","📁","फ़ाइलें","सबको फ़ाइल भेजें"],["dip","⚡","DIP","बोर्ड चालू/बंद, समय"],
