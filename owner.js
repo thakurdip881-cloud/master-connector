@@ -963,6 +963,19 @@ aiAction0 = async function aiAction0(q){
   const ownerOnly = () => isOwner ? null : "यह काम सिर्फ़ मुख्य एडमिन कर सकते हैं।";
   const yes = (text, run) => ({ text: text + "\n\n✅ हाँ दबाएँ या बोलें \"हाँ\"", say: text + "। करूँ? हाँ या नहीं बोलें।", confirm: true, buttons: [{ label: "✅ हाँ, करो", run }, { label: "❌ नहीं", run: async () => "ठीक है, नहीं किया।" }] });
 
+  // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
+  if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
+    if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
+    if(has(/मास्टर|master/)){ try{ go("home"); }catch(_){} return "🏠 मास्टर कनेक्टर (होम) खोल दिया।"; }
+    if(has(/सारथी|वर्कर|worker/)){ try{ go("workers"); }catch(_){} return "👥 सारथी पेज खोल दिया।"; }
+    if(has(/लाभ\s*मित्र|कस्टमर|customer|ग्राहक/)){ try{ go("tour"); }catch(_){} return "🧳 लाभ मित्र पेज खोल दिया।"; }
+    if(has(/कमांड|हुक्म/)){ try{ go("cmd"); }catch(_){} return "📢 कमांड पेज खोल दिया।"; }
+    if(has(/फ़ाइल|फाइल|file/)){ try{ go("files"); }catch(_){} return "📁 फ़ाइलें खोल दीं।"; }
+    if(has(/dip|डिप|बोर्ड/)){ try{ go("dip"); }catch(_){} return "⚡ DIP पेज खोल दिया।"; }
+    if(has(/होम|home|मुख्य|पहला/)){ try{ go("home"); }catch(_){} return "🏠 होम खोल दिया।"; }
+    if(has(/रिपोर्ट|report/)){ try{ go("home"); }catch(_){} return "📊 रिपोर्ट होम पर है — सारथी रिपोर्ट, ड्यूटी, कमाई सब वहीं दिख रही है।"; }
+  }
+
   // ✈️ सर्वर ऑटो पोस्ट (चैनल सेट + चालू/बंद)
   if(has(/सर्वर\s*(ऑटो\s*)?पोस्ट|ऑटो\s*पोस्ट\s*चैनल/)){ if(!isOwner) return ownerOnly(); if(/बंद|रोको|off/i.test(t)){ setDoc(doc(db,"pLive","autopost"),{on:false},{merge:true}); return "⏹️ सर्वर ऑटो पोस्ट बंद।"; } const m=t.match(/@[A-Za-z][A-Za-z0-9_]{3,}/); if(!m) return "किस चैनल में पोस्ट हो? ऐसे बोलिए: सर्वर पोस्ट चैनल @mychannel"; setDoc(doc(db,"pLive","autopost"),{channel:m[0],on:true,by:me.uid,at:serverTimestamp()},{merge:true}); return "✅ चैनल "+m[0]+" सेट, सर्वर ऑटो पोस्ट चालू — अब रोज़ अपने-आप (24/7) पोस्ट जाएगी, ऐप बंद हो तब भी।\n⚠️ एक बार पक्का कर लें: उस बॉट को उस चैनल में Admin बनाया है? तभी पोस्ट जाएगी।"; }
   // 🎬 कॉमेडी
