@@ -73,6 +73,20 @@
     <p class="tip">बस इतना ही! बड़े से बड़ा ऐप भी इन्हीं तीन चीज़ों से बनता है — खाने (HTML), काम (JavaScript), जमा (डेटाबेस)।</p>
   </div>
 
+  <div class="card" style="border-color:#2ec28b">
+    <h2>✍️ अब खुद करके देखो — जादू! <span class="num" style="background:#2ec28b">6</span></h2>
+    <p>यही असली सीखना है — पढ़ना नहीं, <b>करना</b>। नीचे के बक्से में लिखो, फिर <b>▶️ चलाओ</b> दबाओ — ऊपर नतीजा तुरंत दिखेगा। डरो मत, बदल-बदल कर जितनी बार चाहो आज़माओ!</p>
+    <div id="ssOut" style="background:#fff;color:#111;border-radius:10px;padding:14px;min-height:54px;margin:10px 0">👆 यहाँ आपका बनाया हुआ दिखेगा</div>
+    <textarea id="ssIn" rows="4" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:14px"></textarea>
+    <button class="go" id="ssRun">▶️ चलाओ</button>
+    <p class="tip">बदल-बदल कर आज़माइए (बस कॉपी करके बक्से में डालें):<br>
+    • अपना नाम बड़ा: <code>&lt;h1&gt;दिलीप ठाकुर&lt;/h1&gt;</code><br>
+    • एक बटन: <code>&lt;button&gt;दबाओ&lt;/button&gt;</code><br>
+    • रंगीन लिखना: <code>&lt;p style="color:green"&gt;हरा रंग&lt;/p&gt;</code><br>
+    • तस्वीर जैसा डिब्बा: <code>&lt;div style="background:orange;padding:20px"&gt;मेरा डिब्बा&lt;/div&gt;</code></p>
+    <p class="tip" style="border-color:#2ec28b;color:#cfe9dd">समझे? 🙂 जो आपने अभी किया — वही "कोडिंग" है। बड़े ऐप भी बस इन्हीं टुकड़ों से, ढेर सारे मिलाकर बनते हैं। रोज़ थोड़ा आज़माइए — एक हफ़्ते में हाथ बैठ जाएगा।</p>
+  </div>
+
   <p class="end">एक-एक करके सीखिए — आप भी बना सकते हैं। 🙏<br>राम राम · जय सिया राम</p>
 </div>
 
@@ -84,6 +98,15 @@
     document.getElementById("out").textContent = "आपने बटन " + n + " बार दबाया 🎉";
   });
   // बड़ा करके देखो (कमज़ोर आँख वालों के लिए) — याद भी रखेगा
+  // ✍️ खुद करके देखो — लाइव प्लेग्राउंड (अपने ही फ़ोन में, सुरक्षित)
+  var ssIn = document.getElementById("ssIn");
+  if (ssIn) {
+    ssIn.value = "<h1>राम राम \ud83d\ude4f</h1>";
+    document.getElementById("ssRun").addEventListener("click", function(){
+      try { document.getElementById("ssOut").innerHTML = ssIn.value; }
+      catch(e) { document.getElementById("ssOut").textContent = "कुछ गड़बड़ — दोबारा लिखकर देखिए।"; }
+    });
+  }
   var bt = document.getElementById("bigT");
   try{ if(localStorage.getItem("seekhoBig")==="1") document.documentElement.classList.add("big"); }catch(e){}
   bt.addEventListener("click", function(){
