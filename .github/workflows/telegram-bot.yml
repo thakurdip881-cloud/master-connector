@@ -308,6 +308,15 @@ jobs:
                 if(ownerChat) await send(ownerChat,al); await waBoss(al); n.alert=(n.alert||0)+1;
                 if(x.ref && x.ref!==OWNER && tgDocs[x.ref] && tgDocs[x.ref].chat){ try{ await send(tgDocs[x.ref].chat,"🆕 राम राम! आपका नया लाभ मित्र जुड़ा: "+(x.name||"(नाम नहीं)")+"\n👉 ऐप में 🧳 मेरे सदस्य खोलकर आज ही बात करें।"); }catch(_){} } }
               if(NL.length) await metaRef.set({leadAt:mx},{merge:true}); } }
+          // 📡 25-12 मालिक (#61 "रोज़ 3 बार सब साइट/ऐप का अपडेट"): सुबह 9, दोपहर 2, रात 8:30 के बाद एक-एक बार — हर साइट खुल रही है या नहीं + हर ऐप का संस्करण
+          try{ const slot=hr>=20?"c":hr>=14?"b":hr>=9?"a":""; const SS=meta.sysSent||{}; if(ownerChat && slot && SS[slot]!==dKey && !(slot==="c" && IST.getUTCMinutes()<30 && hr===20)){
+              const G="https://thakurdip881-cloud.github.io/master-connector/", chk=async u=>{ try{ const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{signal:AbortSignal.timeout(15000)}); return r.ok; }catch(e){ return false; } };
+              const SITES=[["MASTER CONNECTOR",G],["लाभ मित्र पैनल",G+"tour/"],["बोर्ड (DIP Master AI)",G+"dip/"],["3D प्रिंट",G+"3d/print.html"]];
+              const st=await Promise.all(SITES.map(x=>chk(x[1]))); let V={}; try{ V=await (await fetch("https://raw.githubusercontent.com/thakurdip881-cloud/master-connector/main/apps/versions.json?t="+Date.now())).json(); }catch(e){}
+              const t="📡 सिस्टम का हाल ("+(slot==="a"?"सुबह":slot==="b"?"दोपहर":"रात")+")\n"+SITES.map((x,i)=>(st[i]?"✅ ":"❌ ")+x[0]+(st[i]?" — खुल रहा":" — नहीं खुला")).join("\n")
+                +"\n\n📱 ऐप: 30% Partner "+(V.partner||"?")+" · DIP सहायक "+(V.sahayak||"?")+" · DIP सफ़ाई "+(V.safai||"?")+" · MASTER CONNECTOR "+(V.mc||"?")+" · लाभ मित्र ऐप "+(V.tour||"?")
+                +"\n👥 सारथी: "+Object.keys(uMap).filter(i=>uMap[i].active!==false&&i!==OWNER).length+" · Telegram से जुड़े: "+Object.values(tgDocs).filter(x=>x.chat).length;
+              await send(ownerChat,t); if(st.some(x=>!x)) await waBoss(t); upd.sysSent=Object.assign({},SS,{[slot]:dKey}); n.sys=(n.sys||0)+1; } }catch(e){ console.log("sys-hal गड़बड़"); }
           if(ownerChat && hr>=20 && meta.lastDaily!==dKey){ const t=await dayReport(); await send(ownerChat,t); upd.lastDaily=dKey; n.rep++; await dayPdf(t,ownerChat); }
           if(hr>=9 && meta.lastFup!==dKey){
             const F=(await db.collection("followups").orderBy("at","desc").limit(2000).get()).docs.map(d=>d.data());
