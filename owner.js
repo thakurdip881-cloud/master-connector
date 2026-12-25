@@ -1061,6 +1061,18 @@ window.showLesson = function(){
   };
   render(); p.classList.remove("hidden");
 };
+window.showShubh = function(){
+  const NM=["श्री दिव्य","जय लक्ष्मी","शुभ लाभ","दिव्य ज्योति","श्री वृद्धि","मंगल कार्य","शुभ दृष्टि","दिव्य सफलता","श्री गणेश कृपा","जय सिया राम"]; const CL=["नारंगी / लाल (रविवार)","सफ़ेद (सोमवार)","लाल (मंगलवार)","हरा (बुधवार)","पीला (गुरुवार)","सफ़ेद / गुलाबी (शुक्रवार)","नीला (शनिवार)"];
+  let off=(function(){try{return +localStorage.getItem("dipShOff")||0}catch(_){return 0}})();
+  const p=$("#popup");
+  const render=()=>{ const d=new Date(); const col=CL[d.getDay()]; const dd=d.getDate(); let luck=dd; while(luck>9) luck=String(luck).split("").reduce((a,b)=>a+(+b),0);
+    const day=Math.floor(Date.now()/864e5); let st=((day+off)*2)%NM.length; const picks=[NM[st%NM.length],NM[(st+1)%NM.length],NM[(st+2)%NM.length],NM[(st+3)%NM.length]];
+    p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">🕉️ शुभ</h3><button class="sec sm" id="shX">बंद</button></div><div style="background:#fff7e6;border:1px solid #ffe0a3;border-radius:10px;padding:12px;margin:6px 0"><div>🎨 आज का शुभ रंग: <b>${esc(col)}</b></div><div style="margin-top:4px">🔢 आज का शुभ अंक: <b>${luck}</b></div></div><div style="font-weight:700;margin:8px 0 4px">चैनल/काम के लिए शुभ नाम:</div><div class="list">`+picks.map(n=>`<div style="padding:6px 0;border-bottom:1px solid #eee"><b>${esc(n)}</b></div>`).join("")+`</div><button class="sec sm" id="shMore" style="width:100%;margin-top:8px">🔄 और नाम</button></div>`;
+    $("#shX").onclick=()=>p.classList.add("hidden");
+    $("#shMore").onclick=()=>{ off++; try{localStorage.setItem("dipShOff",off)}catch(_){} render(); };
+  };
+  render(); p.classList.remove("hidden");
+};
 window.cleanDupes = function(){
   let removed=0;
   const dedup=(key,keyOf)=>{ try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); const seen={}; const b=a.filter(x=>{ const k=keyOf(x); if(seen[k]) return false; seen[k]=1; return true; }); removed+=a.length-b.length; localStorage.setItem(key,JSON.stringify(b)); }catch(_){} };
@@ -1160,6 +1172,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/हिसाब|पेमेंट|लेनदेन|पैसे का हिसाब|कितने पैसे|payment/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showHisab&&window.showHisab(); }catch(_){} },150); return "💰 हिसाब खोल रहा हूँ — किसके कितने आए/बाकी, जोड़ते जाइए।"; }
   if(has(/अंग्रेज़ी|अंग्रेजी|इंग्लिश|english सीख|english sikh|इंग्लिश सीख/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showEnglish&&window.showEnglish(); }catch(_){} },150); return "📚 अंग्रेज़ी सीखो खोल रहा हूँ — आज के 5 शब्द, बोलने के तरीक़े के साथ।"; }
   if(has(/आज का सबक|सबक|रोज़ सीख|रोज सीख|टिप|lesson|एक सीख/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showLesson&&window.showLesson(); }catch(_){} },150); return "📖 आज का सबक खोल रहा हूँ — एक फ़ीचर आसान हिंदी में।"; }
+  if(has(/शुभ नाम|शुभ रंग|मुहूर्त|शुभ अंक|शुभ/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showShubh&&window.showShubh(); }catch(_){} },150); return "🕉️ शुभ — आज का शुभ रंग, अंक और नाम सुझाव।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
