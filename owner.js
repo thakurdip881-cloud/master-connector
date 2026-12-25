@@ -1046,6 +1046,17 @@ window.showEnglish = function(){
   };
   render(); p.classList.remove("hidden");
 };
+window.showLesson = function(){
+  const T=[["काम शुरू करो","बोलिए 'काम शुरू करो' — AI आज का सारा काम (follow-up, मैसेज, याद) निकाल देता है। हर काम पर ✅ Allow दबाइए।"],["सब संदेश","बोलिए 'सब संदेश' — लाभ मित्र, सारथी और नए लोग, सबके संदेश एक ही जगह, नया ऊपर।"],["रिपोर्ट","बोलिए 'रिपोर्ट' — तुरंत गिनती: कितने लाभ मित्र, कितने सारथी, नई माँगें, आज के संदेश।"],["काम हब","होम पर '🏭 काम हब' दबाइए — 3D, लिंक, सोशल, टूल, संदेश, सब एक जगह से।"],["मेरे लिंक","बोलिए 'मेरे लिंक' — वीडियो/API/सोशल लिंक सेव कीजिए, एक टैप में कॉपी।"],["सोशल हब","बोलिए 'सोशल हब' — YouTube, Facebook, Instagram, Telegram, WhatsApp एक जगह से खुलें।"],["फ़्री टूल","बोलिए 'फ़्री टूल' — CapCut, Canva, PixVerse, Photopea, Gemini — सब फ़्री, एक जगह।"],["सीखी बातें","बोलिए 'ज्ञान' — मार्केट/काम से जो सीखा वो जमा रहता है। किसी भी AI जवाब पर 💾 याद रखो दबाकर सेव कीजिए।"],["बैकअप","बोलिए 'बैकअप' — अपनी सारी चीज़ें एक फ़ाइल में बचाइए, फ़ोन बदले तो वापस लाइए।"],["टेस्ट लैब","बोलिए 'टेस्ट लैब' — AI से कोई टूल बनवाइए, चलाकर देखिए, सेव/डाउनलोड कीजिए। लाइव ऐप सुरक्षित।"],["हिसाब","बोलिए 'हिसाब' — किसके कितने पैसे आए/बाकी, जोड़ते जाइए, कोई लेनदेन न भूलें।"],["नए लोग","बोलिए 'नए लोग' — पिछले 2 दिन में कौन-कौन जुड़े, एक नज़र में।"],["सफ़ाई","बोलिए 'सफ़ाई' — लिंक/टूल/सीखी बातों की दोहरी चीज़ें एक टैप में हट जाएँ।"],["अंग्रेज़ी सीखो","बोलिए 'अंग्रेज़ी सीखो' — रोज़ 5 शब्द हिंदी से English, बोलने के तरीक़े के साथ।"],["ब्लूप्रिंट","बोलिए 'ब्लूप्रिंट' — पूरा सिस्टम एक पन्ने पर: क्या है, कौन सी फ़ाइल, टूटे तो कैसे ठीक करें।"]];
+  let off = (function(){try{return +localStorage.getItem("dipLesOff")||0}catch(_){return 0}})();
+  const p=$("#popup");
+  const render=()=>{ const day=Math.floor(Date.now()/864e5); const t=T[((day+off)%T.length+T.length)%T.length];
+    p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">📖 आज का सबक</h3><button class="sec sm" id="leX">बंद</button></div><div style="background:#f6f7fb;border-radius:10px;padding:14px;margin-top:6px"><div style="font-size:18px;font-weight:800;color:#4a2fb0">${esc(t[0])}</div><div style="margin-top:8px;font-size:15px">${esc(t[1])}</div></div><button class="sec sm" id="leMore" style="width:100%;margin-top:10px">🔄 अगला सबक</button></div>`;
+    $("#leX").onclick=()=>p.classList.add("hidden");
+    $("#leMore").onclick=()=>{ off++; try{localStorage.setItem("dipLesOff",off)}catch(_){} render(); };
+  };
+  render(); p.classList.remove("hidden");
+};
 window.cleanDupes = function(){
   let removed=0;
   const dedup=(key,keyOf)=>{ try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); const seen={}; const b=a.filter(x=>{ const k=keyOf(x); if(seen[k]) return false; seen[k]=1; return true; }); removed+=a.length-b.length; localStorage.setItem(key,JSON.stringify(b)); }catch(_){} };
@@ -1144,6 +1155,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/नए लोग|नया कौन|आज जुड़े|नई जॉइनिंग|कौन जुड़ा|नए सदस्य/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showNew&&window.showNew(); }catch(_){} },150); return "🆕 नए लोग देख रहा हूँ — पिछले 2 दिन में जो जुड़े।"; }
   if(has(/हिसाब|पेमेंट|लेनदेन|पैसे का हिसाब|कितने पैसे|payment/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showHisab&&window.showHisab(); }catch(_){} },150); return "💰 हिसाब खोल रहा हूँ — किसके कितने आए/बाकी, जोड़ते जाइए।"; }
   if(has(/अंग्रेज़ी|अंग्रेजी|इंग्लिश|english सीख|english sikh|इंग्लिश सीख/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showEnglish&&window.showEnglish(); }catch(_){} },150); return "📚 अंग्रेज़ी सीखो खोल रहा हूँ — आज के 5 शब्द, बोलने के तरीक़े के साथ।"; }
+  if(has(/आज का सबक|सबक|रोज़ सीख|रोज सीख|टिप|lesson|एक सीख/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showLesson&&window.showLesson(); }catch(_){} },150); return "📖 आज का सबक खोल रहा हूँ — एक फ़ीचर आसान हिंदी में।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
