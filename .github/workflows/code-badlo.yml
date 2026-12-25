@@ -2,6 +2,9 @@
 name: Code badlo
 on:
   workflow_dispatch:
+    inputs:
+      ask: { description: 'जाँच-मोड: माँग (कुछ नहीं बदलेगा)', required: false, default: '' }
+      file: { description: 'फ़ाइल', required: false, default: 'index.html' }
   schedule:
     - cron: '*/5 * * * *'
 permissions: { contents: write, pages: write }
@@ -19,6 +22,8 @@ jobs:
           GK: '${{ secrets.GEMINI_API_KEY }}'
           GK2: '${{ secrets.GEMINI_API_KEY2 }}'
           GH_TOKEN: '${{ github.token }}'
+          TEST_ASK: '${{ inputs.ask }}'
+          TEST_FILE: '${{ inputs.file }}'
         run: |
           [ -z "$SA" ] && { echo "सेवा खाता नहीं — रुका"; exit 0; }
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"

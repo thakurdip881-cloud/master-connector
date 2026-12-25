@@ -41,6 +41,16 @@ function logLine(t) { const p = "record/code-badlav.md"; if (!fs.existsSync(p)) 
 function push(msg) { sh("git add -A"); sh(`git commit -qm ${JSON.stringify(msg)}`); for (let i = 0; i < 4; i++) { try { sh("git pull -q --rebase origin main && git push -q origin HEAD:main"); return sh("git rev-parse HEAD").trim(); } catch (e) { sh("sleep 4"); } } throw new Error("push नहीं हुआ"); }
 const ist = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 
+// 🧪 जाँच-मोड (कुछ नहीं बदलता, कुछ नहीं लिखता): GitHub → Actions → Code badlo → Run workflow में "ask" भरें
+if (process.env.TEST_ASK) {
+  const file = process.env.TEST_FILE || "index.html", cur = fs.readFileSync(file, "utf8");
+  const sys = "तुम एक सावधान कोड-मिस्त्री हो। सिर्फ़ JSON लौटाओ: {\"samjhao\":\"आसान हिंदी 1 वाक्य\",\"edits\":[{\"find\":\"फ़ाइल का बिल्कुल वैसा ही, एक बार आने वाला टुकड़ा\",\"replace\":\"नया\"}]}";
+  const t0 = Date.now(), raw = await gem(sys, "फ़ाइल: " + file + "\nमाँग: " + process.env.TEST_ASK + "\n--- फ़ाइल ---\n" + cur.slice(0, 420000));
+  let j = {}; try { j = JSON.parse(raw); } catch (e) {}
+  const ed = Array.isArray(j.edits) ? j.edits : [], r = ed.length ? apply(cur, ed) : { err: "AI ने बदलाव नहीं दिया" };
+  console.log("जाँच-मोड:", JSON.stringify({ sec: Math.round((Date.now() - t0) / 1000), edits: ed.length, lagega: !r.err, why: r.err || "", jaanch: r.txt ? (check(file, r.txt) || "ठीक") : "-", samjhao: String(j.samjhao || "").slice(0, 200) }));
+  process.exit(0);
+}
 const n = { naya: 0, laga: 0, wapas: 0, fail: 0 };
 const docs = (await db.collection("codeReq").where("status", "in", ["new", "yes", "undo"]).limit(5).get()).docs;
 for (const d of docs) {
