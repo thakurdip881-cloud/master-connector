@@ -110,9 +110,17 @@
   function gyan(q) { const g = GYAN.find(x => x[1].test(q)); return g && HOWW.test(q) ? g : null; }
   function gyanText(g) { try { const k = { '💼 WhatsApp Business': 'wab', '📘 Facebook पेज': 'fb', '📺 YouTube चैनल': 'yt', '📸 Instagram': 'ig' }[g[0]]; if (window.DipSikho && DipSikho.how && k) return DipSikho.how(k); } catch (e) { }
     return g[0] + ' ऐसे बनता है:\n' + g[2].map((s, i) => (i + 1) + '. ' + s).join('\n') + '\n\n🔒 पासवर्ड/OTP किसी को न बताएँ।'; }
+  /* 📚 26-12 मालिक: "ये सब चीज़ें मेरे AI को बताना चाहिए" — Claude के बनाए कामों का आसान ज्ञान (data/gyan-system.json, घंटे में एक बार) */
+  let GYS = null;
+  function gysLoad() { try { const c = JSON.parse(localStorage.getItem('gy_sys') || 'null'); if (c && c.d) GYS = c.d; if (c && Date.now() - c.at < 3600e3) return; } catch (e) {}
+    try { const u = 'https://thakurdip881-cloud.github.io/master-connector/data/gyan-system.json?t=' + Date.now(); fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => { if (d && Array.isArray(d.items)) { GYS = d.items; try { localStorage.setItem('gy_sys', JSON.stringify({ at: Date.now(), d: d.items })); } catch (e) {} } }).catch(() => {}); } catch (e) {} }
+  function gysCtx(q) { try { gysLoad(); const L = GYS || []; if (!L.length) return ''; const s = String(q || '').toLowerCase(), w = s.split(/[\s,.?!।:;]+/).filter(x => x.length > 1);
+    const sc = L.map(x => ({ x, n: (x.k || []).reduce((a, k) => { k = String(k).toLowerCase(); return a + (s.includes(k) || w.some(t => t.length > 2 && k.includes(t)) ? 1 : 0); }, 0) })).filter(z => z.n > 0).sort((a, b) => b.n - a.n).slice(0, 3);
+    return sc.length ? '[सिस्टम ज्ञान — Claude ने जो बनाया, इसी से सही और आसान कदम बताओ, अंदाज़ा मत लगाओ]\n' + sc.map(z => '• ' + z.x.t + ': ' + z.x.a).join('\n') + '\n' : ''; } catch (e) { return ''; } }
+  setTimeout(gysLoad, 6000);
   function sys() {
     const gy = gyan(GQ);
-    return (gy ? '[पक्का तरीका — ' + gy[0] + '] यही कदम बताओ: ' + gy[2].join(' | ') + '\n' : '') + (ABOUT_ON ? ABOUT + '\n' : '') + ((typeof window!=='undefined'&&window.__YAAD)?('मालिक की याददाश्त (इसी के हिसाब से चलो): '+window.__YAAD+'\n'):'') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\nलहजा: हमेशा अपनापन, सम्मान और हौसले वाला। पहले बताओ क्या हो सकता है, फिर अगला आसान कदम। डाँट, ताना, डर या दोष वाले शब्द कभी नहीं। दिक्कत हो तो सच साफ़ कहो, पर शांति से और हल के साथ। सदस्यों/साथियों के मैसेज भी इसी लहजे में, बिना झूठे वादे के।\n' +
+    return gysCtx(GQ) + (gy ? '[पक्का तरीका — ' + gy[0] + '] यही कदम बताओ: ' + gy[2].join(' | ') + '\n' : '') + (ABOUT_ON ? ABOUT + '\n' : '') + ((typeof window!=='undefined'&&window.__YAAD)?('मालिक की याददाश्त (इसी के हिसाब से चलो): '+window.__YAAD+'\n'):'') + 'तुम "' + H.app + '" ऐप के मालिक के AI सहायक हो। हमेशा आसान हिंदी में, छोटा जवाब दो।\nलहजा: हमेशा अपनापन, सम्मान और हौसले वाला। पहले बताओ क्या हो सकता है, फिर अगला आसान कदम। डाँट, ताना, डर या दोष वाले शब्द कभी नहीं। दिक्कत हो तो सच साफ़ कहो, पर शांति से और हल के साथ। सदस्यों/साथियों के मैसेज भी इसी लहजे में, बिना झूठे वादे के।\n' +
       'शब्द: "ग्राहक" की जगह "सदस्य", "वर्कर" की जगह "साथी" लिखो।\n' +
       'पेज: डेटा के पेज_जानकारी में वही है जो मालिक की स्क्रीन पर इस पेज में दिख रहा है। पेज के बारे में पूछे तो उसी से पूरा, आसान बताओ (क्या है, कौन सा बटन क्या करता है, क्या बाकी है)। "काम शुरू"/"इस पेज का काम करो" कहे तो इस पेज के सारे बाकी काम एक-एक करके actions में डालो (भेजना/मिटाना सिर्फ़ Allow से) और reply में हर काम के आगे लिखो: हुआ / अधूरा / रुका + असली कारण। जो न हुआ उसे "हो गया" कभी मत लिखो।\n' +
       'नियम: (1) सिर्फ़ उतना ही काम सुझाओ जितना मालिक ने कहा — अपनी तरफ़ से फ़ालतू काम नहीं। (2) तुम खुद कुछ नहीं करते; हर काम actions में डालो, मालिक Allow दबाएगा। ' +
