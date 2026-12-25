@@ -359,7 +359,7 @@ pageHome = function pageHome(){
     <div class="card"><div class="between"><h3 style="margin:0">📝 सारथी रिपोर्ट (ताज़ा)</h3><span><button class="sec sm" id="repXls" style="width:auto">📥 रिपोर्ट Excel</button> <button class="sec sm" id="dutyXls" style="width:auto">📥 ड्यूटी Excel</button> <button class="ok sm" id="payXls" style="width:auto">💰 सैलरी + कमीशन</button></span></div>
       <p class="muted" id="bkInfo" style="margin:6px 0 0">🗄️ 3 महीने (90 दिन) का डेटा रखा जाता है, उससे पुराना रोज़ रात अपने-आप हटता है।</p>${isOwner?`<div class="row" style="gap:6px;margin-top:6px"><button class="sec sm" id="bkMake" style="width:auto">🗄️ पासवर्ड वाला बैकअप</button><button class="sec sm" id="bkOpen" style="width:auto">🔓 बैकअप जाँचें</button><button class="sec sm" id="wkVid" style="width:auto">🎬 हफ़्ते का वीडियो-सार</button></div>`:""}<div class="list" id="repList" style="margin-top:8px"><p class="muted">लोड हो रहा है…</p></div></div>
     <div class="card"><div class="between"><h3 style="margin:0">ड्यूटी रिपोर्ट</h3><input type="date" id="dt" style="width:auto"></div><div class="list" id="rep" style="margin-top:8px"></div></div>
-    ${isOwner?`<div class="card"><h3>✈️ मुझे Telegram पर</h3><p class="muted">रोज़ रात 9 बजे पूरे दिन की रिपोर्ट, सुबह 9 बजे आज की follow-up, 2 घंटे खाली बैठने का alert और महीने की 1 तारीख को सैलरी + कमीशन — सीधे आपके Telegram पर।</p><button id="ownTg" style="background:#229ED9;width:100%">✈️ अपना Telegram जोड़ें</button></div>`:""}
+    ${isOwner?`<div class="card"><h3>✈️ मुझे Telegram पर</h3><p class="muted">रोज़ रात 9 बजे पूरे दिन की रिपोर्ट, सुबह 9 बजे आज की follow-up, 2 घंटे खाली बैठने का alert और महीने की 1 तारीख को सैलरी + कमीशन — सीधे आपके Telegram पर।</p><a id="ownTg" href="#" style="display:block;width:100%;background:#229ED9;color:#fff;text-align:center;padding:13px;border-radius:10px;font-weight:700;text-decoration:none;box-sizing:border-box;font-size:16px">✈️ अपना Telegram जोड़ें</a></div>`:""}
     <div class="card"><div class="between"><h3 style="margin:0">🔐 ऐप PIN</h3><button class="sec sm" style="width:auto" onclick="window.__setPin()">${localStorage.getItem("mcPin")?"बदलें / हटाएँ":"PIN लगाएँ"}</button></div><p class="muted" style="margin:4px 0 0">इस फ़ोन पर मालिक पैनल खोलते समय PIN पूछेगा</p></div>
     <div class="card" id="myDutyCard"><h3>मेरी ड्यूटी</h3><button class="sec" id="openMyDuty">मेरी ड्यूटी शुरू/खत्म करें</button></div>`;
   $("#openMyDuty").onclick = () => { clearPage(); pageDuty(); };
@@ -396,7 +396,8 @@ pageHome = function pageHome(){
     try{ psub(onSnapshot(query(collection(db,"wreq"),where("status","==","new"),limit(40)), s=>{ leads=s.docs.map(d=>d.data()).filter(r=>r.kind!=="note").length; wlRender(); },()=>{})); }catch(_){}
     wlRender();
   }
-  { const ot=$("#ownTg"); if(ot) ot.onclick=()=>tgLink({id:OWNER_UID,name:"मालिक (आप)",mobile:""}); }
+  { const ot=$("#ownTg"); if(ot){ ot.onclick=(e)=>{ if(ot.getAttribute("href")==="#"){ e.preventDefault(); tgLink({id:OWNER_UID,name:"मालिक (आप)",mobile:""}); } };
+      (async()=>{ try{ const a=await getDoc(doc(db,"meta","telegram")); const m=a.exists()?a.data():{}; const b=await getDoc(doc(db,"secrets","tg_"+OWNER_UID)); const t=b.exists()?b.data():{}; const link=(m.bot&&t.code)?`https://t.me/${m.bot}?start=${t.code}`:""; if(link){ ot.setAttribute("href",link); ot.removeAttribute("target"); ot.textContent=t.chat?"✈️ Telegram से जुड़ा ✔ — फिर खोलें":"✈️ Telegram खोलें — यहाँ दबाएँ"; } }catch(_){} })(); } }
   $("#payXls").onclick = () => payReport();
   const dt = $("#dt"); const today = new Date(), todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`; dt.value = todayStr;
   let all = [];
@@ -907,7 +908,7 @@ tgLink = async function tgLink(u){
     ${!m.bot ? `<p>⏳ बॉट अभी चालू नहीं हुआ।</p><p class="muted">1) GitHub → master-connector → Settings → Secrets → Actions में <b>TELEGRAM_BOT_TOKEN</b> नाम से BotFather वाली चाबी डालें।<br>2) Actions → <b>Telegram bot</b> → Run workflow (या 15 मिनट रुकें)।<br>फिर यह बटन दोबारा दबाएँ।</p>`
     : !t.code ? `<p>⏳ इस सारथी का कोड अगली बार (15 मिनट में) बनेगा — फिर दबाएँ।</p>`
     : `${t.chat?`<p style="color:#0a7d3b"><b>✅ Telegram से जुड़ा हुआ</b> — आदेश और नया पासवर्ड अपने-आप वहाँ जाते हैं, सारथी का जवाब यहाँ घंटी में आता है।</p>`:`<p>सारथी को यह लिंक भेजें — खोलकर <b>START</b> दबाते ही जुड़ जाएगा (15 मिनट तक लग सकते हैं)।</p>`}
-       <p style="word-break:break-all"><a href="${esc(link)}" target="_blank" rel="noopener"><b>${esc(link)}</b></a></p>
+       <a href="${esc(link)}" rel="noopener" style="display:block;width:100%;background:#229ED9;color:#fff;text-align:center;padding:13px;border-radius:10px;font-weight:700;text-decoration:none;box-sizing:border-box;font-size:16px;margin:8px 0">✈️ Telegram खोलें — यहाँ दबाएँ</a>
        <div class="row" style="gap:6px"><button class="sec sm" id="tgc">📋 कॉपी</button>${mob?`<button class="ok sm" id="tgw">💬 WhatsApp पर भेजें</button>`:""}</div>`}
     <p class="muted" style="margin-top:8px">बॉट: ${m.bot?"@"+esc(m.bot):"—"} · जुड़े सारथी: ${+m.linked||0}${m.at?` · आखिरी जाँच ${fmtT(m.at)}`:""}</p></div>`;
   $("#tgx").onclick=()=>p.classList.add("hidden");
