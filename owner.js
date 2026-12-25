@@ -1023,6 +1023,18 @@ window.showNew = async function(){
     $("#nwL").innerHTML = items.length ? '<p class="muted">कुल '+items.length+' नए</p><div class="list">'+items.map(i=>`<div style="padding:7px 0;border-bottom:1px solid #eee"><b>${esc(i.n)}</b> <span class="muted">· ${i.r}</span><br><span class="muted" style="font-size:12px">${i.at?fmtD(i.at)+" "+fmtT(i.at):""}</span></div>`).join("")+'</div>' : '<p class="muted">पिछले 2 दिन में कोई नया नहीं जुड़ा।</p>';
   }catch(e){ $("#nwL").innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; }
 };
+window.showHisab = function(){
+  const K="dipHisab"; const get=()=>{ try{return JSON.parse(localStorage.getItem(K)||"[]")}catch(_){return[]} }; const save=a=>{ try{localStorage.setItem(K,JSON.stringify(a))}catch(_){} };
+  const p=$("#popup");
+  const render=()=>{ const a=get(); let mila=0,baki=0; a.forEach(x=>{ const n=+x.amt||0; if(x.done) mila+=n; else baki+=n; });
+    p.innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="between"><h3 style="margin:0">💰 हिसाब</h3><button class="sec sm" id="hsX">बंद</button></div><div class="stat" style="margin:6px 0"><div><span class="muted">✅ मिला</span><b>₹${mila}</b></div><div style="border-color:#f08c00"><span class="muted">⏳ बाकी</span><b>₹${baki}</b></div></div><input id="hsName" placeholder="किसका / किस बात का" style="width:100%;padding:9px;margin:4px 0;border:1px solid #ccc;border-radius:8px"><div style="display:flex;gap:6px"><input id="hsAmt" type="number" placeholder="₹ रकम" style="flex:1;padding:9px;border:1px solid #ccc;border-radius:8px"><button class="ok sm" id="hsAdd" style="width:auto;padding:0 16px">➕ जोड़ें</button></div><div class="list" style="margin-top:8px">`+(a.length?a.map((x,i)=>`<div class="between" style="padding:7px 0;border-bottom:1px solid #eee"><span><b>₹${+x.amt||0}</b> <span class="muted">${esc(x.note||"")}</span><br><span class="muted" style="font-size:12px">${x.at?fmtD(x.at):""}</span></span><span style="display:flex;gap:5px"><button class="sec sm" data-hd="${i}">${x.done?"✅ मिला":"⏳ बाकी"}</button><button class="bad sm" data-hx="${i}">🗑️</button></span></div>`).join(""):'<p class="muted">अभी कोई हिसाब नहीं</p>')+`</div></div>`;
+    $("#hsX").onclick=()=>p.classList.add("hidden");
+    $("#hsAdd").onclick=()=>{ const amt=+($("#hsAmt").value||0); if(!amt){ toast("रकम डालिए"); return; } const a2=get(); a2.unshift({amt:amt,note:($("#hsName").value||"").trim(),done:false,at:Date.now()}); save(a2); render(); };
+    p.querySelectorAll("[data-hd]").forEach(b=>b.onclick=()=>{ const a3=get(); a3[+b.dataset.hd].done=!a3[+b.dataset.hd].done; save(a3); render(); });
+    p.querySelectorAll("[data-hx]").forEach(b=>b.onclick=()=>{ const a4=get(); a4.splice(+b.dataset.hx,1); save(a4); render(); });
+  };
+  render(); p.classList.remove("hidden");
+};
 window.cleanDupes = function(){
   let removed=0;
   const dedup=(key,keyOf)=>{ try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); const seen={}; const b=a.filter(x=>{ const k=keyOf(x); if(seen[k]) return false; seen[k]=1; return true; }); removed+=a.length-b.length; localStorage.setItem(key,JSON.stringify(b)); }catch(_){} };
@@ -1119,6 +1131,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/टेस्ट लैब|सेल्फ कोड|सेल्फ-कोड|कोड लैब|खुद कोड बनाओ|code lab/i)){ if(!isOwner) return ownerOnly(); const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"test-lab/","_blank"); }catch(_){} return "🧪 सेल्फ-कोड टेस्ट लैब खोल रहा हूँ — यहाँ बच्चा (AI) ख़ुद कोड लिखकर चलाकर दिखाएगा, लाइव ऐप सुरक्षित।"; }
   if(has(/सफ़ाई|सफाई|डुप्लीकेट हटा|दोहरी हटा|दोहरा हटा|clean|डुप्लिकेट हटा/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.cleanDupes&&window.cleanDupes(); }catch(_){} },100); return "🧹 सफ़ाई चला रहा हूँ — लिंक, टूल और सीखी बातों की दोहरी चीज़ें हटा रहा हूँ।"; }
   if(has(/नए लोग|नया कौन|आज जुड़े|नई जॉइनिंग|कौन जुड़ा|नए सदस्य/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showNew&&window.showNew(); }catch(_){} },150); return "🆕 नए लोग देख रहा हूँ — पिछले 2 दिन में जो जुड़े।"; }
+  if(has(/हिसाब|पेमेंट|लेनदेन|पैसे का हिसाब|कितने पैसे|payment/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showHisab&&window.showHisab(); }catch(_){} },150); return "💰 हिसाब खोल रहा हूँ — किसके कितने आए/बाकी, जोड़ते जाइए।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
