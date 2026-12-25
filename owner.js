@@ -1011,6 +1011,18 @@ window.showLinks = function(){
   };
   render(); p.classList.remove("hidden");
 };
+window.showNew = async function(){
+  const p=$("#popup"); p.innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="between"><h3 style="margin:0">🆕 नए लोग (2 दिन)</h3><button class="sec sm" id="nwX">बंद</button></div><div id="nwL"><p class="muted">देख रहा हूँ…</p></div></div>`; p.classList.remove("hidden");
+  $("#nwX").onclick=()=>p.classList.add("hidden");
+  try{ const T=Date.now()-2*864e5;
+    const [cs,us]=await Promise.all([ getDocs(collection(db,"tCustomers")), getDocs(collection(db,"users")) ]);
+    let items=[];
+    cs.docs.forEach(d=>{ const x=d.data(), t=toD(x.at)||0; if(t>=T) items.push({n:x.name||x.mobile||"लाभ मित्र",r:"🧳 लाभ मित्र",at:t}); });
+    us.docs.forEach(d=>{ const x=d.data(); if(x.role==="admin") return; const t=toD(x.at||x.joinedAt)||0; if(t>=T) items.push({n:x.name||x.mobile||"सारथी",r:"👥 सारथी"+(x.status==="pending"?" (मंज़ूरी बाकी)":""),at:t}); });
+    items.sort((a,b)=>b.at-a.at);
+    $("#nwL").innerHTML = items.length ? '<p class="muted">कुल '+items.length+' नए</p><div class="list">'+items.map(i=>`<div style="padding:7px 0;border-bottom:1px solid #eee"><b>${esc(i.n)}</b> <span class="muted">· ${i.r}</span><br><span class="muted" style="font-size:12px">${i.at?fmtD(i.at)+" "+fmtT(i.at):""}</span></div>`).join("")+'</div>' : '<p class="muted">पिछले 2 दिन में कोई नया नहीं जुड़ा।</p>';
+  }catch(e){ $("#nwL").innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; }
+};
 window.cleanDupes = function(){
   let removed=0;
   const dedup=(key,keyOf)=>{ try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); const seen={}; const b=a.filter(x=>{ const k=keyOf(x); if(seen[k]) return false; seen[k]=1; return true; }); removed+=a.length-b.length; localStorage.setItem(key,JSON.stringify(b)); }catch(_){} };
@@ -1106,6 +1118,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/ब्लूप्रिंट|blueprint|नक्शा|ढाँचा|पूरा नक्शा/i)){ const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"blueprint/","_blank"); }catch(_){} return "📘 ताज़ा ब्लूप्रिंट खोल रहा हूँ — आज का पूरा सिस्टम एक पन्ने पर।"; }
   if(has(/टेस्ट लैब|सेल्फ कोड|सेल्फ-कोड|कोड लैब|खुद कोड बनाओ|code lab/i)){ if(!isOwner) return ownerOnly(); const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"test-lab/","_blank"); }catch(_){} return "🧪 सेल्फ-कोड टेस्ट लैब खोल रहा हूँ — यहाँ बच्चा (AI) ख़ुद कोड लिखकर चलाकर दिखाएगा, लाइव ऐप सुरक्षित।"; }
   if(has(/सफ़ाई|सफाई|डुप्लीकेट हटा|दोहरी हटा|दोहरा हटा|clean|डुप्लिकेट हटा/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.cleanDupes&&window.cleanDupes(); }catch(_){} },100); return "🧹 सफ़ाई चला रहा हूँ — लिंक, टूल और सीखी बातों की दोहरी चीज़ें हटा रहा हूँ।"; }
+  if(has(/नए लोग|नया कौन|आज जुड़े|नई जॉइनिंग|कौन जुड़ा|नए सदस्य/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showNew&&window.showNew(); }catch(_){} },150); return "🆕 नए लोग देख रहा हूँ — पिछले 2 दिन में जो जुड़े।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
