@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D प्रिंट — 30% Partner</title>
+<!-- 🖨️ 25-12 मालिक (#35 "3D प्रिंट सॉफ्टवेयर"): नाम/शब्द लिखो → 3D प्रिंट की फ़ाइल (STL) — नेमप्लेट, चाबी का छल्ला (छेद के साथ).
+     पूरा फ़ोन में ही बनता है: कोई सर्वर नहीं, कोई बाहर की लाइब्रेरी नहीं, डेटा नहीं. STL किसी भी 3D प्रिंटर/स्लाइसर (Cura, PrusaSlicer) में खुलती है.
+     कैसे बनता है: शब्द को चित्र (canvas) पर लिखते हैं → हर भरा बिंदु एक छोटा खंभा → नीचे पट्टी → सिर्फ़ बाहर की सतहें STL में. फ़ाइल: 3d/print.html -->
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,"Noto Sans",sans-serif;background:#0b1020;color:#eee;padding:12px;max-width:720px;margin:auto}
+h1{font-size:19px;color:#e8c46a;margin:6px 0}.card{background:#111827;border:1px solid #273449;border-radius:14px;padding:12px;margin:10px 0}
+label{display:block;margin:8px 0 3px;font-size:14px;color:#cbd5e1}input,select{width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}button{width:100%;padding:13px;font-size:17px;border:0;border-radius:12px;background:#16a34a;color:#fff;margin-top:10px}
+.sec{background:#1f2937}canvas{width:100%;background:#0f172a;border-radius:12px;display:block}.m{font-size:13px;color:#94a3b8;margin-top:6px}
+</style></head><body>
+<div class="row" style="align-items:center"><h1 style="flex:3">🖨️ 3D प्रिंट — नाम से STL फ़ाइल</h1><button class="sec" style="flex:1;margin:0;padding:8px" onclick="history.length>1?history.back():location.href='./'">◀ वापस</button></div>
+<div class="card">
+ <label>क्या लिखना है</label><input id="t" value="राम राम" maxlength="24">
+ <div class="row"><div><label>किस चीज़ के लिए</label><select id="k"><option value="tag">🔑 चाबी का छल्ला (छेद के साथ)</option><option value="plate">🪧 नेमप्लेट</option><option value="text">🔤 सिर्फ़ अक्षर</option></select></div>
+ <div><label>चौड़ाई (मिमी)</label><input id="w" type="number" value="60" min="20" max="200"></div></div>
+ <div class="row"><div><label>पट्टी मोटाई (मिमी)</label><input id="b" type="number" value="2" step="0.5" min="0.5" max="10"></div>
+ <div><label>अक्षर ऊँचाई (मिमी)</label><input id="h" type="number" value="1.5" step="0.5" min="0.5" max="10"></div></div>
+ <button id="go">👀 देखो</button>
+</div>
+<div class="card"><canvas id="pv" width="640" height="300"></canvas><div class="m" id="info">ऊपर "देखो" दबाएँ</div>
+ <button id="dl">⬇️ STL फ़ाइल डाउनलोड</button>
+ <div class="m">यह फ़ाइल Cura / PrusaSlicer / प्रिंटर वाले ऐप में खोलें → प्रिंट। अक्षर ऊपर उभरे हुए आते हैं।</div></div>
+<script>
+const $=id=>document.getElementById(id);let M=null;
+function grid(){ // शब्द → बिंदुओं का जाल
+  const txt=($("t").value||"").trim()||"राम", kind=$("k").value, N=kind==="text"?0:1, H=64, c=document.createElement("canvas"), x=c.getContext("2d");
+  x.font="bold "+H+"px 'Noto Sans Devanagari','Noto Sans',sans-serif"; const tw=Math.ceil(x.measureText(txt).width);
+  const pad=N?14:2, hole=kind==="tag"?44:0; c.width=tw+pad*2+hole; c.height=H+pad*2+8; x.font="bold "+H+"px 'Noto Sans Devanagari','Noto Sans',sans-serif";
+  x.fillStyle="#000";x.textBaseline="middle";x.fillText(txt,pad+hole,c.height/2+2);
+  const S=2, W=Math.ceil(c.width/S), R=Math.ceil(c.height/S), d=x.getImageData(0,0,c.width,c.height).data, T=new Uint8Array(W*R), B=new Uint8Array(W*R);
+  for(let j=0;j<R;j++)for(let i=0;i<W;i++){ let on=0; for(let a=0;a<S&&!on;a++)for(let b=0;b<S;b++){ const px=i*S+b,py=j*S+a; if(px<c.width&&py<c.height&&d[(py*c.width+px)*4+3]>110){on=1;break;} } T[j*W+i]=on; }
+  if(N){ const r=Math.round(10/S); for(let j=0;j<R;j++)for(let i=0;i<W;i++){ // गोल कोनों वाली पट्टी
+      const cx=Math.min(i,W-1-i),cy=Math.min(j,R-1-j); let ok=!(cx<r&&cy<r&&(r-cx)**2+(r-cy)**2>r*r); B[j*W+i]=ok?1:0; }
+    if(hole){ const hx=Math.round((pad+hole*0.45)/S), hy=Math.round(R/2), hr=Math.round(9/S); for(let j=0;j<R;j++)for(let i=0;i<W;i++) if((i-hx)**2+(j-hy)**2<=hr*hr){ B[j*W+i]=0; T[j*W+i]=0; } } }
+  return {W,R,T,B,N};
+}
+function build(){ const g=grid(), mm=Math.max(20,Math.min(200,+$("w").value||60))/g.W, bh=g.N?Math.max(.5,+$("b").value||2):0, th=Math.max(.5,+$("h").value||1.5);
+  // हर कॉलम की ऊँचाई: पट्टी (0→bh) + अक्षर (bh→bh+th). सिर्फ़ बाहर की सतहें.
+  const top=(i,j)=>{ if(i<0||j<0||i>=g.W||j>=g.R) return 0; const k=j*g.W+i; return g.T[k]?bh+th:(g.B[k]?bh:0); };
+  const tri=[]; const q=(a,b,c,d)=>{tri.push([a,b,c],[a,c,d]);};
+  for(let j=0;j<g.R;j++)for(let i=0;i<g.W;i++){ const z=top(i,j); if(!z) continue; const x0=i*mm,x1=(i+1)*mm,y0=(g.R-1-j)*mm,y1=(g.R-j)*mm;
+    q([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]); q([x0,y0,0],[x0,y1,0],[x1,y1,0],[x1,y0,0]);
+    const side=(n,A,Bp)=>{ const zn=top(n[0],n[1]); if(zn<z){ const lo=zn; q([A[0],A[1],lo],[Bp[0],Bp[1],lo],[Bp[0],Bp[1],z],[A[0],A[1],z]); } };
+    side([i,j+1],[x0,y0],[x1,y0]); side([i,j-1],[x1,y1],[x0,y1]); side([i-1,j],[x0,y1],[x0,y0]); side([i+1,j],[x1,y0],[x1,y1]); }
+  M={tri,g,mm,bh,th}; draw(); $("info").textContent="✅ तैयार · आकार "+(g.W*mm).toFixed(0)+" × "+(g.R*mm).toFixed(0)+" मिमी · ऊँचाई "+(bh+th).toFixed(1)+" मिमी · "+tri.length+" त्रिकोण"; }
+function draw(){ const c=$("pv"),x=c.getContext("2d"),g=M.g; x.clearRect(0,0,c.width,c.height); const s=Math.min((c.width-40)/g.W,(c.height-60)/g.R), ox=(c.width-g.W*s)/2, oy=(c.height-g.R*s)/2+12;
+  for(let j=0;j<g.R;j++)for(let i=0;i<g.W;i++){ const k=j*g.W+i; if(g.B[k]&&!g.T[k]){ x.fillStyle="#475569"; x.fillRect(ox+i*s,oy+j*s,s+.5,s+.5); } }
+  for(let j=0;j<g.R;j++)for(let i=0;i<g.W;i++){ if(g.T[j*g.W+i]){ x.fillStyle="#1e293b"; x.fillRect(ox+i*s+s*.6,oy+j*s+s*.6,s+.5,s+.5); x.fillStyle="#e8c46a"; x.fillRect(ox+i*s,oy+j*s,s+.5,s+.5); } } }
+function stl(){ const t=M.tri, buf=new ArrayBuffer(84+t.length*50), v=new DataView(buf); v.setUint32(80,t.length,true); let o=84;
+  for(const f of t){ const [a,b,c]=f, u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]], n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]], l=Math.hypot(...n)||1;
+    for(const k of n){ v.setFloat32(o,k/l,true); o+=4; } for(const p of f) for(const k of p){ v.setFloat32(o,k,true); o+=4; } o+=2; }
+  return new Blob([buf],{type:"model/stl"}); }
+$("go").onclick=build; $("dl").onclick=()=>{ if(!M) build(); const a=document.createElement("a"); a.href=URL.createObjectURL(stl()); a.download=(($("t").value||"naam").trim().replace(/[^\p{L}\p{N}]+/gu,"-")||"naam")+".stl"; document.body.appendChild(a); a.click(); a.remove(); };
+document.fonts&&document.fonts.ready.then(build); setTimeout(()=>{ if(!M) build(); },600);
+</script></body></html>
