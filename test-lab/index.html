@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>सेल्फ-कोड टेस्ट लैब</title>
+<style>
+  body{margin:0;background:#0f1420;color:#e8edf5;font-family:system-ui,"Noto Sans Devanagari",Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:760px;margin:0 auto;padding:14px}
+  header{background:linear-gradient(135deg,#7c3aed,#c026d3);border-radius:14px;padding:14px;margin-bottom:12px}
+  header h1{margin:0;font-size:19px;color:#fff}
+  header p{margin:6px 0 0;font-size:13px;color:#fde;opacity:.95}
+  textarea,input{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #334;background:#161c2b;color:#e8edf5;padding:10px;font-size:15px}
+  #req{height:70px;resize:vertical}
+  #code{height:170px;font-family:monospace;font-size:12px;margin-top:4px}
+  button{width:100%;margin:8px 0;padding:12px;border:0;border-radius:10px;background:#15803d;color:#fff;font-size:16px;font-weight:700}
+  button:disabled{opacity:.5}
+  #status{font-size:14px;margin:6px 0;min-height:20px}
+  h3{font-size:15px;margin:14px 0 2px;color:#c7b3f5}
+  iframe{width:100%;height:320px;border:1px solid #334;border-radius:10px;background:#fff}
+  .safe{background:#15321f;border:1px solid #2f6b43;border-radius:10px;padding:8px 10px;font-size:13px;color:#b6f0c8;margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🧪 सेल्फ-कोड टेस्ट लैब</h1>
+    <p>बच्चा (AI) यहाँ ख़ुद कोड लिखकर चलाकर दिखाता है — सीखने के लिए।</p>
+  </header>
+
+  <div class="safe">🔒 सुरक्षित: यहाँ जो बने वो <b>लाइव ऐप में नहीं जाता</b>। सिर्फ़ यहीं चलकर दिखता है। कुछ टूटे तो आपके असली ऐप पर कोई असर नहीं।</div>
+
+  <textarea id="req" placeholder="क्या बनाना है? जैसे: एक जोड़-घटाव कैलकुलेटर · या नीला बटन जो दबाने पर 'राम राम' दिखाए · या एक घड़ी"></textarea>
+  <button id="go">🤖 बच्चे से कोड बनवाओ</button>
+  <div id="status"></div>
+
+  <h3>📄 जो कोड बना</h3>
+  <textarea id="code" readonly placeholder="यहाँ AI का लिखा कोड दिखेगा"></textarea>
+
+  <h3>▶️ चलकर ऐसा दिखेगा</h3>
+  <iframe id="prev" sandbox="allow-scripts"></iframe>
+</div>
+
+<script>
+  var $=function(s){return document.querySelector(s);};
+  function ls(k){ try{ return localStorage.getItem(k)||""; }catch(_){ return ""; } }
+
+  async function brain(prompt){
+    var lu=ls("dipai_localurl");
+    if(lu){ var base=lu.replace(/\/+$/,"");
+      try{ var r=await fetch(base+"/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:ls("dipai_localmodel")||"llama3",prompt:prompt,stream:false})}); if(r.ok){ var j=await r.json(); if(j&&j.response) return j.response; } }catch(e){}
+      try{ var r2=await fetch(base+"/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:ls("dipai_localmodel")||"local",messages:[{role:"user",content:prompt}]})}); if(r2.ok){ var j2=await r2.json(); var c=((j2.choices||[])[0]||{}).message; if(c&&c.content) return c.content; } }catch(e){}
+    }
+    var k=ls("dipai_key"); if(!k) throw new Error("ना लोकल AI पहुँच में, ना Gemini चाबी मिली। 30% पार्टनर में पहले दिमाग़ जोड़िए।");
+    var r3=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":k},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}]})});
+    var t=await r3.text();
+    if(r3.status!==200){ if(r3.status===429) throw new Error("आज की फ़्री लिमिट भर गई — थोड़ी देर बाद दोबारा।"); throw new Error("AI से जवाब नहीं ("+r3.status+")"); }
+    try{ return JSON.parse(t).candidates[0].content.parts.map(function(p){return p.text||"";}).join(""); }catch(e){ throw new Error("खाली जवाब आया"); }
+  }
+
+  $("#go").onclick=async function(){
+    var q=$("#req").value.trim();
+    if(!q){ $("#status").textContent="पहले लिखिए क्या बनाना है।"; return; }
+    $("#status").textContent="🤖 बच्चा कोड लिख रहा है…"; $("#go").disabled=true;
+    try{
+      var p="तुम कोड लिखने वाले हो। नीचे की माँग का एक पूरा, चलने लायक HTML पन्ना बनाओ — सारा CSS और JS उसी एक फ़ाइल में। सिर्फ़ कोड दो, कोई बातचीत नहीं, तीन बैकटिक भी मत लगाओ। माँग: "+q;
+      var out=await brain(p);
+      out=String(out).replace(/^```[a-zA-Z]*\s*/,"").replace(/```\s*$/,"").trim();
+      $("#code").value=out;
+      $("#prev").srcdoc=out;
+      $("#status").textContent="✅ बन गया — ऊपर कोड, नीचे चलकर दिख रहा है। (लाइव नहीं गया, सुरक्षित)";
+    }catch(e){ $("#status").textContent="⚠️ "+(e&&e.message?e.message:"कुछ गड़बड़"); }
+    $("#go").disabled=false;
+  };
+</script>
+</body>
+</html>

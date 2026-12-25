@@ -1095,6 +1095,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/बैकअप|backup|डेटा बचा|वापस लाओ|सब सेव कर/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showBackup&&window.showBackup(); }catch(_){} },150); return "💾 बैकअप खोल रहा हूँ — एक फ़ाइल में सब बचाइए, कभी भी वापस लाइए।"; }
   if(has(/ख़ुद सुधार|खुद सुधार|सुधार सुझाव|खुद ठीक|अपने आप ठीक|सेल्फ फिक्स|self fix/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.DipAgent&&window.DipAgent.selfFix&&window.DipAgent.selfFix(); }catch(_){} },150); return "🔧 ख़ुद सुधार — AI अभी सिस्टम के सुधार सुझा रहा है (अपने-आप लागू नहीं, आप देखकर तय करेंगे)।"; }
   if(has(/ब्लूप्रिंट|blueprint|नक्शा|ढाँचा|पूरा नक्शा/i)){ const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"blueprint/","_blank"); }catch(_){} return "📘 ताज़ा ब्लूप्रिंट खोल रहा हूँ — आज का पूरा सिस्टम एक पन्ने पर।"; }
+  if(has(/टेस्ट लैब|सेल्फ कोड|सेल्फ-कोड|कोड लैब|खुद कोड बनाओ|code lab/i)){ if(!isOwner) return ownerOnly(); const B=location.pathname.replace(/[^/]*$/,""); try{ window.open(B+"test-lab/","_blank"); }catch(_){} return "🧪 सेल्फ-कोड टेस्ट लैब खोल रहा हूँ — यहाँ बच्चा (AI) ख़ुद कोड लिखकर चलाकर दिखाएगा, लाइव ऐप सुरक्षित।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
