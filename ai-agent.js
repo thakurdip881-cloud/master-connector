@@ -443,7 +443,7 @@
       if (d.pl) { view = 'chat'; await plan(true); draw(); return; }
       if (d.q) return ask(d.q);
       if (d.snd) { const t = $('.ft textarea'); const v = t.value; t.value = ''; return ask(v); }
-      if (d.mic) return mic();
+      if (d.mic) { if (TALK) { TALK = false; try { H.stopListen && H.stopListen(); } catch (x) {} try { speechSynthesis.cancel(); } catch (x) {} b.textContent = '🎙️'; return; } TALK = true; VOICE = true; CARQ = 0; view = 'chat'; draw(); b.textContent = '🔴'; say('राम राम! बोलिए, मैं सुन रहा हूँ।'); carNext(); return; }
       if (d.al) { const [i, id] = d.al.split('|'); return allow(+i, id); }
       if (d.dn) { const [i, id] = d.dn.split('|'); const a = chat[+i].a.find(x => x.id === id); if (a) { a.st = 'no'; log({ type: a.type, cust: custOf(a.cid).name || '', text: (a.text || a.stage || a.date || '').slice(0, 120), res: '❌ मना किया', ok: false, no: 1 }); saveChat(); draw(); } return; }
       if (d.sz) { const [i, id] = d.sz.split('|'); const a = chat[+i].a.find(x => x.id === id); if (!a) return; const box = b.parentElement.querySelector('.szo'); if (box) { box.remove(); return; }
@@ -496,10 +496,10 @@
     return null;
   }
   function setCar(on) { CAR = on; CARQ = 0; ls('dipai_car', on ? '1' : null); if (root) root.classList.toggle('car', on); }
-  function carNext() { if (!CAR || !root || root.style.display === 'none') return; setTimeout(() => { if (CAR && !busy) mic(true); }, 2600); }
+  function carNext() { if ((!CAR && !TALK) || !root || root.style.display === 'none') return; setTimeout(() => { if ((CAR || TALK) && !busy) mic(true); }, 2600); }
   function mic(auto) {
     const S = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const empty = () => { if (CAR && auto && ++CARQ >= 2) { setCar(false); say('दो बार आवाज़ नहीं मिली — गाड़ी मोड बंद'); draw(); } else if (CAR && auto) carNext(); };
+    const empty = () => { if ((CAR || TALK) && auto && ++CARQ >= 2) { if (CAR) setCar(false); if (TALK) { TALK = false; const mb = root && root.querySelector('[data-mic]'); if (mb) mb.textContent = '🎙️'; } say('दो बार आवाज़ नहीं मिली — बातचीत बंद। 🎙️ दबाकर फिर शुरू करें।'); draw(); } else if ((CAR || TALK) && auto) carNext(); };
     if (H.listen) return H.listen(t => { if (t) { CARQ = 0; view = 'chat'; VOICE = true; ask(t); } else { TALK = false; empty(); } });
     if (!S) return alert('इस फ़ोन/ब्राउज़र में बोलकर लिखना नहीं चलता — टाइप करें');
     const r = new S(); r.lang = 'hi-IN'; let got = 0; r.onresult = e => { got = 1; CARQ = 0; VOICE = true; ask(e.results[0][0].transcript); }; r.onend = () => { if (!got) empty(); }; r.start();
