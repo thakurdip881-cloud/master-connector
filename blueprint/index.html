@@ -1,83 +1,84 @@
 <!DOCTYPE html>
-<html lang="hi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>30% पार्टनर — ब्लूप्रिंट (ताज़ा)</title>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>30% पार्टनर — ब्लूप्रिंट (26-12)</title>
+<!-- 📘 26-12 मालिक: "ब्लूप्रिंट खोलिए — पहले पूरा सिस्टम हर हिस्सा, फिर सारथी पैनल, फिर लाभ मित्र पैनल: कैसे काम करता है + कमियाँ। ठीक करने का फ़ैसला मैं करूँगा।"
+     यह पेज सिर्फ़ दिखाता है, कुछ बदलता नहीं। 30% Partner में बोलें "ब्लूप्रिंट खोलो"। फ़ाइल: master-connector/blueprint/index.html (कोई डेटा/लॉगिन नहीं, बहुत हल्का) -->
 <style>
-  :root{--bg:#f5f7fb;--ink:#14213d;--line:#e3e8f0;--grn:#15803d}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Devanagari",Arial,sans-serif;line-height:1.6}
-  .wrap{max-width:760px;margin:0 auto;padding:14px}
-  header{background:linear-gradient(135deg,#1f3a93,#4a2fb0);color:#fff;border-radius:14px;padding:16px;margin-bottom:12px}
-  header h1{margin:0;font-size:20px}
-  header p{margin:6px 0 0;font-size:13px;opacity:.95}
-  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
-  .card h2{margin:0 0 8px;font-size:16px;color:#4a2fb0}
-  .item{padding:8px 0;border-bottom:1px solid #eef1f6}
-  .item:last-child{border:0}
-  .item b{color:var(--grn)}
-  .file{font-size:12px;color:#64748b;display:block;margin-top:2px}
-  .foot{font-size:12px;color:#64748b;text-align:center;margin:16px 0}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <h1>📘 30% पार्टनर — ब्लूप्रिंट (ताज़ा)</h1>
-    <p>25 दिसंबर 2026 · यह सबसे नया है — जो भी बनता है, यहीं अपडेट होता रहेगा।<br>सब काम owner.js और ai-agent.js में। लाइव: mc-v157</p>
-  </header>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#14213d;font-family:system-ui,"Noto Sans Devanagari",Arial,sans-serif;font-size:17px;line-height:1.55}
+header{background:#14213d;color:#fff;padding:14px 14px 10px}h1{margin:0;font-size:20px}.sub{opacity:.85;font-size:14px}
+.tabs{display:flex;gap:6px;padding:10px;position:sticky;top:0;background:#f5f7fb;z-index:2;overflow-x:auto}
+.tabs button{flex:1;min-width:110px;padding:12px 8px;font-size:16px;border:2px solid #c7d2e3;border-radius:12px;background:#fff;color:#14213d;font-weight:700}
+.tabs button.on{background:#15803d;color:#fff;border-color:#15803d}
+main{max-width:860px;margin:auto;padding:0 10px 30px}.card{background:#fff;border:1px solid #e3e8f0;border-radius:14px;padding:12px 14px;margin:10px 0}
+h2{font-size:19px;margin:6px 0}h3{font-size:17px;margin:4px 0}.f{font-size:13px;color:#64748b}
+ol,ul{margin:6px 0;padding-left:22px}li{margin:4px 0}.ok{color:#15803d}.bad{color:#b91c1c}.q{color:#b45309}
+.k{display:inline-block;font-size:13px;border-radius:8px;padding:1px 7px;margin-left:4px}.k.ok{background:#dcfce7}.k.bad{background:#fee2e2}.k.q{background:#fef3c7}
+.hide{display:none}.end{text-align:center;color:#64748b;font-size:13px;margin-top:16px}
+</style></head><body>
+<header><h1>📘 30% पार्टनर — ब्लूप्रिंट</h1><div class="sub">26 दिसंबर 2026 · कोड जाँचकर लिखा · यह पेज सिर्फ़ दिखाता है, कुछ नहीं बदलता · ठीक किस पेज पर करना है — आप तय करेंगे</div></header>
+<div class="tabs"><button data-t="a" class="on">1️⃣ पूरा सिस्टम</button><button data-t="b">2️⃣ 🚗 सारथी पैनल</button><button data-t="c">3️⃣ 🤝 लाभ मित्र पैनल</button></div>
+<main>
 
-  <div class="card">
-    <h2>✅ जुड़ा हुआ (कनेक्शन सही है)</h2>
-    <div class="item"><b>लोकल AI</b> — Tecno से जुड़ा, 2 साइट ✅</div>
-    <div class="item"><b>Gemini</b> — 2 चाबियाँ (Tecno) ✅</div>
-    <div class="item"><b>लैपटॉप</b> — जुड़ा ✅</div>
-    <div class="item"><b>Moto · टैब · Tecno</b> — चारों आपस में जुड़े ✅</div>
-    <div class="item"><b>Facebook</b> — लिंक दिया; कनेक्टर + कस्टमर ऐप में दिख रहा, लिंक जा रहा ✅</div>
-    <div class="item"><b>GitHub टोकन</b> — जुड़ा ✅</div>
-    <div class="item" style="color:#64748b">बचा: ख़ुद कोड बदलना (चरणों में बन रहा) · लाइव काम-स्क्रीन</div>
-  </div>
+<section id="t-a">
+ <div class="card"><h2>🧩 पूरा सिस्टम — हर हिस्सा</h2><div class="f">कौन-सा हिस्सा, किसके लिए, कहाँ</div></div>
+ <div class="card"><h3>👑 मालिक पैनल (MASTER CONNECTOR)</h3><ul>
+  <li>सिर्फ़ आपके लिए: 9 खाने — होम, सारथी, लाभ मित्र, कमांड, फ़ाइलें, DIP, मेरे लिंक, बैकअप, सारथी पैनल समझो</li>
+  <li>🏭 काम हब: लिंक, सोशल, औज़ार, संदेश, रिपोर्ट, बैकअप, स्वागत, कमांड, टेस्ट लैब, हिसाब, 🛠️ कोड बदलो, 📋 काम-बोर्ड, 🖨️ 3D प्रिंट</li>
+  <li class="f">फ़ाइलें: index.html + owner.js · ऐप संस्करण 25</li></ul></div>
+ <div class="card"><h3>🚗 सारथी पैनल</h3><ul><li>आपकी टीम के फ़ोन में — वही MASTER CONNECTOR, सारथी के खाते से (टैब 2 देखें)</li></ul></div>
+ <div class="card"><h3>🤝 लाभ मित्र पैनल</h3><ul><li>जुड़ने वाले लोगों के फ़ोन में — अलग पेज/ऐप (टैब 3 देखें)</li></ul></div>
+ <div class="card"><h3>🤖 30% Partner (आपका AI मैनेजर)</h3><ul>
+  <li>Tecno, Motorola, टैब में — संस्करण 1.396 · बोलकर/लिखकर हुक्म, कमांड सेंटर, रोज़ाना, कमाई, औज़ार, तिजोरी</li>
+  <li>"बाकी काम करो" — Claude के दिए काम खुद करता है · "फ़ोन AI ठीक करो" · "मैक्रो जाँचो" · "ब्लूप्रिंट खोलो"</li></ul></div>
+ <div class="card"><h3>✈️ Telegram बॉट + ☁️ 24 घंटे सर्वर</h3><ul>
+  <li>@Targetpartner_bot: नई जॉइनिंग, आदेश, शिफ्ट संदेश, पासवर्ड, रात 8 बजे रिपोर्ट, दिन में 3 बार सिस्टम का हाल</li>
+  <li>सर्वर: चैनल पर हर 30 सेकंड पोस्ट, YouTube → Telegram</li></ul></div>
+ <div class="card"><h3>📱 बाकी ऐप</h3><ul><li>ओम श्री गणेशाय नमः (कनेक्टर) v1.18 · DIP सफ़ाई 1.20 · DIP सहायक 1.12 · बोर्ड (DIP Master AI) · ट्रेनिंग कॉल</li></ul></div>
+ <div class="card"><h3>⚠️ पूरे सिस्टम की खुली कमियाँ (जाँची हुई)</h3><ul>
+  <li class="bad">Motorola तीनों फ़ोन के मिलान में नहीं — उसमें GitHub चाबी नहीं (तरीका: Tecno में "चाबी कोड बनाओ")</li>
+  <li class="bad">Telegram के 3 में से सिर्फ़ 1 चैनल (@Partnerhub_24_7) सर्वर से जुड़ा</li>
+  <li class="bad">Tecno का फ़ोन वाला AI धीमा (दोपहर की जाँच: 273 सेकंड, जवाब नहीं) — 1.395 में सुधार भेजा, Tecno पर अभी चला नहीं</li>
+  <li class="q">अनजाँचा: कनेक्टर v1.18 · "कोड बदलो" असली माँग पर · 3D STL प्रिंटर ऐप में · सिस्टम-हाल का Telegram संदेश · आदेश का Telegram टाइमर</li></ul></div>
+</section>
 
-  <div class="card">
-    <h2>🟢 रोज़ के कमांड</h2>
-    <div class="item"><b>काम शुरू करो</b> — आज का सारा काम निकाले (follow-up/मैसेज/याद)। बिना दिमाग़/नेट चलता है।<span class="file">ai-agent.js work()+plan()</span></div>
-    <div class="item"><b>रिपोर्ट / कितने लोग</b> — तुरंत गिनती।<span class="file">owner.js showReport</span></div>
-    <div class="item"><b>सब संदेश</b> — लाभ मित्र+सारथी+नए लोग एक जगह।<span class="file">owner.js showAllMsgs</span></div>
-    <div class="item"><b>सारे पन्ने</b> — हर पन्ना एक टैप।<span class="file">owner.js showPages</span></div>
-    <div class="item"><b>कमांड लिस्ट</b> — कौन सा बोलें।<span class="file">owner.js showCmds</span></div>
-  </div>
+<section id="t-b" class="hide">
+ <div class="card"><h2>🚗 सारथी पैनल — कैसे काम करता है</h2><div class="f">फ़ाइल: master-connector/index.html (सारथी वाला हिस्सा) + sarthi.js + saath.js</div><ol>
+  <li><b>जुड़ना:</b> आप मालिक पैनल → 2. सारथी → नंबर डालकर 📲 WhatsApp पर भेजें → सारथी 7 दिन वाला लिंक खोलकर छोटा फ़ॉर्म (ID फ़ोटो, सेल्फ़ी) भरे → ऐप मिले। या बॉट में "🚗 सारथी बनकर काम करना है" → आपकी हाँ</li>
+  <li><b>लॉगिन:</b> नंबर + पासवर्ड, या "✈️ सिर्फ़ नंबर से लॉगिन" (Telegram पर "हाँ लॉगिन")</li>
+  <li><b>घर (6 खाने):</b> ड्यूटी · ज्वाइनिंग (उसके लाभ मित्र) · मालिक से बात · AI · ID कार्ड (8 अंक की रेफर ID + लिंक)</li>
+  <li><b>ड्यूटी:</b> शुरू/ख़त्म (सॉफ़्टवेयर वाले सारथी के लिए सेल्फ़ी) · रोज़ की रिपोर्ट · शिफ्ट के समय बॉट पूछता है "ड्यूटी पर आए?"</li>
+  <li><b>लाभ मित्र जोड़ना:</b> अपना लिंक/ID WhatsApp या Telegram पर भेजे → जो जुड़े वह उसकी सूची में → follow-up लिखे</li>
+  <li><b>रोज़:</b> 3 शुभ संदेश + "📋 आज की रिपोर्ट माँगो" · बोर्ड लिंक बटन</li>
+  <li><b>आदेश:</b> आपका आदेश Telegram + ऐप में → "हो गया" लिखे · समय निकले तो याद</li>
+  <li><b>तैरता बटन:</b> आप देख सकें कौन किस पेज पर; "साथ देखो" सिर्फ़ उसकी हाँ से</li>
+  <li><b>7 दिन में Telegram जोड़ना ज़रूरी</b></li></ol></div>
+ <div class="card"><h2>⚠️ सारथी पैनल की कमियाँ</h2><ul>
+  <li class="ok">✅ ठीक (26-12): "बड़ा करके देखो" बटन नीचे के बटन ढकता था → अब दाईं ओर छोटा "🔍 बड़ा"</li>
+  <li class="ok">✅ ठीक (26-12): ऐप बार-बार "नया अपडेट आया है" माँगता था (Claude की गलती से)</li>
+  <li class="q">❓ अनजाँचा: पुराना खाता उसी नंबर से हो तो नई जॉइनिंग अटक सकती है (अनीता जी का मामला)</li>
+  <li class="q">❓ अनजाँचा: सारथी फ़ोन पर आदेश का Telegram टाइमर (कल सुबह 8 बजे पहली बार)</li>
+  <li class="bad">⚠️ सारथी वाला Telegram चैनल अभी सर्वर से नहीं जुड़ा</li>
+  <li class="f">बाकी कमियाँ आप जाँचकर बताएँगे — यहीं जोड़ी जाएँगी</li></ul></div>
+</section>
 
-  <div class="card">
-    <h2>🏭 काम हब (सब एक जगह)</h2>
-    <div class="item"><b>काम हब</b> — 12 बटन एक साथ; होम पर बड़ा बटन भी।<span class="file">owner.js showHub · होम #hHub</span></div>
-    <div class="item"><b>मेरे लिंक</b> — वीडियो/API/सोशल लिंक सेव+कॉपी।<span class="file">owner.js showLinks</span></div>
-    <div class="item"><b>सोशल हब</b> — YouTube/FB/Insta/Telegram/WhatsApp।<span class="file">owner.js showSocial</span></div>
-    <div class="item"><b>फ़्री टूल हब</b> — CapCut/Canva/PixVerse/Photopea/Gemini।<span class="file">owner.js showTools</span></div>
-    <div class="item"><b>3D स्टूडियो</b> — सीखो पन्ने पर हाईलाइट।<span class="file">seekho/ · 3d/</span></div>
-  </div>
+<section id="t-c" class="hide">
+ <div class="card"><h2>🤝 लाभ मित्र पैनल — कैसे काम करता है</h2><div class="f">फ़ाइल: master-connector/tour/index.html · ऐप: लाभ मित्र ऐप (संस्करण 4)</div><ol>
+  <li><b>जुड़ना:</b> सारथी या आपका रेफर संदेश/लिंक → "नया रजिस्ट्रेशन" → नाम, नंबर, सारथी ID → "✅ आपका अकाउंट खुल गया!" → उसी सारथी के नाम पर</li>
+  <li><b>लॉगिन:</b> नंबर से, या "✈️ सिर्फ़ नंबर से लॉगिन" (Telegram)</li>
+  <li><b>पेज:</b> 👤 मेरी जानकारी · 🪪 मेरा ID कार्ड · 📢 सूचना · 💬 बात करें · 📄 मेरे डॉक्यूमेंट · 📞 सपोर्ट (Telegram/WhatsApp/कॉल)</li>
+  <li><b>रोज़:</b> 📝 आज की रिपोर्ट भेजो · 📨 फ़ोटो भेजो · 🤖 AI से बात · 📈 सीखो · 📺 हमारे चैनल देखें</li>
+  <li><b>Telegram जोड़ना ज़रूरी</b> — "Telegram खोलकर Start दबाओ"; नहीं है तो डालने का बटन</li>
+  <li><b>स्वागत संदेश</b> जुड़ते ही अपने-आप</li></ol></div>
+ <div class="card"><h2>⚠️ लाभ मित्र पैनल की कमियाँ</h2><ul>
+  <li class="ok">✅ नया (26-12): मालिक पैनल → 3. लाभ मित्र → "📤 नया लाभ मित्र जोड़ें (रेफर)" — नंबर → 🟢 भेजो</li>
+  <li class="q">❓ अनजाँचा: लाभ मित्र वाला Telegram चैनल सर्वर से नहीं जुड़ा</li>
+  <li class="f">बाकी कमियाँ आप जाँचकर बताएँगे — यहीं जोड़ी जाएँगी</li></ul></div>
+</section>
 
-  <div class="card">
-    <h2>🧠 सीखना + बचाना</h2>
-    <div class="item"><b>सीखी बातें (ज्ञान)</b> — मार्केट/काम से सीखा जमा हो; हर AI जवाब पर 💾 याद रखो।<span class="file">owner.js showGyan · dipGyan</span></div>
-    <div class="item"><b>बैकअप / वापस लाओ</b> — जमा चीज़ें फ़ाइल में (चाबी बाहर)।<span class="file">owner.js showBackup</span></div>
-    <div class="item"><b>बिना-इंटरनेट पोस्ट</b> — 10 तैयार पोस्ट, कॉपी।<span class="file">ai-agent.js d.postoff</span></div>
-    <div class="item"><b>स्वागत संदेश</b> — नए जुड़ने वाले को।<span class="file">owner.js showWelcome</span></div>
-  </div>
-
-  <div class="card">
-    <h2>🚦 निगरानी + इंजन</h2>
-    <div class="item"><b>🟢🔴 काम-लाइट + टाइमर</b> — ऊपर टिका; हरा=चल रहा, लाल=ध्यान चाहिए।<span class="file">owner.js #workLight</span></div>
-    <div class="item"><b>ख़ुद सुधार</b> — AI सुधार सुझाए (अपने-आप लागू नहीं)।<span class="file">ai-agent.js selfFix()</span></div>
-    <div class="item"><b>सेल्फ इंजन</b> — लोकल AI → Gemini → सर्वर → ChatGPT (एक रुके, अगला चले)।<span class="file">ai-agent.js gem0 · ⚙️ सेटिंग</span></div>
-  </div>
-
-  <div class="card">
-    <h2>🛠️ टूटे तो</h2>
-    <div class="item">कोई कमांड न चले → owner.js में उसका <b>window.showXxx</b> और कमांड की लाइन देखें।</div>
-    <div class="item">ऐप न खुले → पिछला चालू <b>mc-v</b> git से वापस ला सकते हैं — हर संस्करण सेव है।</div>
-  </div>
-
-  <p class="foot">Claude ने यह ब्लूप्रिंट 30% पार्टनर के लिए तैयार किया है। (रिमाइंडर: निर्देश मुख्य संचालक द्वारा।)</p>
-</div>
-</body>
-</html>
+<div class="end">रंग: <span class="ok">हरा = ठीक</span> · <span class="bad">लाल = खुली कमी</span> · <span class="q">पीला = अनजाँचा</span><br>Claude ने यह ब्लूप्रिंट 30% पार्टनर के लिए तैयार किया है। (निर्देश मुख्य संचालक द्वारा)</div>
+</main>
+<script>
+document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick=function(){ document.querySelectorAll(".tabs button").forEach(function(x){ x.classList.toggle("on", x===b); }); ["a","b","c"].forEach(function(t){ document.getElementById("t-"+t).classList.toggle("hide", t!==b.dataset.t); }); try{ history.replaceState(null,"","#"+b.dataset.t); }catch(e){} window.scrollTo(0,0); }; });
+(function(){ var h=(location.hash||"").slice(1); var b=document.querySelector('.tabs button[data-t="'+h+'"]'); if(b) b.click(); })();
+</script>
+</body></html>
