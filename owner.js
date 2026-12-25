@@ -5,6 +5,7 @@ setupDipAI = function setupDipAI(){
     app:"MASTER CONNECTOR", owner:(profile&&profile.name)||"मालिक", button:false,
     page:()=>{ const t=TABS_ADMIN.find(x=>x[0]===tab); return t?t[2]:(tab||"—"); },
     pageText:()=>{ try{ const a=document.getElementById("app"); return a?a.innerText:""; }catch(_){ return ""; } },   // 📄 20-12: AI को इस पेज की पूरी जानकारी
+    localAsk: async (prompt)=>{ const u=(localStorage.getItem("dipai_localurl")||"").trim(); if(!u) return ""; const model=(localStorage.getItem("dipai_localmodel")||"").trim(), base=u.replace(/\/+$/,""); const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000); try{ let url,body; if(/chat\/completions|\/v1/.test(base)){ url=/chat\/completions/.test(base)?base:base+"/v1/chat/completions"; body={model:model||"local-model",messages:[{role:"user",content:prompt}],stream:false,max_tokens:500}; } else { url=/\/api\//.test(base)?base:base+"/api/generate"; body={model:model||"llama3",prompt:prompt,stream:false}; } const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ac.signal}); clearTimeout(tm); const j=await r.json(); return String((((j.choices||[])[0]||{}).message||{}).content || j.response || "").trim(); }catch(e){ clearTimeout(tm); return ""; } },
     pages:TABS_ADMIN.map(([k,,t])=>[k,t]), stages:STAGES,
     versions:()=>VER,
     onBadge:n=>{ const b=$("#aiBtn"); if(b) b.style.boxShadow=n?"0 0 0 3px #d33":""; },
