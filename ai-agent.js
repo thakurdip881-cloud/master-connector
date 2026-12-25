@@ -423,6 +423,7 @@
     var MSYS="तुम 30% Partner के मार्केट मैनेजर हो। मालिक का काम: सोशल मीडिया कंटेंट और मार्केटिंग — YouTube, Facebook, Instagram, Telegram; कॉमेडी, फ़ैमिली और ड्राइविंग वीडियो। आज के लिए आसान हिंदी में नंबरवार दो: 1) तीन वीडियो आइडिया, 2) दो रील/पोस्ट आइडिया, 3) एक ट्रेंडिंग विषय, 4) आज क्या करें — तीन छोटी लाइन। छोटा रखो। * या # मत लगाओ। पैसे का झूठा वादा या पक्की कमाई का दावा मत करो। "+((typeof window!=="undefined"&&window.__YAAD)?("मालिक की याददाश्त: "+window.__YAAD):"");
     var out=""; try{ out=await gem({systemInstruction:{parts:[{text:MSYS}]},contents:[{role:"user",parts:[{text:"आज का मार्केट ब्रीफ़ दो।"}]}],generationConfig:{maxOutputTokens:700,temperature:0.7}}); }catch(e){ out=""; }
     if(!out) out="अभी इंटरनेट/AI व्यस्त है, गुरु — थोड़ी देर में 📈 दोबारा दबाइए। तब तक: 1) आज की एक ड्राइविंग या फ़ैमिली क्लिप बनाइए, 2) एक छोटी कॉमेडी रील, 3) पुरानी अच्छी पोस्ट नए शब्दों में दोबारा डालिए।";
+     try{ if(out && out.indexOf("अभी इंटरनेट/AI व्यस्त")!==0){ var _g=JSON.parse(localStorage.getItem("dipGyan")||"[]"); _g.unshift({t:"📈 मार्केट "+new Date().toLocaleDateString("hi-IN"),x:String(out).slice(0,1200),at:Date.now()}); localStorage.setItem("dipGyan",JSON.stringify(_g.slice(0,100))); } }catch(e){}
     chat.push({r:"a",t:String(out).slice(0,1500),a:[],at:Date.now()}); busy=false; saveChat(); draw(); if(VOICE||CAR){ VOICE=false; say(String(out).replace(/[*#•]/g,"")); }
   }
   async function statusOnOpen(){
