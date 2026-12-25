@@ -421,14 +421,22 @@
     if(!out) out="अभी इंटरनेट/AI व्यस्त है, गुरु — थोड़ी देर में 📈 दोबारा दबाइए। तब तक: 1) आज की एक ड्राइविंग या फ़ैमिली क्लिप बनाइए, 2) एक छोटी कॉमेडी रील, 3) पुरानी अच्छी पोस्ट नए शब्दों में दोबारा डालिए।";
     chat.push({r:"a",t:String(out).slice(0,1500),a:[],at:Date.now()}); busy=false; saveChat(); draw(); if(VOICE||CAR){ VOICE=false; say(String(out).replace(/[*#•]/g,"")); }
   }
+  async function statusOnOpen(){
+    try{ var hk=today()+"_"+Math.floor(Date.now()/36e5); if(ls("dipai_statusHr")===hk) return;
+      var C=await runChecks(); var bad=(C||[]).filter(function(x){return x&&x.ok===false;});
+      if(!bad.length) return; ls("dipai_statusHr",hk);
+      var msg="📊 राम राम गुरु! आज का हाल — "+bad.length+" बात ध्यान माँगती है:\n"+bad.slice(0,6).map(function(x){return "• "+(x.n||"")+(x.d?": "+String(x.d).slice(0,70):"");}).join("\n")+"\n\n👉 पूरा देखने को \"🔍 जाँच\" दबाइए, या बोलिए \"ठीक करो\"।";
+      chat.push({r:"a",t:msg,a:[],at:Date.now()}); saveChat(); if(view==="chat") draw();
+    }catch(e){}
+  }
   function open() {
     document.body.classList.add('dipai-open');
-    if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } })); return; }
+    if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } })); statusOnOpen(); return; }
     root = document.createElement('div'); root.id = 'dipai';
     root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div><div class="pgb"><button data-pq="info">📄 इस पेज की पूरी जानकारी</button><button data-pq="work">▶️ इस पेज का काम शुरू</button><button data-mkt="1">📈 आज का मार्केट</button></div>' +
       '<div class="tb"><button data-v="chat">💬 बात</button><button data-pl="1">📅 आज</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="rep">📊 रिपोर्ट</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
       '<div class="bd"></div><div class="ft"><textarea placeholder="काम लिखें या 🎙️ बोलें…"></textarea><button data-mic="1">🎙️</button><button data-snd="1">➤</button></div>';
-    document.body.appendChild(root); root.classList.toggle('car', CAR);
+    document.body.appendChild(root); root.classList.toggle('car', CAR); statusOnOpen();
     root.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.cl) { TALK = false; try { H.stopListen && H.stopListen(); } catch (x) { } root.style.display = 'none'; document.body.classList.remove('dipai-open'); return; }
