@@ -274,13 +274,13 @@ async function showHome(user){
       GUIDE="नमस्ते "+me.name+"। सात दिन पूरे हो गए हैं और आपके दोस्त का आईडी अभी नहीं भरा है। जिस दोस्त ने आपको लिंक भेजा, उससे उसका आईडी पूछें, खाने में भरें और जमा करें दबाएँ। आईडी भरते ही आगे का काम खुल जाएगा।";
       app.innerHTML=refHtml; refHook(); return; }
   }
-  function refHook(){ const gb=$("#gGo"); if(!gb) return; gb.onclick=async()=>{ const txt=$("#gRef").value, k=(document.querySelector('input[name="gK"]:checked')||{}).value||"friend";
+  function refHook(){ const gb=$("#gGo"); if(!gb) return; const doSave=async()=>{ const txt=$("#gRef").value, k=(document.querySelector('input[name="gK"]:checked')||{}).value||"friend";
       if(refClean(txt).length<3) return toast("ID लिखें — जैसा मिला वैसा (नंबर या अक्षर)");
       const b=$("#gGo"); b.disabled=true; b.textContent="जमा हो रहा है…";
       try{ const r=await resolveRef(txt,k,user.uid); await updateDoc(doc(db,"tCustomers",user.uid),r); try{ sessionStorage.setItem("tourNew","1"); }catch(_){}
         mailCopy("🆔 लाभ मित्र ने ID भरा — "+me.name,{"लाभ मित्र":me.name,"मोबाइल":me.mobile,"भरा ID":r.refRaw,"किसका (लाभ मित्र ने चुना)":k==="worker"?"सारथी":"दोस्त","मिलान":r.ref?"✅ सारथी से मिला":r.refBy?"✅ लाभ मित्र (दोस्त) से मिला":"❓ नहीं मिला — एडमिन देखें","समय":new Date().toLocaleString("hi-IN")});
         toast(r.ref||r.refBy?"✅ ID मिल गया और जुड़ गया":"✅ ID सेव हो गया — टीम जाँचकर जोड़ देगी"); showHome(user);
-      }catch(e){ toast("जमा नहीं हुआ, इंटरनेट देखकर फिर कोशिश करें"); b.disabled=false; b.textContent="✅ जमा करें"; } }; }
+      }catch(e){ toast("जमा नहीं हुआ, इंटरनेट देखकर फिर कोशिश करें"); b.disabled=false; b.textContent="✅ जमा करें"; } }; gb.onclick=doSave; const gr=$("#gRef"); if(gr){ gr.addEventListener("change",()=>{ if(refClean(gr.value).length>=3 && !gb.disabled) doSave(); }); gr.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); if(!gb.disabled) doSave(); } }); } }
   GUIDE=(refHtml?"नमस्ते "+me.name+"। एक काम बाकी है। जिस दोस्त ने आपको लिंक भेजा, उससे उसका आईडी पूछकर ऊपर के खाने में भरें। अभी "+refLeft+" दिन बाकी हैं, तब तक आप काम जारी रख सकते हैं। ":"")+"यह आपका DIP Tour and Travels खाता है। ऊपर आपका लाभ मित्र आईडी लिखा है। नीचे के बटन से व्हाट्सऐप या टेलीग्राम पर हमसे बात करें। सूचना वाले हिस्से में नई जानकारी आती रहेगी।";
   app.innerHTML=refHtml+`
   ${(()=>{ let n=""; try{ n=sessionStorage.getItem("tourNew"); sessionStorage.removeItem("tourNew"); }catch(_){} return n?`<div class="card" style="border:2px solid #0e8a6a;background:#e8f6f1"><h3 style="margin:0">✅ आपका अकाउंट खुल गया!</h3><p style="margin:6px 0 0">🆔 आपका लाभ मित्र ID: <b>${esc(custId)}</b>${(me.refCode||me.refRaw)?`<br>👥 दोस्त/सारथी ID: <b>${esc(me.refCode||me.refRaw)}</b>`:""}</p></div>`:""; })()}
