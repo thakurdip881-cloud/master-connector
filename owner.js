@@ -382,7 +382,7 @@ pageHome = function pageHome(){
   }catch(e){ const el=$("#wToday"); if(el) el.innerHTML='<p class="muted">'+esc(errMsg(e))+'</p>'; } })();
   if(isOwner && !window.__wLight){ window.__wLight=1;
     const L=document.createElement("div"); L.id="workLight";
-    L.style.cssText="position:fixed;top:6px;left:8px;right:8px;z-index:45;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:700;box-shadow:0 3px 12px rgba(0,0,0,.22);cursor:pointer;color:#fff;background:#15803d";
+    L.style.cssText="position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:8px;right:8px;z-index:99999;display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:12px;font-size:15px;font-weight:800;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;color:#fff;background:#15803d";
     L.innerHTML='<span id="wlDot">🟢</span><span id="wlTxt" style="flex:1">काम चल रहा है · सब ठीक</span><span id="wlClk" style="font-variant-numeric:tabular-nums"></span>';
     document.body.appendChild(L);
     let pend=0, leads=0;
