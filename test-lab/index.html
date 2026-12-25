@@ -40,6 +40,10 @@
 
   <h3>📄 जो कोड बना</h3>
   <textarea id="code" readonly placeholder="यहाँ AI का लिखा कोड दिखेगा"></textarea>
+  <div style="display:flex;gap:6px;margin-top:4px">
+    <input id="fixReq" placeholder="बदलाव बोलिए — जैसे: रंग नीला करो, बटन बड़ा करो">
+    <button id="fix" style="width:auto;padding:10px 14px;background:#1c7ed6">✏️ सुधारो</button>
+  </div>
 
   <h3>▶️ चलकर ऐसा दिखेगा</h3>
   <iframe id="prev" sandbox="allow-scripts"></iframe>
@@ -83,6 +87,19 @@
       $("#status").textContent="✅ बन गया — ऊपर कोड, नीचे चलकर दिख रहा है। (लाइव नहीं गया, सुरक्षित)";
     }catch(e){ $("#status").textContent="⚠️ "+(e&&e.message?e.message:"कुछ गड़बड़"); }
     $("#go").disabled=false;
+  };
+
+  $("#fix").onclick=async function(){
+    var cur=$("#code").value.trim(); if(!cur){ $("#status").textContent="पहले कोई टूल बनाइए या खोलिए, फिर सुधार।"; return; }
+    var ch=($("#fixReq").value||"").trim(); if(!ch){ $("#status").textContent="क्या बदलना है, वो लिखिए।"; return; }
+    $("#status").textContent="✏️ बच्चा सुधार रहा है…"; $("#fix").disabled=true;
+    try{
+      var p="नीचे एक HTML पन्ना है। उसमें यह बदलाव करो: "+ch+"। पूरा बदला हुआ HTML लौटाओ — सिर्फ़ कोड, कोई बात नहीं, तीन बैकटिक मत लगाओ।\n\nकोड:\n"+cur;
+      var out=await brain(p); out=String(out).replace(/^```[a-zA-Z]*\s*/,"").replace(/```\s*$/,"").trim();
+      $("#code").value=out; $("#prev").srcdoc=out; $("#fixReq").value="";
+      $("#status").textContent="✅ सुधर गया — नीचे चलकर दिख रहा है। 💾 से सेव कर लीजिए।";
+    }catch(e){ $("#status").textContent="⚠️ "+(e&&e.message?e.message:"गड़बड़"); }
+    $("#fix").disabled=false;
   };
 
   function getTools(){ try{ return JSON.parse(localStorage.getItem("dipTools")||"[]"); }catch(_){ return []; } }
