@@ -1035,6 +1035,17 @@ window.showHisab = function(){
   };
   render(); p.classList.remove("hidden");
 };
+window.showEnglish = function(){
+  const W=[["नमस्ते","Hello","हैलो"],["धन्यवाद","Thank you","थैंक यू"],["हाँ","Yes","येस"],["नहीं","No","नो"],["कैसे हो","How are you","हाउ आर यू"],["मैं ठीक हूँ","I am fine","आई एम फ़ाइन"],["आपका नाम क्या है","What is your name","व्हाट इज़ योर नेम"],["कृपया","Please","प्लीज़"],["माफ़ कीजिए","Sorry","सॉरी"],["कितना","How much","हाउ मच"],["पानी","Water","वॉटर"],["खाना","Food","फ़ूड"],["समय","Time","टाइम"],["आज","Today","टुडे"],["कल","Tomorrow","टुमॉरो"],["पैसा","Money","मनी"],["काम","Work","वर्क"],["अच्छा","Good","गुड"],["बड़ा","Big","बिग"],["छोटा","Small","स्मॉल"],["यहाँ","Here","हियर"],["वहाँ","There","देयर"],["क्यों","Why","व्हाय"],["कब","When","व्हेन"],["कहाँ","Where","व्हेयर"],["कौन","Who","हू"],["मदद","Help","हेल्प"],["दोस्त","Friend","फ्रेंड"],["घर","Home","होम"],["फ़ोन","Phone","फ़ोन"],["समझ गया","Understood","अंडरस्टुड"],["मुझे चाहिए","I need","आई नीड"],["मैं आऊँगा","I will come","आई विल कम"],["बैठिए","Please sit","प्लीज़ सिट"],["चलो चलें","Let us go","लेट अस गो"],["एक मिनट","One minute","वन मिनट"],["बहुत अच्छा","Very good","वेरी गुड"],["मिलते हैं","See you","सी यू"],["तैयार","Ready","रेडी"],["हो गया","Done","डन"]]; const ls2=k=>{try{return +localStorage.getItem(k)||0}catch(_){return 0}};
+  let off = ls2("dipEngOff");
+  const p=$("#popup");
+  const render=()=>{ const day=Math.floor(Date.now()/864e5); let start=((day*5)+off*5)%W.length; let five=[]; for(let i=0;i<5;i++) five.push(W[(start+i)%W.length]);
+    p.innerHTML=`<div class="card" style="max-height:88vh;overflow:auto"><div class="between"><h3 style="margin:0">📚 अंग्रेज़ी सीखो</h3><button class="sec sm" id="enX">बंद</button></div><p class="muted">आज के 5 — हिंदी → English (बोलने का तरीक़ा)</p><div class="list">`+five.map(w=>`<div style="padding:9px 0;border-bottom:1px solid #eee"><b>${esc(w[0])}</b> → <b style="color:#1c7ed6">${esc(w[1])}</b><br><span class="muted">बोलिए: ${esc(w[2])}</span></div>`).join("")+`</div><button class="sec sm" id="enMore" style="width:100%;margin-top:8px">🔄 और 5 शब्द</button></div>`;
+    $("#enX").onclick=()=>p.classList.add("hidden");
+    $("#enMore").onclick=()=>{ off++; try{localStorage.setItem("dipEngOff",off)}catch(_){} render(); };
+  };
+  render(); p.classList.remove("hidden");
+};
 window.cleanDupes = function(){
   let removed=0;
   const dedup=(key,keyOf)=>{ try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); const seen={}; const b=a.filter(x=>{ const k=keyOf(x); if(seen[k]) return false; seen[k]=1; return true; }); removed+=a.length-b.length; localStorage.setItem(key,JSON.stringify(b)); }catch(_){} };
@@ -1132,6 +1143,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/सफ़ाई|सफाई|डुप्लीकेट हटा|दोहरी हटा|दोहरा हटा|clean|डुप्लिकेट हटा/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.cleanDupes&&window.cleanDupes(); }catch(_){} },100); return "🧹 सफ़ाई चला रहा हूँ — लिंक, टूल और सीखी बातों की दोहरी चीज़ें हटा रहा हूँ।"; }
   if(has(/नए लोग|नया कौन|आज जुड़े|नई जॉइनिंग|कौन जुड़ा|नए सदस्य/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showNew&&window.showNew(); }catch(_){} },150); return "🆕 नए लोग देख रहा हूँ — पिछले 2 दिन में जो जुड़े।"; }
   if(has(/हिसाब|पेमेंट|लेनदेन|पैसे का हिसाब|कितने पैसे|payment/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showHisab&&window.showHisab(); }catch(_){} },150); return "💰 हिसाब खोल रहा हूँ — किसके कितने आए/बाकी, जोड़ते जाइए।"; }
+  if(has(/अंग्रेज़ी|अंग्रेजी|इंग्लिश|english सीख|english sikh|इंग्लिश सीख/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showEnglish&&window.showEnglish(); }catch(_){} },150); return "📚 अंग्रेज़ी सीखो खोल रहा हूँ — आज के 5 शब्द, बोलने के तरीक़े के साथ।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
