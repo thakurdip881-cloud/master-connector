@@ -163,6 +163,15 @@
    "kaise": "income.js में AUTO_IDEAS (7 सेफ़ मैसेज) + autoPost(): अगर inc_autopost=1 और inc_tg_tok+inc_tg_chat सेट हों और आज न भेजा हो, तो उस दिन का मैसेज Telegram Bot API (sendMessage) से चैनल में। रोज़ ऐप खुलने के 30 सेकंड बाद जाँच। चालू/बंद वॉइस कमांड CMD में।",
    "file": "apps/partner-live/income.js (AUTO_IDEAS, autoPost, CMD, डेली हुक)",
    "toote_to": "पोस्ट न जाए तो: 💰 कमाई → ⚙️ में अपना Telegram बॉट टोकन + चैनल डाला? बॉट चैनल में Admin है? ऐप रोज़ एक बार खुलना चाहिए (tab वाला)।"
+  },
+  {
+   "id": "server-autopost",
+   "naam": "✈️ सर्वर ऑटो पोस्ट (24/7, मौजूदा बॉट से)",
+   "tareekh": "25 दिसंबर 2026",
+   "kya": "अब रोज़ अपने-आप, सर्वर पर (ऐप बंद हो तब भी) आपके मौजूदा बॉट से Telegram चैनल में पोस्ट जाती है। कोई नया बॉट नहीं, कोई टोकन डालना नहीं। MASTER CONNECTOR में बोलिए 'सर्वर पोस्ट चैनल @नाम' → चालू; 'सर्वर पोस्ट बंद' → बंद।",
+   "kaise": "नया वर्कफ़्लो auto-post.yml रोज़ 10:00 IST चलता है (मौजूदा TELEGRAM_BOT_TOKEN + FIREBASE_SA से)। Firestore के pLive/autopost {on, channel, msgs?, lastDay} पढ़कर उस दिन का सेफ़ मैसेज चैनल में भेजता है। चैनल/चालू-बंद owner.js के 'सर्वर पोस्ट चैनल' कमांड से सेट होता है।",
+   "file": ".github/workflows/auto-post.yml · owner.js (सर्वर ऑटो पोस्ट कमांड) · Firestore pLive/autopost",
+   "toote_to": "पोस्ट न जाए तो: (1) बॉट उस चैनल में Admin है? (2) चैनल का @नाम सही? (3) वर्कफ़्लो Actions में चला या नहीं देखें। चैनल प्राइवेट हो तो @नाम की जगह उसका numeric id चाहिए।"
   }
  ]
 }
