@@ -499,7 +499,7 @@
   function carNext() { if ((!CAR && !TALK) || !root || root.style.display === 'none') return; setTimeout(() => { if ((CAR || TALK) && !busy) mic(true); }, 2600); }
   function mic(auto) {
     const S = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const empty = () => { if ((CAR || TALK) && auto && ++CARQ >= 2) { if (CAR) setCar(false); if (TALK) { TALK = false; const mb = root && root.querySelector('[data-mic]'); if (mb) mb.textContent = '🎙️'; } say('दो बार आवाज़ नहीं मिली — बातचीत बंद। 🎙️ दबाकर फिर शुरू करें।'); draw(); } else if ((CAR || TALK) && auto) carNext(); };
+    const empty = () => { if (TALK && auto) { TALK = false; const mb = root && root.querySelector('[data-mic]'); if (mb) mb.textContent = '🎙️'; draw(); return; } if (CAR && auto && ++CARQ >= 2) { setCar(false); say('दो बार आवाज़ नहीं मिली — गाड़ी मोड बंद'); draw(); } else if (CAR && auto) carNext(); };
     if (H.listen) return H.listen(t => { if (t) { CARQ = 0; view = 'chat'; VOICE = true; ask(t); } else { TALK = false; empty(); } });
     if (!S) return alert('इस फ़ोन/ब्राउज़र में बोलकर लिखना नहीं चलता — टाइप करें');
     const r = new S(); r.lang = 'hi-IN'; let got = 0; r.onresult = e => { got = 1; CARQ = 0; VOICE = true; ask(e.results[0][0].transcript); }; r.onend = () => { if (!got) empty(); }; r.start();
