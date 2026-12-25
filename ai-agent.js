@@ -409,18 +409,25 @@
     }
   }
   const pageQ = m => m === 'work' ? 'इस पेज (' + page() + ') का मेरा पूरा काम शुरू करो — जो बाकी है वह एक-एक करके करो, और हर काम के आगे लिखो: हुआ / अधूरा / रुका + असली कारण।' : 'इस पेज (' + page() + ') की पूरी जानकारी आसान शब्दों में दो — यहाँ क्या-क्या है, कौन सा बटन क्या करता है, और कौन से काम अधूरे हैं।';
+  async function marketBrief(){
+    open(); view="chat"; chat.push({r:"u",t:"📈 आज का मार्केट ब्रीफ़",a:[],at:Date.now()}); busy=true; saveChat(); draw();
+    var MSYS="तुम 30% Partner के मार्केट मैनेजर हो। मालिक का काम: सोशल मीडिया कंटेंट और मार्केटिंग — YouTube, Facebook, Instagram, Telegram; कॉमेडी, फ़ैमिली और ड्राइविंग वीडियो। आज के लिए आसान हिंदी में नंबरवार दो: 1) तीन वीडियो आइडिया, 2) दो रील/पोस्ट आइडिया, 3) एक ट्रेंडिंग विषय, 4) आज क्या करें — तीन छोटी लाइन। छोटा रखो। * या # मत लगाओ। पैसे का झूठा वादा या पक्की कमाई का दावा मत करो। "+((typeof window!=="undefined"&&window.__YAAD)?("मालिक की याददाश्त: "+window.__YAAD):"");
+    var out=""; try{ out=await gem({systemInstruction:{parts:[{text:MSYS}]},contents:[{role:"user",parts:[{text:"आज का मार्केट ब्रीफ़ दो।"}]}],generationConfig:{maxOutputTokens:700,temperature:0.7}}); }catch(e){ out=""; }
+    if(!out) out="अभी इंटरनेट/AI व्यस्त है, गुरु — थोड़ी देर में 📈 दोबारा दबाइए। तब तक: 1) आज की एक ड्राइविंग या फ़ैमिली क्लिप बनाइए, 2) एक छोटी कॉमेडी रील, 3) पुरानी अच्छी पोस्ट नए शब्दों में दोबारा डालिए।";
+    chat.push({r:"a",t:String(out).slice(0,1500),a:[],at:Date.now()}); busy=false; saveChat(); draw(); if(VOICE||CAR){ VOICE=false; say(String(out).replace(/[*#•]/g,"")); }
+  }
   function open() {
     document.body.classList.add('dipai-open');
     if (root) { root.style.display = 'flex'; if (wake()) view = 'chat'; draw(); plan(false).then(x => slots().then(y => { if (x || y) { view = 'chat'; draw(); } })); return; }
     root = document.createElement('div'); root.id = 'dipai';
-    root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div><div class="pgb"><button data-pq="info">📄 इस पेज की पूरी जानकारी</button><button data-pq="work">▶️ इस पेज का काम शुरू</button></div>' +
+    root.innerHTML = '<div class="hd"><b>🤖 AI सहायक</b><button class="x" data-cl="1">✕</button></div><div class="pg"></div><div class="pgb"><button data-pq="info">📄 इस पेज की पूरी जानकारी</button><button data-pq="work">▶️ इस पेज का काम शुरू</button><button data-mkt="1">📈 आज का मार्केट</button></div>' +
       '<div class="tb"><button data-v="chat">💬 बात</button><button data-pl="1">📅 आज</button><button data-v="cust">👥 ग्राहक</button><button data-v="check">🔍 जाँच</button><button data-v="task">📋 काम</button><button data-v="rep">📊 रिपोर्ट</button><button data-v="log">📜 हिस्ट्री</button><button data-v="set">⚙️</button></div>' +
       '<div class="bd"></div><div class="ft"><textarea placeholder="काम लिखें या 🎙️ बोलें…"></textarea><button data-mic="1">🎙️</button><button data-snd="1">➤</button></div>';
     document.body.appendChild(root); root.classList.toggle('car', CAR);
     root.addEventListener('click', async e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
       if (d.cl) { TALK = false; try { H.stopListen && H.stopListen(); } catch (x) { } root.style.display = 'none'; document.body.classList.remove('dipai-open'); return; }
-      if (d.pq) { view = 'chat'; ask(pageQ(d.pq)); return; }
+      if (d.pq) { view = 'chat'; ask(pageQ(d.pq)); return; } if (d.mkt) { view = 'chat'; marketBrief(); return; }
       if (d.v) { view = d.v; if (view === 'cust' || view === 'rep') await customers(); if (view === 'check' && !CHK_AT) await runChecks(); draw(); return; }
       if (d.sp !== undefined) { const m = chat[+d.sp]; if (!m) return; const t = m.t + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड हैं।' : '');
         try { if (H.speak && H.speak(t)) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'hi-IN'; u.rate = 0.95; speechSynthesis.speak(u); } catch (e) { } return; }
@@ -511,6 +518,7 @@
   window.DipAgent = {
     // 🎤 एक बार छूते ही सुनना शुरू → बात पूरी होते ही खुद भेजे → जवाब बोलकर → फिर सुने; चुप रहें तो अपने-आप बंद
     talk() { open(); view = 'chat'; draw(); TALK = true; mic(); },
+    market() { marketBrief(); },
     talkNext() { if (TALK && !CAR && !busy && root && root.style.display !== 'none') mic(); },
     openPage(m) { open(); if (m) setTimeout(() => { view = 'chat'; ask(pageQ(m)); }, 300); },
     init(host) {
