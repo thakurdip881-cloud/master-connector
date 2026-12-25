@@ -1,0 +1,30 @@
+# 🛠️ असली कोड बदलो (इंजन चरण 3) — मालिक पैनल की माँग → AI बदलाव → जाँच → मालिक "हाँ" → लगे → "↩️ वापस". फ़ाइल: tools/code/badlo.mjs
+name: Code badlo
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions: { contents: write, pages: write }
+concurrency: { group: code-badlo, cancel-in-progress: false }
+jobs:
+  badlo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - env:
+          SA: '${{ secrets.FIREBASE_SA }}'
+          GK: '${{ secrets.GEMINI_API_KEY }}'
+          GK2: '${{ secrets.GEMINI_API_KEY2 }}'
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          [ -z "$SA" ] && { echo "सेवा खाता नहीं — रुका"; exit 0; }
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm i --silent --no-save --prefix "$RUNNER_TEMP/m" firebase-admin@12 >/dev/null 2>&1 || npm i --no-save --prefix "$RUNNER_TEMP/m" firebase-admin@12
+          ln -sfn "$RUNNER_TEMP/m/node_modules" node_modules
+          git config user.name "30% Partner"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo node_modules >> .git/info/exclude
+          B=$(git rev-parse HEAD); node tools/code/badlo.mjs
+          [ "$(git rev-parse HEAD)" != "$B" ] && gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null 2>&1 || true

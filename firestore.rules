@@ -460,6 +460,9 @@ service cloud.firestore {
       allow read, delete: if isOwner();
     }
 
+    // 🛠️ 25-12 असली कोड बदलो — सिर्फ़ मालिक माँगे/हाँ करे; सर्वर (Admin) बदलाव बनाता/लगाता है
+    match /codeReq/{id} { allow read, write: if isOwner(); }
+
     // बाकी सब बंद
     match /{document=**} { allow read, write: if false; }
   }
