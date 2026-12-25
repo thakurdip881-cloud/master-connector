@@ -961,6 +961,8 @@ aiAction0 = async function aiAction0(q){
 
   // ✈️ सर्वर ऑटो पोस्ट (चैनल सेट + चालू/बंद)
   if(has(/सर्वर\s*(ऑटो\s*)?पोस्ट|ऑटो\s*पोस्ट\s*चैनल/)){ if(!isOwner) return ownerOnly(); if(/बंद|रोको|off/i.test(t)){ setDoc(doc(db,"pLive","autopost"),{on:false},{merge:true}); return "⏹️ सर्वर ऑटो पोस्ट बंद।"; } const m=t.match(/@[A-Za-z][A-Za-z0-9_]{3,}/); if(!m) return "किस चैनल में पोस्ट हो? ऐसे बोलिए: सर्वर पोस्ट चैनल @mychannel"; setDoc(doc(db,"pLive","autopost"),{channel:m[0],on:true,by:me.uid,at:serverTimestamp()},{merge:true}); return "✅ चैनल "+m[0]+" सेट, सर्वर ऑटो पोस्ट चालू — अब रोज़ अपने-आप (24/7) पोस्ट जाएगी, ऐप बंद हो तब भी।\n⚠️ एक बार पक्का कर लें: उस बॉट को उस चैनल में Admin बनाया है? तभी पोस्ट जाएगी।"; }
+  // 🎬 कॉमेडी
+  if(has(/कॉमेडी|कोमेडी|हँसी|हंसी|स्किट|comedy|skit/)){ const B=location.pathname.replace(/[^/]*$/,""); setTimeout(()=>{ try{ window.open(B+"hansi/","_blank"); }catch(_){} },120); return "🎬 कॉमेडी स्किट का पन्ना खोल रहा हूँ — 4 दोस्तों के साथ शूट कीजिए। और चाहिए तो बोलिए, बना दूँगा।"; }
   // 📚 सीखो
   if(has(/सीखो|सीखना|सीखूँ|सीखूं|सीखें|सिखाओ|learn|कैसे बनता|सॉफ्टवेयर सीख/)){ const B=location.pathname.replace(/[^/]*$/,""); return { text:"📚 सीखने के दो पन्ने तैयार हैं — देखकर सीखिए, अपने लोगों को भी दिखाइए:", say:"सीखने के दो पन्ने खोल रहा हूँ।", buttons:[{label:"📚 सॉफ्टवेयर सीखो (आसान)", run:async()=>{ try{ window.open(B+"seekho/","_blank"); }catch(_){} return "📚 खोल दिया।"; }},{label:"📋 30% Partner के सारे काम", run:async()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} return "📋 खोल दिया।"; }}] }; }
   // 🔊 आवाज़
