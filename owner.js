@@ -1073,6 +1073,12 @@ window.showShubh = function(){
   };
   render(); p.classList.remove("hidden");
 };
+window.showNotes = function(){
+  const p=$("#popup"); let v=""; try{v=localStorage.getItem("dipNotes")||""}catch(_){}
+  p.innerHTML=`<div class="card"><div class="between"><h3 style="margin:0">📝 मेरे नोट</h3><button class="sec sm" id="ntX">बंद</button></div><p class="muted">कुछ भी लिखिए — अपने-आप सेव। (पूरा पासवर्ड यहाँ न लिखें)</p><textarea id="ntT" style="width:100%;height:260px;border:1px solid #ccc;border-radius:10px;padding:10px;font-size:15px">`+esc(v)+`</textarea><div class="muted" id="ntS" style="font-size:12px;margin-top:4px">सेव है ✅</div></div>`;
+  p.classList.remove("hidden"); $("#ntX").onclick=()=>p.classList.add("hidden");
+  const t=$("#ntT"); t.oninput=()=>{ try{ localStorage.setItem("dipNotes",t.value); $("#ntS").textContent="सेव है ✅"; }catch(_){ $("#ntS").textContent="सेव नहीं हुआ"; } };
+};
 window.cleanDupes = function(){
   let removed=0;
   const dedup=(key,keyOf)=>{ try{ const a=JSON.parse(localStorage.getItem(key)||"[]"); const seen={}; const b=a.filter(x=>{ const k=keyOf(x); if(seen[k]) return false; seen[k]=1; return true; }); removed+=a.length-b.length; localStorage.setItem(key,JSON.stringify(b)); }catch(_){} };
@@ -1173,6 +1179,7 @@ aiAction0 = async function aiAction0(q){
   if(has(/अंग्रेज़ी|अंग्रेजी|इंग्लिश|english सीख|english sikh|इंग्लिश सीख/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showEnglish&&window.showEnglish(); }catch(_){} },150); return "📚 अंग्रेज़ी सीखो खोल रहा हूँ — आज के 5 शब्द, बोलने के तरीक़े के साथ।"; }
   if(has(/आज का सबक|सबक|रोज़ सीख|रोज सीख|टिप|lesson|एक सीख/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showLesson&&window.showLesson(); }catch(_){} },150); return "📖 आज का सबक खोल रहा हूँ — एक फ़ीचर आसान हिंदी में।"; }
   if(has(/शुभ नाम|शुभ रंग|मुहूर्त|शुभ अंक|शुभ/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showShubh&&window.showShubh(); }catch(_){} },150); return "🕉️ शुभ — आज का शुभ रंग, अंक और नाम सुझाव।"; }
+  if(has(/मेरे नोट|नोटपैड|लिख लो|नोट खोल|मेरी डायरी/i)){ if(!isOwner) return ownerOnly(); setTimeout(()=>{ try{ window.showNotes&&window.showNotes(); }catch(_){} },150); return "📝 मेरे नोट खोल रहा हूँ — कुछ भी लिखिए, अपने-आप सेव।"; }
   // 📂 पेज खोलने के सीधे कमांड (बिना AI, तुरंत) — "X खोलो/दिखाओ/पेज"
   if(has(/खोल|दिखा|ओपन|open|जाओ|चलो|पेज/)){ const B=location.pathname.replace(/[^/]*$/,"");
     if(has(/सॉफ्टवेयर|software/)){ try{ go("home"); }catch(_){} setTimeout(()=>{ try{ window.open(B+"kaam/","_blank"); }catch(_){} },150); return "💻 सॉफ्टवेयर — होम पर ऊपर कार्ड है, और 'सारे काम' पन्ना भी खोल रहा हूँ।"; }
