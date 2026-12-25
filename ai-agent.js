@@ -539,6 +539,7 @@
     // 🎤 एक बार छूते ही सुनना शुरू → बात पूरी होते ही खुद भेजे → जवाब बोलकर → फिर सुने; चुप रहें तो अपने-आप बंद
     talk() { open(); view = 'chat'; draw(); TALK = true; mic(); },
     market() { marketBrief(); },
+    work() { open(); setTimeout(() => { view = 'chat'; plan(true).then(() => draw()); }, 300); },
     talkNext() { if (TALK && !CAR && !busy && root && root.style.display !== 'none') mic(); },
     openPage(m) { open(); if (m) setTimeout(() => { view = 'chat'; ask(pageQ(m)); }, 300); },
     init(host) {
