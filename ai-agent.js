@@ -543,6 +543,7 @@
     // 🎤 एक बार छूते ही सुनना शुरू → बात पूरी होते ही खुद भेजे → जवाब बोलकर → फिर सुने; चुप रहें तो अपने-आप बंद
     talk() { open(); view = 'chat'; draw(); TALK = true; mic(); },
     market() { marketBrief(); },
+    selfFix() { open(); setTimeout(() => { view = 'chat'; ask("30% पार्टनर में अभी क्या सुधार या गड़बड़ हो सकती है? आसान हिंदी में तीन सुधार सुझाओ — हर एक: क्या, क्यों, कैसे। छोटा रखो, * या # मत लगाओ। कोई कोड अपने-आप मत बदलो, सिर्फ़ सुझाव दो।"); }, 300); },
     work() { open(); setTimeout(() => { view = 'chat'; plan(true).then(() => draw()); }, 300); },
     talkNext() { if (TALK && !CAR && !busy && root && root.style.display !== 'none') mic(); },
     openPage(m) { open(); if (m) setTimeout(() => { view = 'chat'; ask(pageQ(m)); }, 300); },
