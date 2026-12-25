@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>3D स्टूडियो — 30% Partner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,"Noto Sans",sans-serif;background:#0b1020;color:#eee;min-height:100vh;padding:12px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.back{background:#1f2937;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px}
+h1{font-size:18px;color:#e8c46a}
+.stage{height:260px;display:flex;align-items:center;justify-content:center;border-radius:16px;margin:10px 0;overflow:hidden;perspective:800px;background:linear-gradient(135deg,#111827,#1f2937)}
+#scene{transform-style:preserve-3d;text-align:center;transition:transform .2s}
+.t3d{font-weight:900;letter-spacing:1px;line-height:1.05;transform-style:preserve-3d}
+.t3d .big{display:block;font-size:46px}
+.t3d .sub{display:block;font-size:18px;margin-top:8px;opacity:.95}
+.card{background:#111827;border:1px solid #2a3344;border-radius:14px;padding:12px;margin:10px 0}
+label{display:block;font-size:13px;color:#9fb0c8;margin:8px 0 4px}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #3a4557;background:#0b1020;color:#fff;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1;min-width:70px;padding:10px 6px;border-radius:10px;border:2px solid #3a4557;background:#0b1020;color:#fff;font-size:13px;font-weight:700}
+.chip.on{border-color:#e8c46a}
+button.act{width:100%;padding:12px;border:0;border-radius:12px;background:#e8c46a;color:#111;font-size:16px;font-weight:700;margin-top:8px}
+.hint{font-size:12px;color:#9fb0c8;margin-top:6px;line-height:1.5}
+input[type=range]{padding:0}
+</style>
+</head>
+<body>
+<div class="top">
+  <button class="back" onclick="history.length>1?history.back():location.href='../'">← वापस</button>
+  <h1>🧊 3D स्टूडियो — पोस्टर व लोगो</h1>
+</div>
+
+<div class="stage"><div id="scene"><div class="t3d" id="t3d"><span class="big" id="bgT">30% PARTNER</span><span class="sub" id="sbT">आपका अपना AI</span></div></div></div>
+
+<div class="card">
+  <label>बड़ा नाम / टाइटल</label>
+  <input id="big" value="30% PARTNER" maxlength="22">
+  <label>छोटी लाइन (नीचे)</label>
+  <input id="sub" value="आपका अपना AI" maxlength="30">
+  <label>रंग / थीम</label>
+  <div class="row" id="themes"></div>
+  <label>घुमाव (झुकाव) — <span id="angV">18</span>°</label>
+  <input type="range" id="ang" min="0" max="40" value="18">
+  <button class="act" id="spin">🔄 घूमना चालू / बंद</button>
+  <p class="hint">👉 जो अच्छा लगे उस पर रुककर <b>स्क्रीनशॉट</b> लीजिए, या घूमते हुए <b>स्क्रीन रिकॉर्ड</b> करके वीडियो बना लीजिए — फिर सीधे Telegram/YouTube/Facebook पर पोस्ट कर दीजिए। फ़्री, हल्का, बिना इंटरनेट भी चलता है।</p>
+</div>
+
+<script>
+var THEMES=[
+ ["सोना","#e8c46a","#7a5a12","linear-gradient(135deg,#1a1405,#3a2c0a)"],
+ ["नीयन","#39d0ff","#0a4a66","linear-gradient(135deg,#041826,#06263a)"],
+ ["आग","#ff6b2d","#7a2a08","linear-gradient(135deg,#260a04,#3a1206)"],
+ ["हरा","#36d07a","#0a5a30","linear-gradient(135deg,#041a0f,#063a22)"],
+ ["सफ़ेद","#ffffff","#555","linear-gradient(135deg,#1a1f2b,#2a3344)"]
+];
+var ti=0, spinning=true, ang=18;
+var $=function(id){return document.getElementById(id);};
+function depth(c){ var s=""; for(var i=1;i<=10;i++){ s+=(s?",":"")+i+"px "+i+"px 0 "+c; } return s; }
+function apply(){
+  var th=THEMES[ti];
+  var el=$("t3d"); el.style.color=th[1]; el.style.textShadow=depth(th[2]);
+  document.querySelector(".stage").style.background=th[3];
+  $("bgT").textContent=$("big").value||" ";
+  $("sbT").textContent=$("sub").value||"";
+}
+function drawThemes(){
+  var box=$("themes"); box.innerHTML="";
+  THEMES.forEach(function(th,i){
+    var b=document.createElement("button");
+    b.className="chip"+(i===ti?" on":""); b.textContent=th[0]; b.style.color=th[1];
+    b.onclick=function(){ ti=i; drawThemes(); apply(); };
+    box.appendChild(b);
+  });
+}
+var rot=0;
+function loop(){
+  if(spinning){ rot+=0.6; }
+  $("scene").style.transform="rotateY("+Math.sin(rot/40)*ang+"deg) rotateX("+(ang/3)+"deg)";
+  requestAnimationFrame(loop);
+}
+$("big").oninput=apply; $("sub").oninput=apply;
+$("ang").oninput=function(){ ang=+this.value; $("angV").textContent=ang; };
+$("spin").onclick=function(){ spinning=!spinning; };
+drawThemes(); apply(); loop();
+</script>
+</body>
+</html>
