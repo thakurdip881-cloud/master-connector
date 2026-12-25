@@ -131,6 +131,11 @@
     return c;
   }
   const LOCKED = /token|टोकन|गिवअप|github|गिटहब|api.?key|चाबी|पासवर्ड|password|license.?key/i;
+  function offlineAns(text, err){
+    var y=""; try{ var ww=String(text||"").toLowerCase().split(/\s+/).filter(function(x){return x.length>1;}); String((typeof window!=="undefined"&&window.__YAAD)||"").split(/\n+/).forEach(function(l){ if(l.trim()&&!y&&ww.some(function(x){return l.toLowerCase().indexOf(x)>=0;})) y=l.trim(); }); }catch(x){}
+    if(y) return "राम राम गुरु! (अभी नेट/AI धीमा है, पर आपकी याददाश्त से) — "+y;
+    return "राम राम गुरु! अभी इंटरनेट/AI धीमा है — पर मैं रुकता नहीं। सीधे बोलिए/लिखिए:\n• \"सॉफ्टवेयर खोलो\" · \"रिपोर्ट खोलो\" · \"सारथी खोलो\" · \"लाभ मित्र खोलो\"\n• \"3D\" · \"सीखो\" · ऊपर 📈 से आज का मार्केट\n— ये तुरंत चलेंगे, बिना इंटरनेट भी। पूरा जवाब वाला AI तब चलेगा जब आपका लोकल AI या नेट चालू हो।";
+  }
   async function ask(text) {
     if (busy || !text.trim()) return;
     busy = true; chat.push({ r: 'u', t: text.trim(), at: Date.now() }); saveChat(); draw();
@@ -152,7 +157,7 @@
       if(!(j && String(j.reply||"").trim())){ let fb=""; try{ const ww=(text||"").toLowerCase().split(/\s+/).filter(x=>x.length>1); String((typeof window!=="undefined"&&window.__YAAD)||"").split(/\n+/).forEach(l=>{ if(l.trim()&&!fb&&ww.some(x=>l.toLowerCase().includes(x))) fb=l.trim(); }); }catch(x){} j = { reply: fb || "अभी AI व्यस्त या लिमिट पर है, गुरु — थोड़ी देर में फिर पूछिए। (ज़रूरी हो तो बोलिए: सिस्टम जाँच / याददाश्त)", actions: [] }; }
       const acts = (j.actions || []).filter(a => TYPES[a.type]).slice(0, 12).map((a, i) => ({ ...a, id: Date.now() + '_' + i, st: 'wait' }));
       chat.push({ r: 'a', t: String(j.reply || '').slice(0, 1500), a: acts, at: Date.now() });
-    } catch (e) { let f = ''; try { f = H.offline ? H.offline(text, e.message) : ''; } catch (x) { } chat.push({ r: 'a', t: f || ('⚠️ ' + e.message), a: [], at: Date.now() }); }
+    } catch (e) { let f = ''; try { f = H.offline ? H.offline(text, e.message) : ''; } catch (x) { } if(!f) f = offlineAns(text, e.message); chat.push({ r: 'a', t: f, a: [], at: Date.now() }); }
     busy = false; saveChat(); draw(); carNext();
     if (VOICE || CAR) { VOICE = false; const m = chat[chat.length - 1]; if (m && m.r === 'a') say(String(m.t).replace(/[*#•]/g, '') + ((m.a || []).length ? '। ' + m.a.length + ' काम के कार्ड बने हैं, Allow दबाएँ।' : '')); }
   }
@@ -299,7 +304,7 @@
     '#dipai input{width:100%;box-sizing:border-box;padding:9px;border-radius:8px;border:1px solid #444;background:#111;color:#eee;margin-top:6px}#dipai .x{background:none;border:0;color:#ccc;font-size:22px}' +
     '#dipai .ch{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}#dipai .ch button{padding:6px 10px;border-radius:16px;border:1px solid #555;background:#20242b;color:#ddd;font-size:13px}';
   function badge() { try { H.onBadge && H.onBadge(bad()); } catch (e) { } const b = document.getElementById('dipai-b'); if (!b) return; const n = bad(); b.innerHTML = '🤖' + (n ? '<i>' + n + '</i>' : ''); }
-  const SUG = ['तुम्हें कौन-कौन से काम दिए हैं, किस वर्ज़न पर और किसके लिए काम कर रहे हो?', 'आज किन ग्राहकों से बात करनी है?', 'जिनका follow-up बाकी है उन्हें मैसेज तैयार करो', 'पूरा सिस्टम जाँचो और दिक्कत बताओ', 'कौन सा ग्राहक किस वर्कर का है?'];
+  const SUG = ['💻 सॉफ्टवेयर खोलो', '📊 रिपोर्ट खोलो', '👥 सारथी खोलो', '🧳 लाभ मित्र खोलो', '🧊 3D', '📚 सीखो', 'पूरा सिस्टम जाँचो और दिक्कत बताओ'];
   function draw() { draw0(); if (root) nice(root); }
   function draw0() {
     if (!root) return;
@@ -307,7 +312,7 @@
     root.querySelectorAll('.tb button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
     const bd = $('.bd'); $('.ft').style.display = view === 'chat' ? 'flex' : 'none';
     if (view === 'chat') {
-      bd.innerHTML = (chat.length ? '' : '<div class="m a">नमस्ते! मैं आपका AI सहायक हूँ। जो काम कहेंगे वही करूँगा — हर काम से पहले आपसे ✅ Allow माँगूँगा।</div><div class="ch">' + SUG.map(s => '<button data-q="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>') +
+      bd.innerHTML = (chat.length ? '' : '<div class="m a">राम राम गुरु! 🙏 मैं आपका 30% पार्टनर हूँ। नीचे दबाकर या बोलकर काम शुरू कीजिए — पेज तुरंत खुलेंगे, बिना इंटरनेट भी। ऊपर 📈 से आज का मार्केट ब्रीफ़ लीजिए। हर काम से पहले ✅ Allow माँगूँगा।</div><div class="ch">' + SUG.map(s => '<button data-q="' + esc(s) + '">' + esc(s) + '</button>').join('') + '</div>') +
         chat.map((m, i) => '<div class="m ' + m.r + '">' + esc(m.t) + '<div class="t">' + when(m.at) + (m.r === 'a' ? ' <button class="bt no" style="padding:1px 8px;margin:0 0 0 6px;font-size:12px" data-sp="' + i + '">🔊 सुनें</button>' : '') + '</div></div>' +
           (m.a || []).map(a => { const c = custOf(a.cid);
             return '<div class="ac"><b>' + TYPES[a.type] + '</b>' + (c.name ? ' · 👤 ' + esc(c.name) : '') + (a.page ? ' · 📍 ' + esc(a.page) : '') +
