@@ -1166,9 +1166,9 @@ adminCheck(); chkT=setInterval(adminCheck,chkMin*60000); setTimeout(mcLive,1500)
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) adminCheck(); });
 
 /* ---------- चेतावनी ---------- */
-const WARN={hi:{t:'चेतावनी',ok:'मैं समझ गया',p:['यह ऐप सिर्फ़ <b>टाइमपास और सीखने के लिए एक डेमो</b> है।','इसके नंबर और सिग्नल <b>रैंडम</b> हैं। ये किसी असली गेम का नतीजा नहीं बताते।','<b>इसके भरोसे असली पैसे न लगाएँ।</b>'],
+const WARN={hi:{t:'चेतावनी',ok:'मैं समझ गया',p:['🙏 राम राम! यह <b>DIP Master AI</b> — सिर्फ़ <b>सीखने और समझने का डेमो</b> है।','यहाँ के सारे नंबर और सिग्नल <b>अपने-आप बनने वाले (रैंडम)</b> हैं — ये किसी असली गेम का नतीजा नहीं बताते, न बता सकते हैं।','<b>इसके भरोसे अपना असली पैसा कभी न लगाएँ।</b> असली पैसे वाले रंग-अंदाज़ा / प्रेडिक्शन गेम में लोग पैसा हारते हैं।','यह सिर्फ़ इसलिए है कि आप बिना किसी ख़तरे के देख-समझ सकें कि ऐसी चीज़ें कैसी दिखती हैं।'],
   gov:'🇮🇳 यह ऐप भारत सरकार के बनाए नियमों का पालन करता है और किसी भी सट्टा / जुआ या पैसे वाले गेम का समर्थन नहीं करता।'},
- en:{t:'Warning',ok:'I understand',p:['This app is only a <b>timepass and learning demo</b>.','Its numbers and signals are <b>random</b>. They do not predict any real game.','<b>Do not bet real money on it.</b>'],
+ en:{t:'Warning',ok:'I understand',p:['🙏 Welcome! <b>DIP Master AI</b> is only a <b>learning demo</b>.','All numbers and signals here are <b>random</b> — they cannot and do not predict any real game.','<b>Never put your real money on it.</b> In real-money colour-prediction games people lose money.','It exists only so you can safely see how such things look, with no risk.'],
   gov:'🇮🇳 This app follows the rules made by the Government of India and does not support any betting, gambling or real-money game.'}};
 function warnShow(){ const T=WARN[LANG==='en'?'en':'hi']; $('wTitle').textContent=T.t; $('wOk').textContent=T.ok;
   $('wBody').innerHTML=T.p.map(x=>'<p>'+x+'</p>').join('')+'<p class="gov">'+T.gov+'</p>'; $('warnScr').style.display='block'; }
