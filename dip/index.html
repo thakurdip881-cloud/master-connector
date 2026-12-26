@@ -198,6 +198,16 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+<script>/* 🔴 27-12 मालिक: "पीछे डेमो नहीं, मेरा असली पेज". पहले से यही चलता है (live). अभ्यास बोर्ड बटन से, फ़ोन याद रखता है (dip_demo) */
+var LIVE=true; try{ LIVE=localStorage.getItem('dip_demo')!=='1'; }catch(e){} if(LIVE) document.body.classList.add('live');</script>
+<style>#liveBox{display:none}#toLive{display:none}
+body.live #modes,body.live .timerBox,body.live #lastNum,body.live #lastTxt,body.live .bs,body.live .cap,body.live #histT,body.live #panel,body.live #sysTag{display:none!important}
+body.live #liveBox{display:block;max-width:460px;margin:22px auto 90px;padding:0 14px;text-align:center;color:#fff;font-size:18px;line-height:1.55}
+#liveBox h1{font-size:26px;color:var(--gold);margin:0 0 8px}#liveBox .go{display:block;background:linear-gradient(#ffa62b,#f07f00);color:#fff;font-weight:800;font-size:26px;border-radius:34px;padding:18px;margin:18px 0 12px;text-decoration:none}
+#liveBox .b2{display:block;background:#2563eb;color:#fff;font-weight:700;font-size:19px;border-radius:16px;padding:14px;margin-bottom:12px;text-decoration:none}
+#liveBox ol{text-align:left;padding-left:26px;margin:14px 0}#liveBox li{margin-bottom:6px}#liveBox .na{display:none;background:#3a1410;border:2px solid #f87171;border-radius:14px;padding:12px;margin:12px 0;text-align:left}
+#liveBox .d,#toLive{background:none;border:1px solid #8a6a3a;color:#e9cfa6;border-radius:12px;padding:10px 14px;font:600 15px system-ui;margin-top:14px;min-height:44px}
+body:not(.live) #toLive{display:block;margin:10px auto}</style>
 <!-- 🕉️ 26-12 मालिक: नया सामने वाला (शांत मन • सकारात्मक सोच • सफल जीवन). पुराना दिया: assets/icon-7rang/diya-7rang.gif -->
 <div id="dipSplash" style="position:fixed;inset:0;z-index:99999;background:#140800;display:flex;align-items:center;justify-content:center;transition:opacity .5s">
   <img src="media/splash-om.jpg" alt="DIP MASTER AI" style="width:100%;height:100%;object-fit:contain">
@@ -205,6 +215,20 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 <script>(function(){var s=document.getElementById('dipSplash');function h(){if(!s)return;s.style.opacity='0';setTimeout(function(){s&&s.remove();s=null},550)}setTimeout(h,1800);s.addEventListener('click',h)})();</script>
 
 <div class="top"><div style="display:flex;align-items:center;gap:8px"><span class="logoS"><img src="media/logo-om.png" alt="" style="width:42px;height:42px;border-radius:50%;display:block;box-shadow:0 0 10px #ff9a1f88"></span><h2 style="font-size:15px;white-space:nowrap">DIP MASTER AI</h2></div><div style="display:flex;gap:6px;align-items:center"><select id="langSel" class="langSel" aria-label="Language" style="display:none"></select><span class="demoTag" id="sysTag">बंद</span><button class="helpBtn" id="helpBtn" aria-label="कैसे चलाएँ">❓</button><button class="supBtn" id="supBtn">✈️ <span>Telegram</span></button></div></div>
+
+<div id="liveBox">
+  <h1>🔴 लाइव रिकॉर्ड</h1>
+  <div>छोटे बॉक्स के पीछे जो पेज चलेगा, उसी का B / S, रकम और बैलेंस रिकॉर्ड होगा।</div>
+  <a class="go" id="lvGo" href="#">▶ START</a>
+  <div class="na" id="lvNa">⚠️ इस फ़ोन में 30% Partner ऐप नहीं है या पुराना है। उसे अपडेट करके फिर START दबाएँ।</div>
+  <a class="b2" id="lvRep" href="#">📊 रिकॉर्ड और रिपोर्ट</a>
+  <ol><li>START दबाएँ, छोटा बॉक्स ऊपर आ जाएगा।</li><li>अपना असली पेज खोलें।</li><li>बॉक्स में 🔴 और "सेव" की गिनती बढ़ती दिखे, तो रिकॉर्ड हो रहा है।</li></ol>
+  <button class="d" id="toDemo" type="button">अभ्यास बोर्ड (डेमो) खोलें</button>
+</div>
+<button id="toLive" type="button">🔴 लाइव रिकॉर्ड पर लौटें</button>
+<script>(function(){ var here=location.origin+location.pathname, mk=function(p){ return 'intent://rikard/'+p+'#Intent;scheme=dipmaster;package=com.dip.partner;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
+  g('lvGo').href=mk('chalu'); g('lvRep').href=mk('report'); if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
+  var set=function(v){ try{ localStorage.setItem('dip_demo',v); }catch(e){} location.href=here; }; g('toDemo').onclick=function(){ set('1'); }; g('toLive').onclick=function(){ set('0'); }; })();</script>
 
 <div class="modes" id="modes"></div>
 
@@ -218,7 +242,7 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 <div class="bigTxt" id="lastTxt">पहला राउंड चल रहा है…</div>
 <div class="bs"><div class="bB">BUY <b id="nB">0</b></div><div class="bS">SELL <b id="nS">0</b></div></div>
 <div class="cap"><div class="capH"><span id="capT">पकड़ा गया रिकॉर्ड</span><button id="trgB" type="button">🔔</button><button id="capX" type="button">🗑 मिटाओ</button></div><div id="capL"></div></div>
-<table>
+<table id="histT">
   <thead><tr><th data-i="thPeriod">Period</th><th data-i="thBS">BUY SELL</th></tr></thead>
   <tbody id="hist"></tbody>
 </table>
@@ -1198,7 +1222,7 @@ const WARN={hi:{t:'चेतावनी',ok:'मैं समझ गया',p:[
 function warnShow(){ const T=WARN[LANG==='en'?'en':'hi']; $('wTitle').textContent=T.t; $('wOk').textContent=T.ok;
   $('wBody').innerHTML=T.p.map(x=>'<p>'+x+'</p>').join('')+'<p class="gov">'+T.gov+'</p>'; $('warnScr').style.display='block'; }
 $('wOk').onclick=()=>{ $('warnScr').style.display='none'; };
-warnShow();
+if(!LIVE) warnShow();   // चेतावनी डेमो के रैंडम नंबरों के लिए है
 
 /* ---------- कैसे चलाएँ (गाइड) ---------- */
 const HELP={hi:{t:'❓ कैसे चलाएँ',close:'समझ गया',steps:[
@@ -1221,14 +1245,14 @@ const HELP={hi:{t:'❓ कैसे चलाएँ',close:'समझ गया'
  '<b>Details:</b> 📖 READ shows the level chart, every bet and past sessions. ↺ RESET starts fresh.',
  '<b>Help:</b> tap ✈️ Telegram at the top.'],
  tip:'⚠️ This is a timepass demo only. Numbers are random and do not predict any real game. Do not bet real money on it.'}};
-$('helpBtn').onclick=()=>{ const T=HELP[RL()];
+$('helpBtn').onclick=()=>{ if(LIVE){ $('helpTitle').textContent='❓ कैसे चलाएँ'; $('helpClose').textContent='समझ गया'; $('helpBody').innerHTML='<ol><li>▶ START दबाएँ। छोटा बॉक्स हर ऐप के ऊपर आ जाएगा।</li><li>अपना असली पेज खोलें। B / S वाला पेज आते ही रिकॉर्ड अपने-आप चालू होगा।</li><li>बॉक्स में दिखेगा: कौन सा ऐप, आख़िरी 10 B / S, बैलेंस और कितना सेव हुआ।</li><li>− छोटा, + बड़ा, ▲ समेटें, 🔔 आवाज़, ⏹ बंद। ऊपर वाली लाइन पकड़कर खिसकाएँ।</li><li>📊 रिकॉर्ड और रिपोर्ट में तारीख का हिसाब मिलेगा।</li></ol>'; $('helpModal').classList.add('show'); return; } const T=HELP[RL()];
   $('helpTitle').textContent=T.t; $('helpClose').textContent=T.close;
   const W=WARN[LANG==='en'?'en':'hi']; $('helpBody').innerHTML='<div class="tip" style="border:2px solid #ff4d4f;background:rgba(255,77,79,.14);color:#ffe3e3;margin:0 0 8px">'+T.tip+'<br>'+W.gov+'</div><ol>'+T.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>';
   $('helpModal').classList.add('show'); };
 $('helpClose').onclick=()=>$('helpModal').classList.remove('show');
 
 try{ const sv=JSON.parse(localStorage.getItem('dip_set')||'null'); if(sv&&typeof sv==='object'){ Object.assign(S,sv); if(!['level','tf1','x3'].includes(S.staking)) S.staking='level'; } }catch(e){}
-fillSettings(); resetBot(); G.left=S.mode; drawGame(); startLoop(); startGate(); applyLang(); placePanel();
+fillSettings(); resetBot(); G.left=S.mode; if(!LIVE){ drawGame(); startLoop(); } startGate(); applyLang(); placePanel();
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
 <!-- Visitor counter (GoatCounter): dashboard https://dipmaster.goatcounter.com -->
