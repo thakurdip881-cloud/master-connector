@@ -91,7 +91,8 @@ jobs:
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git checkout -q -B suchi origin/main
             jq '.tour = "${{ github.run_number }}"' apps/versions.json > v.tmp && mv v.tmp apps/versions.json
-            git add apps/versions.json && git commit -qm "अपडेट की सूची: tour ${{ github.run_number }}" || break
+            cp DipTour.apk apps/DipTour.apk   # 📲 26-12: बॉट Telegram में यही फ़ाइल सीधे भेजता है (github.io से)
+            git add apps/versions.json apps/DipTour.apk && git commit -qm "अपडेट की सूची: tour ${{ github.run_number }}" || break
             git push -q origin suchi:main && break; sleep 4
           done
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null && echo "::notice::सूची चालू" || echo "::warning::पेज बनाने को नहीं कह पाया"

@@ -4,6 +4,17 @@
  "items": [
   {
    "k": [
+    "APK भेजो",
+    "लाभ मित्र ऐप",
+    "DIP Master ऐप",
+    "बॉट से ऐप",
+    "नया जुड़ने वाला"
+   ],
+   "t": "📲 बॉट से सीधे APK (26-12)",
+   "a": "@Targetpartner_bot पर नया आदमी /start दबाए → 4 बटन: 🤝 लाभ मित्र · 🚗 सारथी · 📊 DIP Master AI · 🔑 पहले से जुड़ा। लाभ मित्र को ऐप की फ़ाइल (apps/DipTour.apk) सीधे Telegram में + लिंक; DIP Master AI वाले को dip/DIP-Master-AI.apk सीधे। सारथी वाला रास्ता नहीं बदला (मेल से जुड़ा)। लाभ मित्र पेज में मालिक की Gmail नहीं। फ़ाइल: .github/workflows/telegram-bot.yml, build-tour-apk.yml (हर नए बिल्ड पर apps/DipTour.apk बदलता है)।"
+  },
+  {
+   "k": [
     "आज का टूल",
     "बेस्ट टूल",
     "सबसे बेस्ट टूल",
