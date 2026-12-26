@@ -6,10 +6,11 @@
 <title>DIP Master AI</title>
 <style>
 /* ============ ADD-1: रंग / थीम यहाँ बदलें ============ */
-:root{--gold:#8cc7bb;--gold2:#4a7f76;--bg:#172028;--card:#1f2b35;--tile:#1b2630;--green:#5fb38a;--red:#d98080;--blue:#6b9bd1;--violet:#a08ccf}
+/* 🕉️ 26-12 मालिक की तस्वीर जैसा: गहरा भूरा + केसरिया. पुराना: --gold:#8cc7bb;--gold2:#4a7f76;--bg:#172028;--card:#1f2b35;--tile:#1b2630 */
+:root{--gold:#ff9a1f;--gold2:#b8620a;--bg:#120904;--card:#24140a;--tile:#1c1007;--green:#4cd964;--red:#e8453c;--blue:#2f86e8;--violet:#a08ccf}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow-x:hidden;background:var(--bg);color:#e6edf3;font-family:Arial,Helvetica,sans-serif;padding-bottom:30px}
-.top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#18212b;border-bottom:1px solid #33424f}
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#1a0d05;border-bottom:1px solid #5a3412}
 .top h2{margin:0;color:var(--gold);font-size:20px;letter-spacing:1px}
 .demoTag{font-size:11px;background:#3a2a2e;color:#f0c4c4;border:1px solid #b77a7a;border-radius:8px;padding:3px 7px}
 .modes{display:flex;gap:6px;padding:10px}
@@ -17,7 +18,7 @@ body{margin:0;overflow-x:hidden;background:var(--bg);color:#e6edf3;font-family:A
 .modes div.on{background:var(--gold);color:#0f2420;font-weight:bold}
 .timerBox{display:flex;justify-content:space-between;align-items:center;margin:0 10px;background:var(--card);border-radius:12px;padding:10px}
 .period{font-size:13px;color:#c3cfda}.period b{display:block;color:var(--gold);font-size:15px;margin-top:3px}
-.clock{display:flex;gap:4px}.clock span{background:#141c25;color:#e6edf3;font-size:22px;font-weight:bold;padding:6px 8px;border-radius:6px}
+.clock{display:flex;gap:4px}.clock span{background:#0d0602;border:1px solid var(--gold2);color:#e6edf3;font-size:22px;font-weight:bold;padding:6px 8px;border-radius:6px}
 .bigNum{text-align:center;font-size:90px;font-weight:bold;color:var(--gold);margin:6px 0 0;line-height:1}
 .bigTxt{text-align:center;color:#9fb0bf;font-size:13px;margin-bottom:6px}
 .balls{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 10px}
@@ -30,18 +31,18 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 1px}
 
 /* ===== Floating Panel ===== */
-#panel{position:fixed;left:8px;top:120px;width:190px;background:#18212b;border:2px solid var(--gold);border-radius:14px;padding:8px;z-index:50;box-shadow:0 6px 24px #0007}
+#panel{position:fixed;left:8px;top:120px;width:190px;background:#1a0d05;border:2px solid var(--gold);border-radius:14px;padding:8px;z-index:50;box-shadow:0 6px 24px #0007}
 #panel .head{text-align:center;color:var(--gold);font-weight:bold;letter-spacing:1px;border:1px solid var(--gold2);border-radius:8px;padding:6px;margin-bottom:6px;touch-action:none;cursor:move}
 .pill{display:flex;justify-content:space-between;align-items:center;border-radius:8px;padding:6px 8px;font-size:12px;font-weight:bold;margin-bottom:6px}
 .pill.stop{background:#3a2a2e;color:#e6a3a3}.pill.run{background:#1f3a32;color:#9ad8bb}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;width:100%}
-.t{background:var(--tile);border:1px solid #33424f;border-radius:8px;padding:4px 6px;min-height:36px;min-width:0;overflow:hidden}
+.t{background:var(--tile);border:1px solid #5a3412;border-radius:8px;padding:4px 6px;min-height:36px;min-width:0;overflow:hidden}
 #panel{overflow:hidden}
 #panel .lvTxt{overflow-wrap:anywhere}
 .t small{display:block;font-size:9px;color:#9fb0bf;text-transform:uppercase}
 .t b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
 .pbtn{width:100%;border:0;border-radius:10px;padding:10px;font-weight:bold;font-size:14px;margin-top:6px;color:#fff}
-.startB{background:var(--green)}.pauseB{background:#d9b46e;color:#0f2420}
+.startB{background:linear-gradient(#ffa62b,#f07f00);color:#fff}.pauseB{background:#d9b46e;color:#0f2420}
 .row2{display:flex;gap:5px}.row2 .pbtn{flex:1;font-size:12px}
 .readB{background:var(--blue)}.resetB{background:var(--red)}
 #panel.min .body,#panel.min .pill,#panel.min #pSmall,#panel.min #pBig,#panel.min #pCorner{display:none}
@@ -164,49 +165,20 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 @media (min-width:1100px){html{zoom:1.3}}
 </style>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#18212b">
+<meta name="theme-color" content="#1a0d05">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
 <!-- 22-12 मालिक का भेजा ट्रेड वाला वीडियो — पीछे चलता रहे (हल्का, 430 KB, बिना आवाज़) -->
 <video id="bgVid" autoplay muted loop playsinline preload="auto" src="media/bg-trade.mp4" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.35;pointer-events:none"></video>
-<div id="dipSplash" style="position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 45%,#3b1d5e,#1a0b2e 60%,#0b0418);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .5s">
-  <img src="assets/icon-7rang/diya-7rang.gif" alt="" style="width:62vw;max-width:260px;border-radius:50%;box-shadow:0 0 60px rgba(255,179,71,.35)">
-  <div style="margin-top:18px;color:#f5c542;font:700 22px system-ui,sans-serif;letter-spacing:1px">DIP Master AI</div>
+<!-- 🕉️ 26-12 मालिक: नया सामने वाला (शांत मन • सकारात्मक सोच • सफल जीवन). पुराना दिया: assets/icon-7rang/diya-7rang.gif -->
+<div id="dipSplash" style="position:fixed;inset:0;z-index:99999;background:#140800;display:flex;align-items:center;justify-content:center;transition:opacity .5s">
+  <img src="media/splash-om.jpg" alt="DIP MASTER AI" style="width:100%;height:100%;object-fit:contain">
 </div>
 <script>(function(){var s=document.getElementById('dipSplash');function h(){if(!s)return;s.style.opacity='0';setTimeout(function(){s&&s.remove();s=null},550)}setTimeout(h,1800);s.addEventListener('click',h)})();</script>
 
-<div class="top"><div style="display:flex;align-items:center;gap:8px"><span class="logoS"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs>
-<radialGradient id="dp1bg" cx="50%" cy="38%" r="65%"><stop offset="0" stop-color="#4a2c1c"/><stop offset=".6" stop-color="#2a1a12"/><stop offset="1" stop-color="#140d0a"/></radialGradient>
-<linearGradient id="dp1ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d488"/><stop offset=".5" stop-color="#9a7330"/><stop offset="1" stop-color="#e3bd62"/></linearGradient>
-<radialGradient id="dp1glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffcf70" stop-opacity=".6"/><stop offset=".55" stop-color="#ff9a3c" stop-opacity=".18"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient>
-<linearGradient id="dp1fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a1f"/><stop offset=".35" stop-color="#ff9d2e"/><stop offset=".7" stop-color="#ffd76a"/><stop offset="1" stop-color="#fff4cc"/></linearGradient>
-<radialGradient id="dp1fi" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe7a0"/></radialGradient>
-<linearGradient id="dp1clay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c97a3e"/><stop offset=".55" stop-color="#9c4e24"/><stop offset="1" stop-color="#5e2a12"/></linearGradient>
-<linearGradient id="dp1lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a868"/><stop offset="1" stop-color="#a65428"/></linearGradient>
-<linearGradient id="dp1brass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a87c2c"/><stop offset=".5" stop-color="#f3d68a"/><stop offset="1" stop-color="#a87c2c"/></linearGradient>
-</defs>
-<circle cx="100" cy="100" r="95" fill="url(#dp1bg)" stroke="url(#dp1ring)" stroke-width="6"/>
-<circle cx="100" cy="100" r="86" fill="none" stroke="#e8c872" stroke-opacity=".3" stroke-width="1"/>
-<circle cx="100" cy="66" r="50" fill="url(#dp1glow)"><animate attributeName="opacity" values=".75;1;.8;.95;.7;.75" dur="1.7s" repeatCount="indefinite"/></circle>
-<circle cx="97" cy="60" r="1.3" fill="#ffd27a"><animate attributeName="cy" values="62;30" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="2.2s" repeatCount="indefinite"/></circle>
-<circle cx="104" cy="60" r="1" fill="#ffe2a0"><animate attributeName="cy" values="64;34" dur="2.8s" begin="1s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="2.8s" begin="1s" repeatCount="indefinite"/></circle>
-<g><animateTransform attributeName="transform" type="rotate" values="-2 100 88;2 100 88;-1 100 88;1.5 100 88;-2 100 88" dur="1s" repeatCount="indefinite"/>
-<path d="M100 30 C110 48 117 62 113 74 C110 83 105 88 100 88 C95 88 90 83 87 74 C83 62 90 48 100 30Z" fill="url(#dp1fl)"><animate attributeName="d" values="M100 30 C110 48 117 62 113 74 C110 83 105 88 100 88 C95 88 90 83 87 74 C83 62 90 48 100 30Z;M102 27 C113 46 118 62 114 74 C111 83 105 88 100 88 C95 88 89 83 86 74 C83 61 92 45 102 27Z;M98 31 C108 49 116 63 112 75 C109 83 104 88 100 88 C96 88 90 83 88 74 C85 62 89 49 98 31Z;M100 30 C110 48 117 62 113 74 C110 83 105 88 100 88 C95 88 90 83 87 74 C83 62 90 48 100 30Z" dur=".9s" repeatCount="indefinite"/></path>
-<path d="M100 52 C105 62 107 69 105 75 C103 80 101 82 100 82 C99 82 97 80 95 75 C93 69 95 62 100 52Z" fill="url(#dp1fi)"><animate attributeName="d" values="M100 52 C105 62 107 69 105 75 C103 80 101 82 100 82 C99 82 97 80 95 75 C93 69 95 62 100 52Z;M101 50 C106 61 108 69 106 75 C104 80 101 82 100 82 C99 82 96 80 95 75 C93 68 96 60 101 50Z;M100 52 C105 62 107 69 105 75 C103 80 101 82 100 82 C99 82 97 80 95 75 C93 69 95 62 100 52Z" dur=".7s" repeatCount="indefinite"/></path>
-<ellipse cx="100" cy="84" rx="4" ry="3" fill="#8cc4ff" opacity=".55"/></g>
-<rect x="99" y="84" width="2" height="8" rx="1" fill="#2a1508"/>
-<path d="M44 94 Q100 92 156 94 Q150 128 100 132 Q50 128 44 94Z" fill="url(#dp1clay)"/>
-<ellipse cx="100" cy="94" rx="56" ry="8" fill="url(#dp1lip)"/>
-<ellipse cx="100" cy="93.5" rx="46" ry="5" fill="#4a2008"/>
-<ellipse cx="100" cy="93" rx="16" ry="2" fill="#ffcf70" opacity=".4"><animate attributeName="opacity" values=".3;.5;.35;.45;.3" dur="1.7s" repeatCount="indefinite"/></ellipse>
-<path d="M54 107 Q100 117 146 107" stroke="url(#dp1brass)" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-<g fill="#f0d080"><circle cx="66" cy="112" r="2"/><circle cx="83" cy="115" r="2"/><circle cx="100" cy="116" r="2.3"/><circle cx="117" cy="115" r="2"/><circle cx="134" cy="112" r="2"/></g>
-<path d="M60 100 Q62 118 80 126" stroke="#f3c78a" stroke-opacity=".35" stroke-width="3" fill="none" stroke-linecap="round"/>
-<ellipse cx="100" cy="133" rx="22" ry="4" fill="#3e1c0c"/>
-<text x="100" y="163" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="bold" font-size="19" fill="url(#dp1ring)" letter-spacing="1.5">DIP MASTER</text>
-</svg></span><h2 style="font-size:15px;white-space:nowrap">DIP MASTER AI</h2></div><div style="display:flex;gap:6px;align-items:center"><select id="langSel" class="langSel" aria-label="Language" style="display:none"></select><span class="demoTag" id="sysTag">बंद</span><button class="helpBtn" id="helpBtn" aria-label="कैसे चलाएँ">❓</button><button class="supBtn" id="supBtn">✈️ <span>Telegram</span></button></div></div>
+<div class="top"><div style="display:flex;align-items:center;gap:8px"><span class="logoS"><img src="media/logo-om.png" alt="" style="width:42px;height:42px;border-radius:50%;display:block;box-shadow:0 0 10px #ff9a1f88"></span><h2 style="font-size:15px;white-space:nowrap">DIP MASTER AI</h2></div><div style="display:flex;gap:6px;align-items:center"><select id="langSel" class="langSel" aria-label="Language" style="display:none"></select><span class="demoTag" id="sysTag">बंद</span><button class="helpBtn" id="helpBtn" aria-label="कैसे चलाएँ">❓</button><button class="supBtn" id="supBtn">✈️ <span>Telegram</span></button></div></div>
 
 <div class="modes" id="modes"></div>
 
