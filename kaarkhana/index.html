@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>💻 सॉफ़्टवेयर कारखाना — 30% Partner</title>
+<!-- 💻 26-12 सुबह मालिक: "एक पूरा सॉफ़्टवेयर का पेज — जहाँ हर तरह का सॉफ़्टवेयर काम कर सकूँ, हर फ़्री टूल मेरे पास हो, 3D के हिसाब से"
+     क्या है: (1) 🧪 कोड लैब — यहीं HTML/CSS/JS लिखो, ▶️ चलाओ, ⬇️ फ़ाइल उतारो (नेट/डेटा नहीं) (2) अपने बने औज़ार (3D व्यू, 3D स्टूडियो, कोड बदलो, ब्लूप्रिंट)
+     (3) हर काम के फ़्री औज़ार एक जगह (वेबसाइट/ऐप, 3D, वीडियो/फ़ोटो, AI, सीखो) — एक दबाव में खुले। सिर्फ़ मुफ़्त वाले।
+     फ़ाइल: master-connector/kaarkhana/index.html (कोई लॉगिन/डेटाबेस नहीं, हल्का)। नया औज़ार जोड़ना हो: नीचे script में T सूची में एक लाइन जोड़ो। -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 30% 0,#1e293b,#0b1020 60%);color:#e8eefc;font-family:system-ui,"Noto Sans Devanagari",Arial,sans-serif;font-size:16px;min-height:100vh}
+header{display:flex;align-items:center;gap:12px;padding:14px}h1{margin:0;font-size:20px;color:#fcd34d}.sub{font-size:13px;color:#94a3b8}
+.cube{width:46px;height:46px;position:relative;transform-style:preserve-3d;animation:sp 9s linear infinite;flex:none}
+.cube i{position:absolute;inset:0;border:2px solid #fcd34d;background:rgba(252,211,77,.12)}
+.cube i:nth-child(1){transform:translateZ(23px)}.cube i:nth-child(2){transform:rotateY(180deg) translateZ(23px)}.cube i:nth-child(3){transform:rotateY(90deg) translateZ(23px)}.cube i:nth-child(4){transform:rotateY(-90deg) translateZ(23px)}.cube i:nth-child(5){transform:rotateX(90deg) translateZ(23px)}.cube i:nth-child(6){transform:rotateX(-90deg) translateZ(23px)}
+@keyframes sp{to{transform:rotateX(360deg) rotateY(720deg)}}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:0 10px 10px;position:sticky;top:0;background:#0b1020;z-index:3}
+.tabs button{flex:none;padding:11px 13px;border-radius:12px;border:1px solid #334155;background:#111827;color:#e8eefc;font-size:15px;font-weight:700}
+.tabs button.on{background:#16a34a;border-color:#16a34a}
+main{max-width:980px;margin:auto;padding:0 10px 40px}.hide{display:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;perspective:900px}
+.t{background:linear-gradient(160deg,#1f2a44,#111827);border:1px solid #334155;border-radius:16px;padding:12px;transform:rotateX(6deg);transform-origin:bottom;box-shadow:0 10px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .15s}
+.t:active{transform:rotateX(0) translateY(2px) scale(.98)}.t .e{font-size:30px}.t b{display:block;margin:4px 0 2px;font-size:16px}.t p{margin:0 0 8px;font-size:13px;color:#a5b4cc;min-height:34px}
+.t .w{font-size:11px;color:#fcd34d}.row{display:flex;gap:6px}.row button{flex:1}
+button{padding:10px;border-radius:10px;border:0;background:#2563eb;color:#fff;font-size:14px;font-weight:700}button.s{background:#334155}button.g{background:#16a34a}
+h2{font-size:17px;margin:14px 0 8px;color:#fcd34d}
+.lab{display:grid;gap:8px}.lab textarea{width:100%;height:190px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:12px;padding:10px;font:14px/1.4 ui-monospace,monospace}
+.lab iframe{width:100%;height:340px;border:0;border-radius:12px;background:#fff}.ltab{display:flex;gap:6px}.ltab button{flex:1}.ltab button.on{background:#16a34a}
+select{padding:10px;border-radius:10px;background:#111827;color:#fff;border:1px solid #334155;font-size:15px;width:100%}
+.note{font-size:13px;color:#94a3b8;margin:6px 0}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16a34a;color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:9}
+</style></head><body>
+<header><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div><div><h1>💻 सॉफ़्टवेयर कारखाना</h1><div class="sub">हर तरह का सॉफ़्टवेयर काम एक जगह · सिर्फ़ मुफ़्त औज़ार · 3D</div></div></header>
+<div class="tabs" id="tabs"></div>
+<main>
+ <section id="s-lab">
+  <h2>🧪 कोड लैब — यहीं लिखो, यहीं चलाओ</h2>
+  <div class="note">ऊपर से नमूना चुनो → बदलो → ▶️ चलाओ। नेट/डेटा नहीं लगता। बनी चीज़ ⬇️ फ़ाइल में उतारो। बड़ा काम AI से करवाना हो: 30% Partner में बोलो "… बनाओ"।</div>
+  <div class="lab">
+   <select id="tpl"></select>
+   <div class="ltab"><button class="on" data-l="h">HTML (ढाँचा)</button><button class="s" data-l="c">CSS (रंग-रूप)</button><button class="s" data-l="j">JS (काम)</button></div>
+   <textarea id="ed" spellcheck="false"></textarea>
+   <div class="row"><button class="g" id="run">▶️ चलाओ</button><button class="s" id="sv">💾 सेव</button><button class="s" id="dl">⬇️ फ़ाइल</button></div>
+   <iframe id="pv" sandbox="allow-scripts allow-forms"></iframe>
+  </div>
+ </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+var $=function(i){return document.getElementById(i)};
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display="none"},1800)}
+var G="https://thakurdip881-cloud.github.io/master-connector/";
+/* खाने: [नाम, [[चिह्न, नाम, एक लाइन, लिंक, चेतावनी]]] — नया औज़ार जोड़ना हो तो यहीं एक लाइन */
+var T=[
+ ["🧰 मेरे औज़ार",[
+  ["🧊","3D व्यू + 3D प्रिंट","नाम से 3D, उँगली से घुमाओ, कोई भी STL खोलो",G+"3d/print.html"],
+  ["🎨","3D स्टूडियो","3D अक्षर/डिज़ाइन बनाओ",G+"3d/"],
+  ["🛠️","कोड बदलो","मालिक पैनल → काम हब → 🛠️ कोड बदलो (आपकी हाँ से)",G],
+  ["📘","ब्लूप्रिंट","हर ऐप कैसे काम करता है + कमियाँ",G+"blueprint/"],
+  ["📋","70 घंटे की रिपोर्ट","किया काम, कमियाँ, बाकी",G+"report/"]]],
+ ["🌐 वेबसाइट / ऐप",[
+  ["🐙","GitHub","कोड रखने की जगह (आपकी Dip और master-connector यहीं)","https://github.com/thakurdip881-cloud"],
+  ["🚀","GitHub Pages","वेबसाइट मुफ़्त में ऑनलाइन (आपकी साइट इसी पर)","https://pages.github.com/"],
+  ["⚙️","GitHub Actions","APK अपने-आप बनती है (आपके 30% Partner की तरह)","https://github.com/features/actions"],
+  ["🧑‍💻","VS Code (वेब)","ब्राउज़र में कोड लिखने का बड़ा औज़ार","https://vscode.dev/","लैपटॉप पर अच्छा"],
+  ["✏️","CodePen","छोटे पेज बनाकर तुरंत देखो","https://codepen.io/pen/"],
+  ["📱","Acode","फ़ोन/टैब में कोड लिखने का ऐप (मुफ़्त)","https://play.google.com/store/search?q=Acode%20code%20editor&c=apps"],
+  ["🐧","Termux","फ़ोन में कमांड चलाने का ऐप (आपके पास है)","https://f-droid.org/packages/com.termux/"]]],
+ ["🧊 3D",[
+  ["🌀","Blender","3D मॉडल, एनिमेशन, 3D वीडियो — सबसे बड़ा मुफ़्त","https://www.blender.org/download/","लैपटॉप/कंप्यूटर"],
+  ["🧩","Three.js Editor","ब्राउज़र में 3D सीन बनाओ, वेब पेज के लिए","https://threejs.org/editor/"],
+  ["🧱","Tinkercad","आसान 3D — आकार खींचो, जोड़ो","https://www.tinkercad.com/","मुफ़्त खाता"],
+  ["🎮","Godot","3D ऐप/गेम बनाकर Android APK","https://godotengine.org/download/","लैपटॉप/कंप्यूटर"],
+  ["🛠️","FreeCAD","नाप वाले 3D पुर्ज़े","https://www.freecad.org/downloads.php","लैपटॉप/कंप्यूटर"]]],
+ ["🎬 वीडियो / फ़ोटो",[
+  ["🎞️","Kdenlive","पूरा वीडियो एडिटर","https://kdenlive.org/download/","लैपटॉप/कंप्यूटर"],
+  ["🎥","OBS Studio","स्क्रीन रिकॉर्ड + लाइव","https://obsproject.com/download","लैपटॉप/कंप्यूटर"],
+  ["🖌️","Photopea","ब्राउज़र में फ़ोटो एडिट (Photoshop जैसा)","https://www.photopea.com/"],
+  ["✂️","VN","फ़ोन पर वीडियो एडिट","https://play.google.com/store/search?q=VN%20video%20editor&c=apps"]]],
+ ["🤖 AI",[
+  ["✨","Gemini","सवाल, कोड, लिखना","https://gemini.google.com/"],
+  ["🧪","Google AI Studio","Gemini की मुफ़्त चाबी और जाँच","https://aistudio.google.com/"],
+  ["💬","ChatGPT","सवाल और कोड","https://chatgpt.com/"],
+  ["🧡","Claude","बड़ा सॉफ़्टवेयर काम","https://claude.ai/"]]],
+ ["📚 सीखो (हिंदी वीडियो)",[
+  ["🌀","Blender पूरा कोर्स","3D की शुरुआत, हिंदी/उर्दू","https://www.youtube.com/watch?v=_0liH0LvrPY"],
+  ["🧱","Tinkercad 15 मिनट","आसान 3D डिज़ाइन, हिंदी","https://www.youtube.com/watch?v=Jbidm5i3B3k"]]]
+];
+var tabs=$("tabs"), main=document.querySelector("main");
+function addTab(id,name){ var b=document.createElement("button"); b.textContent=name; b.dataset.s=id; tabs.appendChild(b); b.onclick=function(){ show(id); }; }
+addTab("lab","🧪 कोड लैब");
+T.forEach(function(g,i){ addTab("g"+i,g[0]); var s=document.createElement("section"); s.id="s-g"+i; s.className="hide"; s.innerHTML="<h2>"+g[0]+"</h2><div class='grid'>"+g[1].map(function(x){ return "<div class='t'><div class='e'>"+x[0]+"</div><b>"+x[1]+"</b><p>"+x[2]+"</p>"+(x[4]?"<div class='w'>⚠️ "+x[4]+"</div>":"")+"<div class='row'><button data-u='"+x[3]+"'>↗️ खोलो</button><button class='s' data-c='"+x[3]+"'>📋</button></div></div>"; }).join("")+"</div>"; main.appendChild(s); });
+function show(id){ [].forEach.call(tabs.children,function(b){ b.classList.toggle("on",b.dataset.s===id); }); [].forEach.call(main.children,function(s){ s.classList.toggle("hide",s.id!=="s-"+id); }); try{ history.replaceState(null,"","#"+id); }catch(e){} window.scrollTo(0,0); }
+main.addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; if(b.dataset.u){ window.open(b.dataset.u,"_blank"); } if(b.dataset.c){ (navigator.clipboard?navigator.clipboard.writeText(b.dataset.c):Promise.reject()).then(function(){ toast("📋 लिंक कॉपी"); },function(){ toast(b.dataset.c); }); } });
+
+/* 🧪 कोड लैब */
+var TPL={
+ "खाली पेज":{h:"<h1>नमस्ते 🙏</h1>\n<p>यहाँ अपना पेज बनाइए</p>\n<button id=\"b\">दबाओ</button>",c:"body{font-family:sans-serif;padding:20px;background:#fff8e1}\nh1{color:#b45309}\nbutton{font-size:20px;padding:10px 20px}",j:"document.getElementById('b').onclick=function(){ alert('राम राम 🙏'); };"},
+ "🧊 3D घूमता डिब्बा":{h:"<div class=\"s\"><div class=\"c\"><i>राम</i><i>राम</i><i>30%</i><i>DIP</i><i>⭐</i><i>🙏</i></div></div>",c:"body{margin:0;height:100vh;display:grid;place-items:center;background:#0b1020}\n.s{perspective:600px}\n.c{width:120px;height:120px;position:relative;transform-style:preserve-3d;animation:r 8s linear infinite}\n.c i{position:absolute;inset:0;display:grid;place-items:center;font:700 26px sans-serif;color:#0b1020;background:#fcd34d;border:3px solid #b45309;opacity:.92}\n.c i:nth-child(1){transform:translateZ(60px)}.c i:nth-child(2){transform:rotateY(180deg) translateZ(60px)}.c i:nth-child(3){transform:rotateY(90deg) translateZ(60px)}.c i:nth-child(4){transform:rotateY(-90deg) translateZ(60px)}.c i:nth-child(5){transform:rotateX(90deg) translateZ(60px)}.c i:nth-child(6){transform:rotateX(-90deg) translateZ(60px)}\n@keyframes r{to{transform:rotateX(360deg) rotateY(720deg)}}",j:"// डिब्बे पर दबाओ तो रुके/चले\ndocument.querySelector('.c').onclick=function(){ var s=this.style; s.animationPlayState = s.animationPlayState==='paused' ? 'running' : 'paused'; };"},
+ "📋 हिसाब ऐप":{h:"<h2>📋 रोज़ का हिसाब</h2>\n<input id=\"n\" placeholder=\"काम\"> <input id=\"r\" type=\"number\" placeholder=\"₹\">\n<button id=\"a\">जोड़ो</button>\n<ul id=\"l\"></ul><b id=\"t\">कुल: ₹0</b>",c:"body{font-family:sans-serif;padding:16px}\ninput,button{font-size:17px;padding:8px;margin:4px 0}\nli{padding:6px;border-bottom:1px solid #ddd}",j:"var L=[];\ndocument.getElementById('a').onclick=function(){\n  var n=document.getElementById('n').value, r=+document.getElementById('r').value||0; if(!n) return;\n  L.push([n,r]); document.getElementById('l').innerHTML=L.map(function(x){return '<li>'+x[0]+' — ₹'+x[1]+'</li>';}).join('');\n  document.getElementById('t').textContent='कुल: ₹'+L.reduce(function(a,x){return a+x[1];},0);\n};"}
+};
+var cur="h", code={h:"",c:"",j:""}, sel=$("tpl");
+Object.keys(TPL).forEach(function(k){ var o=document.createElement("option"); o.textContent="📄 नमूना: "+k; o.value=k; sel.appendChild(o); });
+var o2=document.createElement("option"); o2.value="__my"; o2.textContent="💾 मेरा सेव किया हुआ"; sel.appendChild(o2);
+function load(k){ if(k==="__my"){ try{ var m=JSON.parse(localStorage.getItem("kk_my")||"null"); if(m){ code=m; } else { toast("अभी कुछ सेव नहीं"); return; } }catch(e){ toast("सेव पढ़ नहीं पाया"); return; } } else { var t=TPL[k]; code={h:t.h,c:t.c,j:t.j}; } $("ed").value=code[cur]; run(); }
+function doc(){ return "<!doctype html><html lang=hi><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><style>"+code.c+"</style></head><body>"+code.h+"<script>"+code.j.replace(/<\/script/gi,"<\\/script")+"<\/script></body></html>"; }
+function run(){ code[cur]=$("ed").value; $("pv").srcdoc=doc(); }
+sel.onchange=function(){ load(sel.value); };
+[].forEach.call(document.querySelectorAll(".ltab button"),function(b){ b.onclick=function(){ code[cur]=$("ed").value; cur=b.dataset.l; [].forEach.call(document.querySelectorAll(".ltab button"),function(x){ x.className = x===b ? "on" : "s"; }); $("ed").value=code[cur]; }; });
+$("run").onclick=run;
+$("sv").onclick=function(){ code[cur]=$("ed").value; try{ localStorage.setItem("kk_my",JSON.stringify(code)); toast("💾 सेव हो गया"); }catch(e){ toast("सेव नहीं हुआ — ⬇️ फ़ाइल उतार लें"); } };
+$("dl").onclick=function(){ code[cur]=$("ed").value; var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([doc()],{type:"text/html"})); a.download="mera-page.html"; document.body.appendChild(a); a.click(); a.remove(); toast("⬇️ mera-page.html"); };
+load("🧊 3D घूमता डिब्बा"); sel.value="🧊 3D घूमता डिब्बा";
+(function(){ var h=(location.hash||"").slice(1); show(h && $("s-"+h) ? h : "lab"); })();
+</script>
+</body></html>
