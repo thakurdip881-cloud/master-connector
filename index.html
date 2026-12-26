@@ -522,7 +522,7 @@ document.addEventListener("click", async e => { const v=e.target.closest(".vidre
     if(!/^data:video\/(webm|mp4);base64,[A-Za-z0-9+/=]+$/.test(url)) throw 0; (v.nextElementSibling||v.closest("div").nextElementSibling||v.parentElement).innerHTML=`<video src="${url}" controls playsinline style="max-width:100%;border-radius:12px;background:#000"></video>`; v.remove();
   }catch(_){ v.textContent="⚠️ रिकॉर्डिंग नहीं मिली"; } });
 document.addEventListener("click", e => { const b=e.target.closest(".pwcp"); if(b){ try{ navigator.clipboard.writeText(b.dataset.pw); toast("📋 पासवर्ड कॉपी हो गया"); }catch(_){} } });
-onAuthStateChanged(auth, async user => {
+onAuthStateChanged(auth, async user => { try{ if(user&&window.DipBhasha) setDoc(doc(db,"bhasha",user.uid),{...DipBhasha.info(),pg:"sarthi",at:serverTimestamp()},{merge:true}).catch(()=>{}); }catch(_){}
   clearSubs();
   if(JOIN_CODE && !user) return showJoin();
   if(!user){ me=null; return showLogin(); }
@@ -1865,7 +1865,7 @@ function startVoiceAI(){
 <script src="connector-audit.js" defer></script>
 <script src="voice-ai.js" defer></script>
 <script src="samjhao.js" defer></script>
-<script src="bhasha.js?v=3" defer></script>
+<script src="bhasha.js?v=4" defer></script>
 <script src="naam.js" defer></script>
 <style>
 /* 26-12 मालिक: "बड़ा करके देखो" नीचे के 2 बटन ढक रहा था → दाईं तरफ़ बीच में छोटा */

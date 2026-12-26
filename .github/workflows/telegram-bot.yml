@@ -233,6 +233,14 @@ jobs:
               for(const id of ids){ const ch=tgDocs[id]&&tgDocs[id].chat; if(!ch) continue;
                 await send(ch,"📢 आदेश"+(c.byName?" ("+c.byName+")":"")+":\n"+c.text+(c.ref?"\n🔗 "+c.ref:"")+"\n\nजवाब यहीं लिखें, पूरा होने पर ‘हो गया’ लिखें।"); n.cmds++; } }
             // ⏰ 25-12 मालिक (#41 ट्रिगर+टाइमर): ऐप बंद हो तब भी: किसी एक साथी को दिया आदेश समय (आदेश का टाइमर, न हो तो 2 घंटे) में 'हो गया' नहीं → Telegram पर एक याद; दोगुने समय → मालिक को एक बार (Telegram + WhatsApp). सिर्फ़ सुबह 8 से रात 9.
+            // 🌐 26-12 मालिक: "लॉगिन करने वाला किस देश में है, किस भाषा में बात करता है — मुझे कैसे पता" → bhasha/<uid> (पेज खुद लिखता है) से मालिक को Telegram
+            try{ const bs=(await db.collection("bhasha").where("at",">",TS.fromMillis(Date.now()-2*864e5)).get()).docs, BS=meta.bhSeen||{}, NB=Object.assign({},BS), BL=[];
+              for(const d of bs){ const x=d.data()||{}, k=[x.lang,x.ph,x.tz].join("|"); if(BS[d.id]===k) continue; NB[d.id]=k; const bahar=!!x.tz && !/^Asia\/(Kolkata|Calcutta)$/.test(x.tz);
+                if(x.lang==="hi" && !bahar && /^hi/i.test(String(x.ph||""))) continue;
+                let nm=""; try{ nm=x.pg==="sarthi"?((uMap[d.id]||{}).name||""):(((await db.doc("tCustomers/"+d.id).get()).data()||{}).name||""); }catch(_){}
+                BL.push("• "+(nm||"नया आदमी")+" ("+(x.pg==="sarthi"?"सारथी":"लाभ मित्र")+") — पेज की भाषा: "+(x.lang||"?")+" · फ़ोन की भाषा: "+(x.ph||"?")+" · समय-क्षेत्र: "+(x.tz||"?")+(bahar?" · 🌍 भारत से बाहर लगता है":" · 🇮🇳 भारत")); }
+              if(BL.length){ const oc=(tgDocs[OWNER]||{}).chat; if(oc) await send(oc,"🌐 लॉगिन की भाषा/देश ("+BL.length+"):\n"+BL.slice(0,20).join("\n")); }
+              if(JSON.stringify(NB)!==JSON.stringify(BS)){ await metaRef.update({bhSeen:NB}); meta.bhSeen=NB; } }catch(e){ console.log("bhasha गड़बड़"); }
             try{ if(hr>=8 && hr<21){ const CP=meta.cmdPing||{}, NP={}, own=[]; const now=Date.now();
               const rc=(await db.collection("commands").where("createdAt",">",TS.fromMillis(now-24*3600e3)).orderBy("createdAt").limit(200).get()).docs;
               for(const d of rc){ const c=d.data(), id=c.to, age=now-ms(c.createdAt); if(!id||id==="all"||!uMap[id]||id===OWNER||/^🔴|लाइव देखना/.test(String(c.text||""))) continue;

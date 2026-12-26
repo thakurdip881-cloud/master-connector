@@ -70,6 +70,7 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
   - sabha.js: वही काम उसी को दोबारा नहीं + पुराने दोहराव खुलते ही साफ़।
   - awaaz.js + MainActivity.java `voices/setVoiceName/setPitch` (prefs "awaaz")।
 - **🌐 भाषा (26-12 दोपहर):** `bhasha.js` (index.html + tour/index.html, `?v=2`) — 🌐 बटन ऊपर की पट्टी में दाएँ; English/मराठी पर दिख रहे हिंदी शब्द 60-60 के झुंड में relay `/ai` (n=bhasha) से, फ़ोन में `bh_en`/`bh_mr` कैश, MutationObserver से नए हिस्से भी; `bh_lang`। samjhao.js का AI चुनी भाषा में जवाब। ध्यान: कोई पेज बटन के लिखे शब्द से फ़ैसला करता हो तो दूसरी भाषा में वह बटन अटक सकता है — ऐसा दिखे तो बताएँ।
+- **🌐 भाषा अपने-आप + देश (26-12 दोपहर):** bhasha.js पहली बार फ़ोन की भाषा (navigator.languages) से; कोई भी भाषा (Intl.DisplayNames)। लॉगिन पर `bhasha/<uid>` = {lang, ph, tz, cc, pg} (index.html + tour/index.html के onAuthStateChanged में एक लाइन; firestore.rules में `match /bhasha`)। telegram-bot.yml: हिंदी के अलावा या भारत के बाहर (tz) हो तो मालिक को "🌐 लॉगिन की भाषा/देश" (`meta.bhSeen` ताकि दोहराव न हो)।
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें

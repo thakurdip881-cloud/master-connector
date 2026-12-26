@@ -1,5 +1,7 @@
 /* 🌐 भाषा चुनना (26-12 दोपहर मालिक: "सारथी और लाभ मित्र को ऑप्शन दो कि वो भाषा चुन सकें — हिंदी, English, मराठी")
    • ऊपर की रंगीन पट्टी में दाएँ 🌐 बटन (पेज के साथ ऊपर जाता है, किसी डिब्बे को नहीं ढकता) → हिंदी / English / मराठी. चुनी भाषा उस फ़ोन में याद रहती है.
+   • पहली बार: फ़ोन जिस भाषा में है, पेज अपने-आप उसी में (मराठी फ़ोन → मराठी, English फ़ोन → English, कोई और भाषा → वही, AI से). बटन से बदलें तो वही याद.
+   • लॉगिन पर उस आदमी की भाषा, फ़ोन की भाषा और समय-क्षेत्र (देश का अंदाज़ा) रिकॉर्ड `bhasha/<uid>` में; भारत से बाहर या दूसरी भाषा हो तो बॉट मालिक को Telegram पर बताता है.
    • English/मराठी चुनने पर: स्क्रीन पर दिख रहे हिंदी शब्द (बटन, शीर्षक, लिखावट, खाली डिब्बों के इशारे) एक साथ AI से बदलवाए जाते हैं
      (अपना मुफ़्त सर्वर dip-tg-bot, Gemini हल्का) और उसी फ़ोन में सँभाल लिए जाते हैं — दोबारा वही शब्द आए तो AI नहीं लगता, डेटा नहीं.
    • नया हिस्सा खुले तो वह भी अपने-आप बदलता है. "हिंदी" दबाते ही सब पहले जैसा.
@@ -11,8 +13,13 @@
   const RELAY = 'https://dip-tg-bot.dilipthakurdilip877.workers.dev';
   const L = (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, W = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
   const NAME = { hi: 'हिंदी', en: 'English', mr: 'मराठी' }, FULL = { en: 'simple English', mr: 'simple Marathi (मराठी, Devanagari script)' };
+  /* 📱 26-12 मालिक: "जिस भाषा में फ़ोन खुला है, पेज उसी भाषा में खुले" — फ़ोन की भाषा पढ़कर अपने-आप; कोई और भाषा (तमिल, बांग्ला, अरबी…) भी AI से */
+  const ph = (navigator.languages && navigator.languages[0]) || navigator.language || 'hi-IN', phc = String(ph).split('-')[0].toLowerCase();
+  const dn = (c, inL) => { try { return new Intl.DisplayNames([inL || c], { type: 'language' }).of(c); } catch (e) { return c; } };
+  if (!NAME[phc] && /^[a-z]{2,3}$/.test(phc)) { NAME[phc] = dn(phc); FULL[phc] = 'simple ' + dn(phc, 'en') + ' (in its own script)'; }
+  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } })();
   const HI = /[\u0900-\u097F]/, SKIP = 'script,style,textarea,input,select,code,pre,svg,#bhBox,[data-bh-no]';
-  let lang = L('bh_lang', 'hi'), cache = {}, orig = new WeakMap(), origAttr = new WeakMap(), busy = false, again = false, obs = null, tm = null;
+  let lang = L('bh_lang', '') || (NAME[phc] ? phc : 'hi'), cache = {}, orig = new WeakMap(), origAttr = new WeakMap(), busy = false, again = false, obs = null, tm = null;
   const loadC = () => { try { cache = JSON.parse(L('bh_' + lang, '{}')) || {}; } catch (e) { cache = {}; } };
   const saveC = () => { const k = Object.keys(cache); if (k.length > 3000) k.slice(0, k.length - 3000).forEach(x => delete cache[x]); W('bh_' + lang, JSON.stringify(cache)); };
   const dev = () => { let d = L('dsj_dev', ''); if (!d) { d = 'w' + Math.random().toString(36).slice(2, 10); W('dsj_dev', d); } return d; };
@@ -70,9 +77,9 @@
     return null;
   }
   function watch() { if (lang === 'hi') return; if (!obs) obs = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(run, 700); }); obs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
-  function set(l) { if (!NAME[l]) return; const was = lang; if (was !== 'hi') back(); lang = l; W('bh_lang', l); document.documentElement.lang = l; const b = document.getElementById('bhB'); if (b) b.textContent = '🌐 ' + NAME[l]; mark(); loadC(); if (l !== 'hi') run(); else st(''); }
+  function set(l) { if (!NAME[l]) return; W('bh_pick', '1'); const was = lang; if (was !== 'hi') back(); lang = l; W('bh_lang', l); document.documentElement.lang = l; const b = document.getElementById('bhB'); if (b) b.textContent = '🌐 ' + NAME[l]; mark(); loadC(); if (l !== 'hi') run(); else st(''); }
 
   function start() { ui(); if (lang !== 'hi') { document.documentElement.lang = lang; loadC(); setTimeout(run, 800); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  window.DipBhasha = { set, lang: () => lang, NAME };
+  window.DipBhasha = { set, lang: () => lang, NAME, info: () => ({ lang, ph: String(ph).slice(0, 20), tz: tz.slice(0, 40), cc: (String(ph).split('-')[1] || '').toUpperCase().slice(0, 3) }) };
 })();

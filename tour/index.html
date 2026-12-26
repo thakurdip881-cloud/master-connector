@@ -367,10 +367,10 @@ async function showHome(user){
       $("#hT").value=""; hImg=""; $("#hF").value=""; $("#hFn").textContent=""; toast("✅ टीम को भेज दिया — जवाब 💬 बात करें में आएगा");
     }catch(e){ toast(errM(e)); } b.disabled=false; b.textContent="📨 टीम को भेजें"; };
 }
-onAuthStateChanged(auth,u=>{ if(!u) return showAuth(false); if(!String(u.email||"").endsWith("@"+DOM)){ app.innerHTML=`<div class="card">यह लाभ मित्र ऐप है। सारथी/एडमिन MASTER CONNECTOR इस्तेमाल करें। <button class="sec sm" id="o2">लॉग आउट</button></div>`; $("#o2").onclick=()=>signOut(auth); return; } showHome(u); });
+onAuthStateChanged(auth,u=>{ if(!u) return showAuth(false); try{ if(window.DipBhasha&&String(u.email||"").endsWith("@"+DOM)) setDoc(doc(db,"bhasha",u.uid),{...DipBhasha.info(),pg:"mitra",at:serverTimestamp()},{merge:true}).catch(()=>{}); }catch(_){} if(!String(u.email||"").endsWith("@"+DOM)){ app.innerHTML=`<div class="card">यह लाभ मित्र ऐप है। सारथी/एडमिन MASTER CONNECTOR इस्तेमाल करें। <button class="sec sm" id="o2">लॉग आउट</button></div>`; $("#o2").onclick=()=>signOut(auth); return; } showHome(u); });
 </script><script src="../naam.js" defer></script>
 <script src="../samjhao.js"></script>
-<script src="../bhasha.js?v=3"></script>
+<script src="../bhasha.js?v=4"></script>
 <script>try{ DipSamjhao.mount("mitra",()=>window.__tourGuide?window.__tourGuide():""); }catch(e){}</script>
 <style>
 #bigT{position:fixed;left:10px;bottom:14px;z-index:9000;background:#0f3d6e;color:#fff;border:2px solid #fff;border-radius:24px;padding:10px 15px;font:700 15px system-ui,"Noto Sans Devanagari",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer}
