@@ -165,8 +165,8 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 @media (min-width:1100px){html{zoom:1.3}}
 
 /* 🕉️ 26-12 मालिक की तस्वीर जैसा "जमा हुआ" पैनल (dock): ऊपर से नीचे — टाइमर, Balance/Target/Profit/Trade/Stake/Signal, START, READ/RESET.
-   ⤢ दबाने पर पुराना तैरता पैनल; फिर ⤢ से वापस. बाकी हिसाब "📊 पूरा हिसाब" में. */
-#panel.dock{position:relative!important;left:auto!important;top:auto!important;width:auto;margin:10px;transform:none!important;background:#1a0d05;border:2px solid var(--gold);border-radius:16px;padding:12px;box-shadow:0 0 18px #ff9a1f33;z-index:1}
+   पैनल हमेशा छोटा और तैरता है (पीछे बोर्ड दिखे): − छोटा, + बड़ा, ⤢ अगला कोना, ▲ समेटो. बाकी हिसाब "📊 पूरा हिसाब" में. */
+#panel.dock{width:320px;background:#1a0d05;border:2px solid var(--gold);border-radius:16px;padding:12px}
 #panel.dock .head{font-size:18px;text-align:left;border-color:var(--gold2);padding:10px 12px}
 #panel.dock .ptools button{min-width:52px;height:40px;font-size:18px;border-radius:10px}
 #panel.dock .pill{background:transparent;font-size:18px;letter-spacing:.5px;padding:8px 2px}
@@ -812,14 +812,14 @@ let lastHeadTap=0;
 $('sCancel').onclick=()=>$('setModal').classList.remove('show');
 $('sSave').onclick=()=>{ readSettings(); try{ localStorage.setItem('dip_set',JSON.stringify(S)); }catch(e){} $('setModal').classList.remove('show'); if(!B.running) resetBot(); G.left=Math.min(G.left,S.mode); startLoop(); drawGame(); render(); };
 /* ---------- Panel: छोटा/बड़ा, कोना, किनारे पर चिपकना ---------- */
-let PS={sc:1,x:8,y:120,min:false,c:0,dock:true};
-try{ Object.assign(PS,JSON.parse(localStorage.getItem('dip_panel')||'{}')); }catch(e){}
+let PS={sc:0.6,x:8,y:9999,min:false,c:2,v:0};
+try{ const o=JSON.parse(localStorage.getItem('dip_panel')||'{}'); if(o.v===3) Object.assign(PS,o); }catch(e){}
+PS.v=3; // पुरानी 'पूरी स्क्रीन' वाली सेटिंग एक बार हटे
 function savePS(){ try{ localStorage.setItem('dip_panel',JSON.stringify(PS)); }catch(e){} }
 function pSize(){ const p=$('panel'); return {w:p.offsetWidth*PS.sc,h:p.offsetHeight*PS.sc}; }
 function placePanel(){
   const p=$('panel');
-  if(PS.dock!==false){ p.classList.add('dock'); const tb=document.querySelector('.timerBox'); if(tb&&p.previousElementSibling!==tb) tb.after(p); p.classList.toggle('min',!!PS.min); $('minBtn').textContent=PS.min?'▼':'▲'; savePS(); return; }
-  if(p.classList.contains('dock')){ p.classList.remove('dock','all'); document.body.appendChild(p); }
+  p.classList.add('dock');
   p.style.transform='scale('+PS.sc+')';
   p.classList.toggle('min',!!PS.min); $('minBtn').textContent=PS.min?'▼':'▲';
   const {w,h}=pSize(), m=6;
@@ -831,15 +831,15 @@ function toCorner(c){ const {w,h}=pSize(), m=6, top=60;
 function snapSide(){ const {w}=pSize(); PS.x=(PS.x+w/2<innerWidth/2)?6:innerWidth-w-6; placePanel(); }
 $('pSmall').onclick=e=>{ e.stopPropagation(); PS.sc=Math.max(0.5,+(PS.sc-0.1).toFixed(2)); placePanel(); };
 $('pBig').onclick=e=>{ e.stopPropagation(); PS.sc=Math.min(1.3,+(PS.sc+0.1).toFixed(2)); placePanel(); };
-$('pCorner').onclick=e=>{ e.stopPropagation(); if(PS.dock!==false){ PS.dock=false; placePanel(); toCorner(0); return; } if((PS.c||0)===3){ PS.dock=true; placePanel(); return; } toCorner(((PS.c||0)+1)%4); };
-$('allBtn').onclick=e=>{ e.stopPropagation(); const p=$('panel'); p.classList.toggle('all'); $('allBtn').textContent=p.classList.contains('all')?'📊 पूरा हिसाब ▴':'📊 पूरा हिसाब ▾'; };
+$('pCorner').onclick=e=>{ e.stopPropagation(); toCorner(((PS.c||0)+1)%4); };
+$('allBtn').onclick=e=>{ e.stopPropagation(); const p=$('panel'); p.classList.toggle('all'); $('allBtn').textContent=p.classList.contains('all')?'📊 पूरा हिसाब ▴':'📊 पूरा हिसाब ▾'; placePanel(); };
 $('minBtn').onclick=e=>{ e.stopPropagation(); PS.min=!PS.min; placePanel(); };
 addEventListener('resize',placePanel);
 
 /* ---------- Drag panel ---------- */
 let dragged=false;
 (function(){ const p=$('panel'),h=$('phead'); let sx,sy,ox,oy,down=false;
-h.addEventListener('pointerdown',e=>{if(PS.dock!==false)return;down=true;dragged=false;sx=e.clientX;sy=e.clientY;ox=PS.x;oy=PS.y;p.classList.add('dragging');h.setPointerCapture(e.pointerId);});
+h.addEventListener('pointerdown',e=>{down=true;dragged=false;sx=e.clientX;sy=e.clientY;ox=PS.x;oy=PS.y;p.classList.add('dragging');h.setPointerCapture(e.pointerId);});
 h.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)dragged=true;
 PS.x=ox+dx;PS.y=oy+dy;placePanel();});
 let lastTap=0;
