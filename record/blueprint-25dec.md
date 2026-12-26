@@ -78,6 +78,10 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - **🌐 कारखाने से असली पेज (26-12, 1.414):** kaarkhana.js `chhapo()` — GitHub चाबी से master-connector/tools/k-<id>.html (App.save/load/copy/say का localStorage वाला SHIM, App.ask सिर्फ़ ऐप में), फिर wa.me / t.me/share बटन।
 - **🧹 बेकार ऐप + 🔒 हमेशा रखें (26-12, 1.415):** chup.js `jaancho()` — Khoj.java `appsUnused` (UsageStats 60 दिन, होम-स्क्रीन ऐप) से 30 दिन से न खुले; `KEEP` (TokenPocket, TC 2.0, SafePal, SayHi, DIP, काम के औज़ार) कभी नहीं। TC 2.0 BEKAR से बाहर। मालिक का Google Drive (thakurdip881) में Google Form सिर्फ़ 1।
 - **🏗️ मेरा पूरा सिस्टम (26-12):** `system/index.html` — 12 बॉक्स + 2 पाइपलाइन बॉक्स (3D झुके), 30% Partner के 117 हिस्से gyan-app.json से; 🛠️ बटन हुक्म कॉपी करता है। 3d/print.html के कोने में 🏗️ लिंक।
+- **🌟 आज का सबसे बेस्ट टूल (1.416):** `aajtool.js` — रोज़ एक टूल, "हाँ" पर चालू; TOOLS सूची में लाइन जोड़कर नया टूल।
+- **🔁 2 घंटे वाली जाग (1.416):** `Jaag.java` (UpdJob की ~30 मिनट घंटी से, 2 घंटे में एक बार) — तैरता बटन (bubble/want) और Termux का ollama फिर चालू; लॉग `jaag/log` → `DipAI.jaagLog()`।
+- **🩹 फ़ोन AI (1.416):** dimaag.js — भारी दिमाग़ खोलते ही सर्वर मरे तो फिर चालू करके छोटे दिमाग़ से नापो; la_diag में ol.log की असली गड़बड़ी + ollama संस्करण।
+- **💳 पैकेज सूची:** data/gyan-system.json में (26-12 के दाम)।
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें
