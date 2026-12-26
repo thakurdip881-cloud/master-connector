@@ -59,6 +59,11 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - **⭐ कारखाना कोने का बटन (26-12, 1.404):** kaarkhana.js `corner()` — ऊपर दाएँ `#kkCorner` (सुनहरा, धीमी चमक), header का margin-right बटन जितना, ताकि कुछ न ढके। "सॉफ़्टवेयर पेज" बोलना फिर से पुराने 💻 swBtn पेज को (कारखाना सिर्फ़ "कारखाना"/"कोड लैब")।
 - **📱 फ़ोन वाला AI (26-12, 1.405):** dimaag.js phoneai — पुराना "dm_small_day" (पुल से पहले ही दिन भर का निशान) हटाया; अब `dm_small_try` दिन में 3 कोशिश, qwen2.5:0.5b पहले से हो तो सीधे, भारी दिमाग़ `keep_alive:0` से हटाकर, फ़ेल हो तो `la_diag` में असली कारण (pull.log की आख़िरी लाइन, free -m, ollama list) — 30% Partner की काम-सूची के नतीजे में दिखता है।
 - **📘 हर पेज का ब्लूप्रिंट + 🩹 फ़ोन AI (26-12 दोपहर, 1.406):** kaarkhana.js `bpAuto/bpMake/bpOpen` — जिसका ब्लूप्रिंट नहीं, उसका कोड AI को पढ़ाकर JSON (kya_hai, hisse, kaise_chalega, kaise_bana, tootne_par, kahan); `kk_bp`/`kk_grp`। `SELF` = कारखाने का अपना। ब्लूप्रिंट पेज में टैब 🔟 (#j)। dimaag.js phoneai: ol.log में SIGSEGV/panic/Load failed मिले तो दिन में एक बार `apt-get --only-upgrade ollama` + सर्वर दोबारा (`dm_upg_day`)। असली कारण Tecno की जाँच से मिला: सर्वर दिमाग़ खोलते ही टूटता था।
+- **🧠 याद + 👥 बैठक + 🤖 कोने का बॉक्स (26-12 दोपहर, 1.407):**
+  - याद: Dip `tools/gyan_banao.py` हर ऐप-फ़ाइल के ऊपर की हिंदी जानकारी से `assets/gyan-app.json` (117 फ़ाइलें) बनाता है; dip-ai-apk.yml हर APK से पहले चलाता है। index.html `gyanCtx` अब दोनों (gyan-system.json + gyan-app.json) से 5 हिस्से; aibox.js (मैनेजर/AI बॉक्स), mandal.js, konabox.js सबमें।
+  - बैठक: `mandal.js` — सवाल पर 4 लोग (मैनेजर·खोजी·कारीगर·योजना), manch.js `gem` (Gemini + Google खोज); sabha.js give() में; 'मीटिंग मोड बंद/चालू'। स्क्रीन: 'स्क्रीन बड़ा करो/पूरी स्क्रीन/छोटा/पहले जैसा' (`sab_fs`)।
+  - कोने का बॉक्स: `konabox.js` (#konaBox) — #kkScr/#sabhaScr/#khudScr खुले हों तो; setWork + DipKhudLive की लाइनें; सवाल → DipDimaag.kit.ai। ⚠️ पहले गलती से इसे aibox.js नाम दिया था (असली AI बॉक्स पर लिखा जाता) — भेजने से पहले पकड़ा, असली वापस, नया नाम konabox.js।
+  - 403: index.html `mc403` — मालिक के फ़ोन की मंज़ूरी बाकी हो तो साफ़ बताता है।
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें
