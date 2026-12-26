@@ -57,6 +57,7 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - **💻 3D कारखाना (26-12, 1.402):** `kaarkhana.js` — लिंक (YouTube सीधे Gemini file_data; Facebook/बाकी का og:title/description) या 📎 वीडियो/फ़ोटो (A.pickMedia → onMedia पकड़ना → A.askMedia) → JSON ब्लूप्रिंट (naam, kya_dikha, kya_banega, hisse, kaise_chalega, hukm) → स्क्रीन पर कार्ड → hukm + 3D नियम DipKhud.make को। 3 इंजन: flash → flash-lite (हर चाबी) → RELAY; khud.js भी `live_({eng})` भेजता है। ब्लूप्रिंट `kk_bp[टूल id]` में।
 - **🧰 3 रूप (26-12, 1.403):** kaarkhana.js `RUP` — एक ब्लूप्रिंट से 3 DipKhud.make (हुक्म में "[रूप N/3 · G…]"); रूप 2-3 `{quiet, noOpen}` (khud.js में make का तीसरा हिस्सा opt, कतार में `nq`)। सूची: groups() निशान से जोड़ता है; 🔁 = openG(next), याद `kk_rcur`; ब्लूप्रिंट `kk_grp`।
 - **⭐ कारखाना कोने का बटन (26-12, 1.404):** kaarkhana.js `corner()` — ऊपर दाएँ `#kkCorner` (सुनहरा, धीमी चमक), header का margin-right बटन जितना, ताकि कुछ न ढके। "सॉफ़्टवेयर पेज" बोलना फिर से पुराने 💻 swBtn पेज को (कारखाना सिर्फ़ "कारखाना"/"कोड लैब")।
+- **📱 फ़ोन वाला AI (26-12, 1.405):** dimaag.js phoneai — पुराना "dm_small_day" (पुल से पहले ही दिन भर का निशान) हटाया; अब `dm_small_try` दिन में 3 कोशिश, qwen2.5:0.5b पहले से हो तो सीधे, भारी दिमाग़ `keep_alive:0` से हटाकर, फ़ेल हो तो `la_diag` में असली कारण (pull.log की आख़िरी लाइन, free -m, ollama list) — 30% Partner की काम-सूची के नतीजे में दिखता है।
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें
