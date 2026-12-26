@@ -1,0 +1,205 @@
+<!-- नाम: डिप मास्टर एआई -->
+<!DOCTYPE html>
+<html lang="hi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>डिप मास्टर एआई</title><script>window.App={save:function(k,v){try{localStorage.setItem("kt_"+k,JSON.stringify(v===undefined?null:v))}catch(e){}return Promise.resolve(1)},load:function(k){try{return Promise.resolve(JSON.parse(localStorage.getItem("kt_"+k)))}catch(e){return Promise.resolve(null)}},copy:function(t){try{navigator.clipboard.writeText(String(t))}catch(e){}return Promise.resolve(1)},say:function(t){try{var u=new SpeechSynthesisUtterance(String(t));u.lang="hi-IN";speechSynthesis.speak(u)}catch(e){}return Promise.resolve(1)},ask:function(){return Promise.resolve("यह AI वाला हिस्सा सिर्फ़ 30% Partner ऐप के अंदर चलता है।")}};</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>डिप मास्टर एआई</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body { background-color: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+  .phone-frame { width: 360px; background-color: #1e293b; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; height: 640px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); overflow: hidden; border: 4px solid #334155; }
+  header { text-align: center; padding-bottom: 12px; border-bottom: 2px solid #334155; margin-bottom: 12px; }
+  h1 { font-size: 22px; color: #38bdf8; font-weight: bold; }
+  p.sub { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+  .content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+  .panel { background-color: #0f172a; border-radius: 12px; padding: 12px; border: 1px solid #334155; }
+  .panel h2 { font-size: 16px; color: #facc15; margin-bottom: 8px; }
+  label { font-size: 14px; color: #cbd5e1; display: block; margin-bottom: 4px; }
+  input, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background-color: #1e293b; color: #fff; font-size: 16px; margin-bottom: 8px; }
+  textarea { resize: none; height: 80px; }
+  button { width: 100%; padding: 14px; border-radius: 10px; border: none; background-color: #2563eb; color: white; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 6px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+  button:active { background-color: #1d4ed8; transform: scale(0.98); }
+  .btn-green { background-color: #16a34a; }
+  .btn-green:active { background-color: #15803d; }
+  .btn-red { background-color: #dc2626; }
+  .btn-red:active { background-color: #b91c1c; }
+  .output-box { background-color: #1e293b; padding: 10px; border-radius: 8px; border: 1px solid #475569; font-size: 14px; color: #e2e8f0; margin-top: 8px; min-height: 50px; white-space: pre-wrap; line-height: 1.4; }
+  .nav { display: flex; gap: 6px; margin-bottom: 12px; }
+  .nav button { padding: 8px; font-size: 14px; background-color: #334155; margin-top: 0; }
+  .nav button.active { background-color: #2563eb; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <header>
+    <h1>डिप मास्टर एआई</h1>
+    <p class="sub">आपकी हर समस्या का सरल डिजिटल समाधान</p>
+  </header>
+
+  <div class="nav">
+    <button id="nav1" class="active" onclick="switchTab(1)">AI सवाल</button>
+    <button id="nav2" onclick="switchTab(2)">लेखा जोखा</button>
+    <button id="nav3" onclick="switchTab(3)">जानकारी</button>
+  </div>
+
+  <div class="content">
+    <div id="tab1" class="panel">
+      <h2>एआई से पूछें</h2>
+      <label for="userQuestion">यहाँ अपना सवाल लिखें:</label>
+      <textarea id="userQuestion" placeholder="उदाहरण: अच्छी सेहत के लिए क्या करें?"></textarea>
+      <button onclick="askAI()">जवाब ढूँढें</button>
+      <label style="margin-top: 10px;">एआई का जवाब:</label>
+      <div id="aiOutput" class="output-box">अभी कोई जवाब नहीं आया।</div>
+      <button class="btn-green" onclick="copyAnswer()">जवाब कॉपी करें</button>
+    </div>
+
+    <div id="tab2" class="panel hidden">
+      <h2>रोज़ाना हिसाब</h2>
+      <label for="itemDesc">विवरण (किस चीज़ का खर्च):</label>
+      <input type="text" id="itemDesc" placeholder="जैसे: दूध का खर्च">
+      <label for="itemPrice">रुपये:</label>
+      <input type="number" id="itemPrice" placeholder="राशि लिखें">
+      <button class="btn-green" onclick="saveRecord()">हिसाब सुरक्षित करें</button>
+      <label style="margin-top: 10px;">पुराना हिसाब:</label>
+      <div id="recordOutput" class="output-box">कोई हिसाब नहीं है।</div>
+      <button class="btn-red" onclick="clearRecords()">सारा हिसाब मिटाएँ</button>
+    </div>
+
+    <div id="tab3" class="panel hidden">
+      <h2>टूल की जानकारी</h2>
+      <p style="font-size: 14px; color: #94a3b8; line-height: 1.6;">
+        यह टूल बिना किसी खाते या चाबी के चलता है। आपका हिसाब सुरक्षित तरीके से इस फोन में ही रहता है।
+      </p>
+      <button style="margin-top: 20px;" onclick="speakWelcome()">आवाज़ सुनें</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const switchTab = (tabNum) => {
+    const t1 = document.getElementById('tab1');
+    const t2 = document.getElementById('tab2');
+    const t3 = document.getElementById('tab3');
+    const n1 = document.getElementById('nav1');
+    const n2 = document.getElementById('nav2');
+    const n3 = document.getElementById('nav3');
+
+    if (t1) t1.classList.add('hidden');
+    if (t2) t2.classList.add('hidden');
+    if (t3) t3.classList.add('hidden');
+    if (n1) n1.classList.remove('active');
+    if (n2) n2.classList.remove('active');
+    if (n3) n3.classList.remove('active');
+
+    const targetTab = document.getElementById('tab' + tabNum);
+    const targetNav = document.getElementById('nav' + tabNum);
+    if (targetTab) targetTab.classList.remove('hidden');
+    if (targetNav) targetNav.classList.add('active');
+  };
+
+  const askAI = async () => {
+    const qBox = document.getElementById('userQuestion');
+    const outBox = document.getElementById('aiOutput');
+    if (!qBox || !outBox) return;
+
+    const sawal = qBox.value.trim();
+    if (!sawal) {
+      outBox.innerText = "कृपया पहले ऊपर डिब्बे में अपना सवाल लिखें।";
+      return;
+    }
+
+    outBox.innerText = "रुकिए, जवाब लाया जा रहा है...";
+    
+    try {
+      const jawab = await App.ask(sawal);
+      if (jawab) {
+        outBox.innerText = jawab;
+        App.say("जवाब मिल गया है");
+      } else {
+        outBox.innerText = "माफ़ कीजिए, अभी एआई से जवाब नहीं मिला।";
+      }
+    } catch (e) {
+      outBox.innerText = "तकनीकी त्रुटि के कारण जवाब नहीं मिला।";
+    }
+  };
+
+  const copyAnswer = async () => {
+    const outBox = document.getElementById('aiOutput');
+    if (!outBox) return;
+    const text = outBox.innerText;
+    if (text && text !== "अभी कोई जवाब नहीं आया।" && !text.includes("रुकिए")) {
+      await App.copy(text);
+      App.say("जवाब कॉपी हो गया");
+    } else {
+      App.say("कॉपी करने के लिए कोई सही जवाब नहीं है");
+    }
+  };
+
+  const saveRecord = async () => {
+    const descInput = document.getElementById('itemDesc');
+    const priceInput = document.getElementById('itemPrice');
+    if (!descInput || !priceInput) return;
+
+    const desc = descInput.value.trim();
+    const price = priceInput.value.trim();
+
+    if (!desc || !price) {
+      App.say("कृपया विवरण और रुपये दोनों भरें");
+      return;
+    }
+
+    let puranaData = await App.load('hisab_data', []);
+    if (!Array.isArray(puranaData)) {
+      puranaData = [];
+    }
+
+    puranaData.push({ vivran: desc, rupaye: price });
+    await App.save('hisab_data', puranaData);
+    
+    descInput.value = '';
+    priceInput.value = '';
+    
+    App.say("हिसाब सुरक्षित हो गया");
+    loadRecordsDisplay();
+  };
+
+  const loadRecordsDisplay = async () => {
+    const recordOutput = document.getElementById('recordOutput');
+    if (!recordOutput) return;
+
+    let data = await App.load('hisab_data', []);
+    if (!Array.isArray(data) || data.length === 0) {
+      recordOutput.innerText = "कोई हिसाब नहीं है।";
+      return;
+    }
+
+    let text = "";
+    data.forEach((item, index) => {
+      if (item && item.vivran && item.rupaye) {
+        text += (index + 1) + ". " + item.vivran + ": ₹" + item.rupaye + "\n";
+      }
+    });
+
+    recordOutput.innerText = text ? text.trim() : "कोई हिसाब नहीं है।";
+  };
+
+  const clearRecords = async () => {
+    await App.save('hisab_data', []);
+    loadRecordsDisplay();
+    App.say("सारा हिसाब मिटा दिया गया है");
+  };
+
+  const speakWelcome = () => {
+    App.say("डिप मास्टर एआई टूल में आपका स्वागत है");
+  };
+
+  window.onload = () => {
+    loadRecordsDisplay();
+  };
+</script>
+
+</body>
+</html>
