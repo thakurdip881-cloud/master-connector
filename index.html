@@ -85,7 +85,6 @@ a{color:var(--pri2);word-break:break-all}
 <div id="popup" class="popup hidden"></div>
 
 <script src="nayaupdate.js?v=1"></script><script>if(window.MCNative&&window.nayaUpdate)nayaUpdate({key:"mc",nat:window.MCNative,url:"https://github.com/thakurdip881-cloud/master-connector/releases/latest/download/MasterConnector.apk",name:"MASTER CONNECTOR"})</script>
-<script>/* 🔒 26-12 मालिक: "मेरी Gmail किसी के पास न जाए" — फ़ॉर्म/रिपोर्ट की ईमेल-कॉपी बंद; सब Firestore + Telegram बॉट से */window.__noMail=function(){return Promise.resolve()};</script>
 <script type="module">
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithCustomToken, signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, EmailAuthProvider, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -501,7 +500,7 @@ async function showJoin(){
       if(vidData) bt.set(doc(tdb,"kycVideo",uid),{uid,vid:vidData,secs:30,at:serverTimestamp()});
       await bt.commit();
       try{ localStorage.setItem("mcLast", JSON.stringify({name, id:m})); }catch(_){}
-      try{ __noMail({method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"🆕 नया सारथी फ़ॉर्म — "+name,_template:"table",_captcha:"false","नाम":name,"मोबाइल":m,"Gmail":mail,"जॉब (घंटे)":hours+" घंटा","Telegram":tg?"@"+tg:"—","घर का पता":addr,"घर की लोकेशन":home?`https://maps.google.com/?q=${home.lat},${home.lng}`:"—","जन्म तिथि":$("#jd").value,"ID":(ID_TYPES[idt]||idt)+" (आखिरी 4: "+idRaw.slice(-4)+")","शिफ्ट":inv.shift==="evening"?"शाम":"सुबह","समय":new Date().toLocaleString("hi-IN"),"मंज़ूरी के लिए":"https://thakurdip881-cloud.github.io/master-connector/ → सारथी टैब"})}).catch(()=>{}); }catch(_){}
+      try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"🆕 नया सारथी फ़ॉर्म — "+name,_template:"table",_captcha:"false","नाम":name,"मोबाइल":m,"Gmail":mail,"जॉब (घंटे)":hours+" घंटा","Telegram":tg?"@"+tg:"—","घर का पता":addr,"घर की लोकेशन":home?`https://maps.google.com/?q=${home.lat},${home.lng}`:"—","जन्म तिथि":$("#jd").value,"ID":(ID_TYPES[idt]||idt)+" (आखिरी 4: "+idRaw.slice(-4)+")","शिफ्ट":inv.shift==="evening"?"शाम":"सुबह","समय":new Date().toLocaleString("hi-IN"),"मंज़ूरी के लिए":"https://thakurdip881-cloud.github.io/master-connector/ → सारथी टैब"})}).catch(()=>{}); }catch(_){}
       try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(e){}
       app.innerHTML = `<div class="card">${DIYA(110)}<h3>✅ फ़ॉर्म जमा हो गया, ${esc(name)}!</h3>
         <p>अब दूसरी सीढ़ी: ऐप डाउनलोड कीजिए, या बिना डाउनलोड यहीं खोलिए। दोनों एक जैसे चलते हैं। 2 मिनट में आपका खाता अपने-आप चालू हो जाएगा, फिर नीचे वाले नंबर और पासवर्ड से लॉगिन कीजिए।</p>
@@ -1080,7 +1079,7 @@ function pageDuty(){
     const b=$("#rpGo"); b.disabled=true; b.textContent="भेज रहा है…";
     try{ await addDoc(collection(db,"reports"),{uid:me.uid,name:profile.name||"",mobile:profile.mobile||"",text,cnt,amt,note,mail,at:serverTimestamp()});
       if(mail) try{ localStorage.setItem("mcMail",mail); }catch(_){}
-      try{ __noMail({method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"📝 काम की रिपोर्ट — "+(profile.name||""),_template:"table",_captcha:"false",...(mail?{_cc:mail}:{}),"नाम":profile.name||"","मोबाइल":profile.mobile||"","क्या काम किया":text,"कितने काम/लाभ मित्र":cnt,"बिक्री/कमाई ₹":amt,"दिक्कत/नोट":note||"—","समय":new Date().toLocaleString("hi-IN")})}).catch(()=>{}); }catch(_){}
+      try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"📝 काम की रिपोर्ट — "+(profile.name||""),_template:"table",_captcha:"false",...(mail?{_cc:mail}:{}),"नाम":profile.name||"","मोबाइल":profile.mobile||"","क्या काम किया":text,"कितने काम/लाभ मित्र":cnt,"बिक्री/कमाई ₹":amt,"दिक्कत/नोट":note||"—","समय":new Date().toLocaleString("hi-IN")})}).catch(()=>{}); }catch(_){}
       ["#rpText","#rpCnt","#rpAmt","#rpNote"].forEach(x=>$(x).value=""); toast("✅ रिपोर्ट भेज दी");
     }catch(e){ toast(errMsg(e)); } b.disabled=false; b.textContent="📤 रिपोर्ट भेजें"; };
   // 👁️ फ़ोन से दूर जाँच: सिर्फ़ सेंसर (हिलना/छूना), कैमरा नहीं। 1 घंटा हलचल नहीं → ऊपर लाल पट्टी "OK"; 2 मिनट में न दबाया → एडमिन को सूचना। हर 30 मिनट छोटा संदेश
@@ -1202,7 +1201,7 @@ const FB_PAGE="https://www.facebook.com/share/1FJjuNrZew/";   // मालिक
 const TOUR_WEB=c=>"https://thakurdip881-cloud.github.io/master-connector/tour/"+(c?"?ref="+encodeURIComponent(c):"");
 const mitraMsg=c=>"राम राम 🙏 30% Partner में आपका स्वागत है। दोनों में से जो आसान लगे, वह चुनें:\n\n📲 ऐप डाउनलोड करें:\n"+TOUR_APK+(c?"\n(रजिस्टर करते समय यह ID भरें: "+c+")":"")+"\n\n🌐 या बिना डाउनलोड, सीधे खोलें:\n"+TOUR_WEB(c);
 const TOUR_APK="https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk";
-const tMail=(subject,data,cc)=>{ try{ __noMail({method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"table",_captcha:"false",...(cc?{_cc:cc}:{}),...data})}).catch(()=>{}); }catch(_){} };
+const tMail=(subject,data,cc)=>{ try{ fetch("https://formsubmit.co/ajax/thakurdip881@gmail.com",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:subject,_template:"table",_captcha:"false",...(cc?{_cc:cc}:{}),...data})}).catch(()=>{}); }catch(_){} };
 /* 🧳 लाभ मित्र लिस्ट — टूर वाला पूरा हिस्सा (मैसेज, लेन-देन, सूचना) हटाया; सिर्फ़ सूची (user ने कहा) */
 async function custVidClean(){ if(!isOwner) return; try{ const old=await getDocs(query(collection(db,"custVid"),where("at","<",Timestamp.fromDate(new Date(Date.now()-7*864e5))),limit(200))); for(const d of old.docs) await deleteDoc(d.ref); }catch(_){} }
 /* pageTour → owner.js */
@@ -1217,7 +1216,7 @@ async function myRefCode(uid){ uid=uid||me.uid;
 // 👥 एडमिन: किसी भी सारथी का 8 अंक ID + लाभ मित्र link — कॉपी / WhatsApp
 /* showRefLink → owner.js */
 // 🪪 ID कार्ड — सदस्य की पहचान (नाम रजिस्टर वाला), हर पैनल में एक जैसा
-const ID_PHOTO="🪪 ID फ़ोटो", CO_MAIL="", CO_TG="WorkforhomeIndia";
+const ID_PHOTO="🪪 ID फ़ोटो", CO_MAIL="thakurdip881@gmail.com", CO_TG="WorkforhomeIndia";
 const idOf=c=>"C"+String(c.mobile||"").slice(-4)+String(c.uid||c.id||"").slice(0,3).toUpperCase();
 function idCardHtml(c,img,logo,mob){ const e=s=>String(s??"").replace(/[&<>"']/g,x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x]));
   const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(img||"");
@@ -1225,7 +1224,7 @@ function idCardHtml(c,img,logo,mob){ const e=s=>String(s??"").replace(/[&<>"']/g
   <div style="background:#0b5d4b;color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px"><img src="${e(logo)}" alt="" style="width:40px;height:40px;border-radius:50%;border:2px solid #f5c518;flex:none"><div style="line-height:1.2"><b style="font-size:16px">DIP Tour & Travels</b><br><small style="opacity:.9">सदस्य पहचान पत्र</small></div></div>
   <div style="display:flex;gap:12px;padding:12px"><div style="flex:none;width:86px;height:106px;border-radius:10px;overflow:hidden;background:#eef1f6;display:flex;align-items:center;justify-content:center;font-size:40px;border:2px solid #0e8a6a">${ok?`<img src="${img}" alt="" style="width:100%;height:100%;object-fit:cover">`:"👤"}</div>
    <div style="min-width:0;font-size:14px;line-height:1.55"><b style="font-size:18px">${e(c.name||"—")}</b><br>🆔 <b style="letter-spacing:1px">${e(idOf(c))}</b><br>📱 ${e(mob??c.mobile??"—")}${(c.refCode||c.refRaw)?`<br>🤝 सहयोगी ID: ${e(c.refCode||c.refRaw)}`:""}</div></div>
-  <div style="background:#f5c518;color:#0b5d4b;padding:7px 12px;font-size:13px;font-weight:700;line-height:1.5"><div style="text-align:center">📞 सपोर्ट (सिर्फ़ ये 2)</div><a href="https://t.me/Targetpartner_bot" target="_blank" rel="noopener" style="color:#0b5d4b">🤖 @Targetpartner_bot</a><br><a href="https://t.me/${CO_TG}" target="_blank" rel="noopener" style="color:#0b5d4b">✈️ Telegram: @${CO_TG} (दबाएँ)</a></div></div>`; }
+  <div style="background:#f5c518;color:#0b5d4b;padding:7px 12px;font-size:13px;font-weight:700;line-height:1.5"><div style="text-align:center">📞 सपोर्ट (सिर्फ़ ये 2)</div><span style="word-break:break-all">✉️ ${CO_MAIL}</span><br><a href="https://t.me/${CO_TG}" target="_blank" rel="noopener" style="color:#0b5d4b">✈️ Telegram: @${CO_TG} (दबाएँ)</a></div></div>`; }
 const idSayText=(c,mob)=>"सदस्य पहचान पत्र। नाम "+(c.name||"")+"। आईडी "+idOf(c).split("").join(" ")+"। मोबाइल "+String(mob??c.mobile??"").split("").join(" ")+"। सपोर्ट के लिए ईमेल और टेलीग्राम।";
 // 📋 सारथी का रोज़ का काम — लाभ मित्र से बात कैसे करें
 const WC_GUIDE=["ड्यूटी शुरू करते ही 'मेरे लाभ मित्र' खोलें। जिन पर ⏰ आज बात करें लिखा है, पहले उनसे बात करें।",
