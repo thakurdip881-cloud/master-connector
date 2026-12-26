@@ -87,4 +87,5 @@ function stl(){ const t=M.tri, buf=new ArrayBuffer(84+t.length*50), v=new DataVi
   return new Blob([buf],{type:"model/stl"}); }
 $("go").onclick=build; $("dl").onclick=()=>{ if(!M||!M.tri) build(); const a=document.createElement("a"); a.href=URL.createObjectURL(stl()); a.download=(($("t").value||"naam").trim().replace(/[^\p{L}\p{N}]+/gu,"-")||"naam")+".stl"; document.body.appendChild(a); a.click(); a.remove(); };
 document.fonts&&document.fonts.ready.then(build); setTimeout(()=>{ if(!M) build(); },600);
-</script></body></html>
+</script><a href="../system/" style="position:fixed;left:10px;bottom:12px;z-index:9;background:#0f3d6e;border:2px solid #fcd34d;color:#fff;border-radius:14px;padding:8px 10px;font:600 13px system-ui;text-decoration:none">🏗️ मेरा पूरा सिस्टम</a>
+</body></html>
