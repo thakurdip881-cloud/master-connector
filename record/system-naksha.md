@@ -57,3 +57,7 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 ## 26-12 (रात-3) — 30% Partner 1.430: MacroDroid जुड़ाव ठीक
 - MacroDroid का मैक्रो "Send Intent com.dip.partner.MC_DONE" भेजता था, पर ऐप सिर्फ़ MD_DONE सुनता था — इसलिए "जवाब नहीं आया", जुड़ाव अटकता था। अब ऐप दोनों (MC_DONE + MD_DONE) सुनता है। फ़ाइल: MainActivity.java (mdListen IntentFilter)।
 - मैक्रो सही: Trigger "Intent Received com.dip.partner.CMD" → Action "Send Intent com.dip.partner.MC_DONE"। ऐप भेजता है CMD, अब जवाब दोनों नाम से पकड़ता है।
+
+## 26-12 (रात-4) — बाय/सेल बटन हर पेज पर + बोट forward
+- ऐप: नया sauda.js — हर पेज पर 📈 बटन → बाय(हरा)/सेल(लाल) + लिखो → Firestore pLive/signals पर जाता है। हुक्म: "बाय सेल बोर्ड"/"सौदा"। फ़ाइल: ai-apk assets/sauda.js (index.html में जुड़ा)।
+- बोट: pLive/signals से नए सौदे (साफ़ करके) बाय/सेल बोर्ड ID पर भेजता है (meta/bs.lastSauda से नए ही)। फ़ाइल: telegram-bot.yml।
