@@ -87,6 +87,8 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - **🕉️ DIP Master AI नया रूप (26-12 शाम):** मालिक की तस्वीर से — सामने (splash) `dip/media/splash-om.jpg`, ऊपर गोल लोगो `dip/media/logo-om.png`, आइकन `dip/icon-*.png`, रंग केसरिया/गहरा भूरा (`dip/index.html` :root, पुराने रंग वहीं comment में), START केसरिया. APK (Dip `dip-apk/`): आइकन, splash, रंग #140800 — नया APK `dip/DIP-Master-AI.apk`. पुराना दिया: `assets/icon-7rang/diya-7rang.gif`.
 - **🕉️ बोर्ड तस्वीर जैसा (26-12 शाम):** dip/index.html — पैनल अब "जमा हुआ" (dock, PS.dock): टाइमर के नीचे, 6 बड़े डिब्बे आइकन के साथ (Balance, Target, Profit, Trade, Stake, Signal), "● READY TO START", केसरिया START, नीला READ, लाल RESET, नीला Telegram. बाकी हिसाब "📊 पूरा हिसाब" में. ⤢ = पुराना तैरता पैनल.
 - **⚠️ APK "package conflicts":** जिस फ़ोन में पुराना (PWABuilder चाबी वाला) DIP Master AI है, वहाँ एक बार पुराना हटाकर नया डालना होगा — पुरानी चाबी कहीं नहीं है. आगे के सारे अपडेट सीधे.
+- **🔐 DIP Master AI पहुँच-नियंत्रण (26-12 शाम):** मालिक: "APK जिसके पास जाए पता हो — कौन, किसने दिया; बाहर गया तो अलर्ट, बंद कर दूँ". बनाया (बिना जासूसी): रजिस्ट्रेशन में '🔗 किसने दिया' field → dipReg/<Device ID>; ऐप का सपोर्ट/रजिस्ट्रेशन बटन @Targetpartner_bot (/start dm_<Device ID>) जो फ़ोन को उस Telegram से जोड़ता है; अनजान/2-घंटे-में-न-जुड़े पर मालिक को अलर्ट; मालिक "बंद/चालू DIP-XXXX" से फ़ोन में ऐप बंद/चालू. फ़ाइल: dip/index.html (dipRegSave, openBot), telegram-bot.yml, firestore.rules (dipReg, dipGiven).
+- **🚫 नहीं बनाया (26-12):** किसी के फ़ोन की लोकेशन हमेशा-ऑन, और बिना बताए उसका स्क्रीन देखना — Claude ने मना किया. सपोर्ट (कॉल/WhatsApp/वॉइस) सब Telegram से ही.
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें

@@ -410,6 +410,7 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
   <label><span id="rAppL">गेम / App</span> <span class="req">*</span></label><select id="rApp"><option value="">चुनें</option></select>
   <input id="rUid" type="hidden">
   <label><span data-i="fCity"></span> <span class="req">*</span></label><input id="rCity" data-ip="phCity">
+  <label>🔗 यह ऐप आपको किसने दिया? (नाम या Telegram) <span class="req">*</span></label><input id="rFrom" placeholder="जैसे: रमेश / @ramesh">
   <label><span id="rPinL">अपना PIN बनाएँ (4 अंक)</span> <span class="req">*</span></label><input id="rPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
   <label><span id="rPin2L">PIN दोबारा डालें</span> <span class="req">*</span></label><input id="rPin2" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
   <div class="consent" id="consentTxt"></div>
@@ -857,7 +858,7 @@ function buildSupport(){
   if(SUPPORT.phone) A.push(`<a class="sLink" style="background:#d9b46e;color:#0f2420" href="tel:${SUPPORT.phone}">📞 कॉल करें</a>`);
   $('supLinks').innerHTML=A.length?A.join(''):'<div class="faq">अभी कोई Support संपर्क नहीं जोड़ा गया। कोड में <b style="display:inline">ADD-7 → SUPPORT</b> में अपना WhatsApp / Telegram / Email भरें।</div>';
 }
-$('supBtn').onclick=()=>{ if(SUPPORT.telegram){ const u='https://t.me/'+SUPPORT.telegram; let w=null; try{ w=window.open(u,'_blank'); }catch(e){} if(!w) location.href=u; return; }
+$('supBtn').onclick=()=>{ openBot(); return; if(SUPPORT.telegram){ const u='https://t.me/'+SUPPORT.telegram; let w=null; try{ w=window.open(u,'_blank'); }catch(e){} if(!w) location.href=u; return; }
  buildSupport(); hideRegUI(); const r=regData(); if(r&&!$('supValid').innerHTML) $('supValid').innerHTML='👤 '+r.name+' · Device: <b>'+r.device+'</b>'; $('supModal').classList.add('show'); };
 $('supClose').onclick=()=>$('supModal').classList.remove('show');
 $('supReg').onclick=()=>{ if(regData()){ $('supReg').style.display='none'; return; } $('supModal').classList.remove('show'); askReg(); };
@@ -947,6 +948,14 @@ function unlock(exp){ $('lock').style.display='none'; $('supValid').innerHTML='D
 let REG_ON=true;
 /* 📊 22-12: सारथी/लाभ मित्र के लिंक से आए तो उनका ID (?ref=) रजिस्ट्रेशन संदेश में — मालिक को पता चले किसके ज़रिए आया */
 const BREF=(()=>{ let r=''; try{ r=(new URLSearchParams(location.search).get('ref')||localStorage.getItem('dip_ref')||'').replace(/[^A-Za-z0-9]/g,'').slice(0,30); if(r) localStorage.setItem('dip_ref',r); }catch(e){} return r; })();
+/* 🔐 26-12 (मालिक: "APK जिसके पास जाए उसका मेरे पास पता हो — असली में कौन है, किसने दिया; बाहर गया तो अलर्ट, मैं बंद कर दूँ"):
+   रजिस्ट्रेशन → dipReg/<Device ID> (नाम, मोबाइल, Telegram, शहर, किसने दिया) + ऐप का Telegram बटन/रजिस्ट्रेशन → @Targetpartner_bot (start=dm_<Device ID>).
+   बॉट उस Telegram को इस फ़ोन से जोड़ता है; जिसे बॉट ने APK नहीं दिया और जो टीम/लाभ मित्र नहीं — मालिक को "⚠️ अनजान के पास पहुँचा" + "बंद DIP-…" से बंद. */
+const DIP_BOT='Targetpartner_bot';
+function openBot(){ const u='https://t.me/'+DIP_BOT+'?start=dm_'+deviceId(); let w=null; try{ w=window.open(u,'_blank'); }catch(e){} if(!w) location.href=u; }
+function dipRegSave(d){ try{ const f={}, put=(k,v)=>{ v=String(v||'').slice(0,80); if(v) f[k]={stringValue:v}; };
+  put('name',d.name); put('mobile',d.mobile); put('tg',d.tg); put('city',d.city); put('from',d.from); put('ref',BREF); put('at',new Date().toISOString());
+  fetch('https://firestore.googleapis.com/v1/projects/'+MC_PROJECT+'/databases/(default)/documents/dipReg/'+encodeURIComponent(deviceId())+'?key='+MC_CFG.apiKey,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:f})}).catch(()=>{}); }catch(e){} }
 function openTG(text){
   // पहले सीधे Telegram ऐप खोलें (tg://) — इससे काली स्क्रीन नहीं आती; ऐप न हो तो t.me लिंक
   const user=SUPPORT.telegram, web='https://t.me/'+user+(text?'?text='+encodeURIComponent(text):'');
@@ -972,8 +981,10 @@ function showReg(){
   $('regBtn').onclick=()=>{
     const d={name:$('rName').value.trim(),mobile:$('rMobile').value.trim(),wa:$('rWa').value.trim(),
              tg:$('rTg').value.trim(),city:$('rCity').value.trim(),app:$('rApp').value,uid:$('rUid').value.trim(),gender:($('rGen').querySelector('.on')||{}).dataset?.g||''};
-    const err=d.name.length<2?(RL()==='en'?'Enter your full name':'पूरा नाम भरें'):!d.gender?(RL()==='en'?'Select gender':'Gender चुनें'):!/^[6-9]\d{9}$/.test(d.mobile)?L('eMobile'):!/^@?[A-Za-z0-9_]{5,32}$/.test(d.tg)?L('eTg'):
+    let err=d.name.length<2?(RL()==='en'?'Enter your full name':'पूरा नाम भरें'):!d.gender?(RL()==='en'?'Select gender':'Gender चुनें'):!/^[6-9]\d{9}$/.test(d.mobile)?L('eMobile'):!/^@?[A-Za-z0-9_]{5,32}$/.test(d.tg)?L('eTg'):
       !d.app?(RL()==='en'?'Select game / app':'गेम / App चुनें'):d.city.length<2?(RL()==='en'?'Enter city / state':'शहर / राज्य भरें'):!/^\d{4}$/.test($('rPin').value)?(RL()==='en'?'Create a 4-digit PIN':'4 अंक का PIN बनाएँ'):$('rPin').value!==$('rPin2').value?(RL()==='en'?'Both PINs must match':'दोनों PIN एक जैसे होने चाहिए'):(d.wa&&!/^[6-9]\d{9}$/.test(d.wa))?L('eWa'):'';
+    d.from=($('rFrom').value||'').trim().slice(0,60);
+    if(!err && d.from.length<2 && !BREF) err=(RL()==='en'?'Who gave you this app? Enter name or Telegram':'यह ऐप किसने दिया — नाम या Telegram भरें');
     if(err){ $('regMsg').innerHTML='<span class="loss">'+err+'</span>'; return; }
     $('regMsg').innerHTML='';
     if(d.tg[0]!=='@') d.tg='@'+d.tg;
@@ -986,7 +997,8 @@ function showReg(){
     pinSet($('rPin').value); $('rPin').value=$('rPin2').value='';
     store('dip_reg',JSON.stringify(d)); if(d.uid) store('dip_uid',d.uid); if(d.app) store('dip_app',d.app); uidShow(); apLabel();
     afterReg(); closeReg(); hideRegUI();
-    setTimeout(()=>openTG(msg),150);
+    dipRegSave(d);   // 🔐 26-12 मालिक: कौन है, किसने दिया — सर्वर (dipReg) में, बॉट मालिक को बताता है
+    setTimeout(()=>openBot(),150);
   };
 }
 function afterReg(){ if(LICENSE_ON) initLock(); else $('lock').style.display='none'; }
