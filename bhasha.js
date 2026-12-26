@@ -1,5 +1,5 @@
 /* 🌐 भाषा चुनना (26-12 दोपहर मालिक: "सारथी और लाभ मित्र को ऑप्शन दो कि वो भाषा चुन सकें — हिंदी, English, मराठी")
-   • दाएँ किनारे, "🔍 बड़ा" बटन के ठीक ऊपर 🌐 बटन → हिंदी / English / मराठी. चुनी भाषा उस फ़ोन में याद रहती है.
+   • ऊपर की रंगीन पट्टी में दाएँ 🌐 बटन (पेज के साथ ऊपर जाता है, किसी डिब्बे को नहीं ढकता) → हिंदी / English / मराठी. चुनी भाषा उस फ़ोन में याद रहती है.
    • English/मराठी चुनने पर: स्क्रीन पर दिख रहे हिंदी शब्द (बटन, शीर्षक, लिखावट, खाली डिब्बों के इशारे) एक साथ AI से बदलवाए जाते हैं
      (अपना मुफ़्त सर्वर dip-tg-bot, Gemini हल्का) और उसी फ़ोन में सँभाल लिए जाते हैं — दोबारा वही शब्द आए तो AI नहीं लगता, डेटा नहीं.
    • नया हिस्सा खुले तो वह भी अपने-आप बदलता है. "हिंदी" दबाते ही सब पहले जैसा.
@@ -20,7 +20,7 @@
   // 🔘 बटन
   function ui() {
     if (document.getElementById('bhBox')) return; const b = document.createElement('div'); b.id = 'bhBox';
-    b.innerHTML = '<style>#bhBox{position:fixed;right:4px;top:calc(46% - 50px);z-index:9000;font:600 13px system-ui,sans-serif;display:flex;flex-direction:column;align-items:flex-end}#bhBox>button{border:2px solid #facc15;background:#0f3d6e;color:#fff;border-radius:14px;padding:6px 7px;box-shadow:0 2px 8px rgba(0,0,0,.4)}#bhM{display:none;margin-top:6px;background:#0f1b33;border:1px solid #3b5583;border-radius:12px;padding:6px}#bhM button{display:block;width:100%;margin:3px 0;padding:9px 14px;border-radius:10px;border:1px solid #3b5583;background:#1c2c4b;color:#fff;font:inherit;text-align:left}#bhM button.on{background:#16a34a;border-color:#16a34a}#bhS{display:none;margin-top:4px;background:#0f1b33;color:#fde68a;border-radius:10px;padding:4px 8px;font-size:12px}</style>'
+    b.innerHTML = '<style>#bhBox{position:absolute;right:10px;top:calc(env(safe-area-inset-top,0px) + 19px);z-index:9000;font:600 13px system-ui,sans-serif;display:flex;flex-direction:column;align-items:flex-end}#bhBox>button{border:2px solid #facc15;background:#0f3d6e;color:#fff;border-radius:14px;padding:6px 7px;box-shadow:0 2px 8px rgba(0,0,0,.4)}#bhM{display:none;margin-top:6px;background:#0f1b33;border:1px solid #3b5583;border-radius:12px;padding:6px}#bhM button{display:block;width:100%;margin:3px 0;padding:9px 14px;border-radius:10px;border:1px solid #3b5583;background:#1c2c4b;color:#fff;font:inherit;text-align:left}#bhM button.on{background:#16a34a;border-color:#16a34a}#bhS{display:none;margin-top:4px;background:#0f1b33;color:#fde68a;border-radius:10px;padding:4px 8px;font-size:12px}</style>'
       + '<button id="bhB" aria-label="भाषा / Language">🌐 ' + NAME[lang] + '</button><div id="bhM">' + Object.keys(NAME).map(k => '<button data-l="' + k + '">' + NAME[k] + '</button>').join('') + '</div><div id="bhS"></div>';
     document.body.appendChild(b);
     b.querySelector('#bhB').onclick = () => { const m = b.querySelector('#bhM'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; mark(); };
