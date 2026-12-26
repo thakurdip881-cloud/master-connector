@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📘 सारे सॉफ़्टवेयर — Blueprint और Pipeline</title>
+<style>
+  :root{ --bg:#0b1220; --card:#0f1d3a; --line:#2b3f66; --txt:#eef4ff; --mut:#aab8d4; --gold:#fde047; --grn:#22c55e; --org:#f59e0b; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--txt); font:17px/1.6 system-ui,'Noto Sans Devanagari',sans-serif; padding:14px; }
+  h1{ font-size:22px; margin:6px 0 4px; }
+  .sub{ color:var(--mut); font-size:15px; margin-bottom:14px; }
+  .big body,body.big{ font-size:20px; }
+  .bar{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .bar button{ font:inherit; font-weight:700; background:#1c2c4b; color:#fff; border:1px solid var(--line); border-radius:12px; padding:8px 14px; min-height:44px; }
+  details{ background:var(--card); border:1px solid var(--line); border-radius:14px; margin-bottom:12px; overflow:hidden; }
+  summary{ list-style:none; cursor:pointer; padding:14px; font-size:19px; font-weight:800; display:flex; align-items:center; gap:10px; }
+  summary::-webkit-details-marker{ display:none; }
+  summary .v{ margin-left:auto; font-size:13px; font-weight:600; color:#0b1220; background:var(--grn); border-radius:20px; padding:3px 10px; }
+  .body{ padding:0 14px 14px; }
+  h3{ font-size:16px; margin:14px 0 4px; color:var(--gold); }
+  p,li{ margin:4px 0; }
+  ul{ padding-left:20px; margin:4px 0; }
+  .mut{ color:var(--mut); font-size:15px; }
+  .pipe{ background:#0b1730; border:1px dashed var(--line); border-radius:10px; padding:10px; margin:6px 0; }
+  .pipe b{ color:var(--grn); }
+  .cp{ display:flex; align-items:center; gap:8px; background:#0b1730; border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin:6px 0; }
+  .cp code{ flex:1; min-width:0; overflow-wrap:anywhere; font-family:ui-monospace,monospace; font-size:14px; color:#cfe3ff; }
+  .cp button{ font:inherit; font-weight:700; background:var(--grn); color:#06240f; border:0; border-radius:9px; padding:7px 12px; white-space:nowrap; }
+  .fix{ border-left:3px solid var(--org); padding-left:10px; }
+  .foot{ color:var(--mut); font-size:14px; margin-top:18px; text-align:center; }
+</style>
+</head>
+<body>
+<h1>📘 सारे सॉफ़्टवेयर — Blueprint और Pipeline</h1>
+<div class="sub">हर सॉफ़्टवेयर का अलग खाना — क्या है · कैसे चलता है · कौन-सी फ़ाइलें · pipeline (बनना→जाँच→चढ़ना→दिखना) · कैसे ठीक करें। नाम दबाकर खोलिए।</div>
+<div class="bar">
+  <button onclick="document.querySelectorAll('details').forEach(d=>d.open=true)">सब खोलो</button>
+  <button onclick="document.querySelectorAll('details').forEach(d=>d.open=false)">सब बंद करो</button>
+  <button onclick="document.body.classList.toggle('big')">बड़ा अक्षर</button>
+</div>
+
+<!-- 1 -->
+<details open>
+  <summary>🤝 30% Partner <span class="v">v1.429</span></summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>आपका मुख्य AI साथी ऐप — यहीं से सब कुछ चलता है: बात करना, हुक्म देना, बाकी काम, कमियाँ, कोना वाला गुरु जी, लोकल/ऑनलाइन AI, पास मोड।</p>
+    <h3>कैसे चलता है</h3>
+    <ul>
+      <li>अंदर कई छोटे दिमाग (JS modules): <span class="mut">aibox (बात का दिमाग), dimaag (खुद सोचने वाला), sthaniya (फ़ोन वाला लोकल AI), konabox (कोना गुरु जी), baki (बाकी काम), kami (कमियाँ)</span></li>
+      <li>ऑनलाइन AI पहले, न चले तो फ़ोन वाला (बिना नेट) — जवाब पर "📱 बिना नेट" लिखा आता है।</li>
+      <li>फ़ोनों में साझा डेटा Firestore से; ऐप GitHub Pages से चलता है (TWA)।</li>
+    </ul>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">repo <b>Dip</b> → ai-apk/app/src/main/assets/ (सब JS), java/com/dip/ai/ (नेटिव — WhatsApp, आवाज़, Termux)</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> Dip की main में बदलाव push → <b>जाँच+बनना:</b> workflow "DIP AI APK" → ai-apk-out ब्रांच पर DIP-AI-v1.(नया).apk → <b>चढ़ना:</b> MC के apps/30-Partner.apk + apps/versions.json में "partner" → <b>दिखना:</b> Pages पर जाते ही ऐप अपने-आप अपडेट।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>assets का सही JS बदलो → Dip में push → workflow हरा हो → APK MC में चढ़ाओ, versions बढ़ाओ। हर बदलाव 3 बार जाँचकर।</p>
+    <div class="cp"><code>thakurdip881-cloud/Dip → ai-apk/app/src/main/assets</code><button onclick="cp(this)">कॉपी</button></div>
+  </div>
+</details>
+
+<!-- 2 -->
+<details>
+  <summary>📊 DIP Master AI <span class="v">v2.0.x</span></summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>आपका पहला बोर्ड ऐप (डेमो/टाइमपास टूल)। रजिस्ट्रेशन में "किसने दिया" पूछता है; अनजान के पास जाए तो मालिक को खबर; मालिक "बंद/चालू DIP-XXXXXXXX" कर सकते हैं।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">बोर्ड: MC → dip/index.html · APK सोर्स: repo Dip → dip-apk/ · चाबी: dip-apk/signing/dip-master-ai.keystore</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> Dip push → workflow "DIP Master AI APK" → dip-apk-out पर DIP-Master-AI-v2.0.(नया).apk → <b>चढ़ना:</b> MC dip/DIP-Master-AI.apk → <b>जुड़ना:</b> /start dm_DIP-XXXX से बोट मालिक को बताता है।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>बोर्ड की दिखावट → dip/index.html बदलो (Pages पर तुरंत)। APK बदलना हो → dip-apk/ बदलकर workflow चलाओ।</p>
+  </div>
+</details>
+
+<!-- 3 -->
+<details>
+  <summary>🤝 लाभ मित्र (DIP Tour) <span class="v">v5</span></summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>जुड़ने वालों (लाभ मित्र) का ऐप — नाम, मोबाइल, WhatsApp, शहर, पासवर्ड भरते हैं। डेटा उनके फ़ोन में उनके पास। आपका पर्सनल मेल इसमें नहीं जाता।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">repo <b>android-tour</b> · वेब पेज: MC tour/index.html · APK: MC apps/DipTour.apk</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> android-tour push → workflow "Build Tour APK" → <b>चढ़ना:</b> releases (tour-apk-v1) DipTour.apk + MC apps/DipTour.apk → <b>बाँटना:</b> Telegram बोट "🤝 लाभ मित्र बनना है" पर APK भेजता है।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>tour/index.html बदलो (वेब तुरंत) या android-tour बदलकर workflow चलाओ।</p>
+  </div>
+</details>
+
+<!-- 4 -->
+<details>
+  <summary>🚗 सारथी (काम करने वालों का पैनल)</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>आपके साथ काम करने वालों की हाज़िरी, शिफ्ट, ड्यूटी का काम और रिपोर्ट। हर व्यक्ति अपने नाम से।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">MASTER CONNECTOR का हिस्सा — पैनल: MC index.html/admin.html · डेटा: Firestore (users, attend, duty, reports) · रिपोर्ट Sheet: Google Sheet "सारथी — काम की रिपोर्ट"</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>जुड़ना:</b> सारथी ऐप में रजिस्टर → Firestore में सेव → <b>दिखना:</b> मालिक पैनल में · <b>Telegram:</b> बोट रोज़ हाज़िरी/रिपोर्ट भेजता है।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>यह मालिक पैनल का हिस्सा है — पैनल की कमियाँ आप तय करके बताते हैं (मेरा काम नहीं कि खुद बदलूँ)।</p>
+  </div>
+</details>
+
+<!-- 5 -->
+<details>
+  <summary>🛠️ MASTER CONNECTOR (मालिक पैनल)</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>सबका केंद्र — मालिक पैनल, सारथी, लाभ मित्र, DIP Master कंट्रोल, फ़ोनों की मंज़ूरी। Google लॉगिन से खुलता है।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">repo <b>master-connector</b> → index.html, owner.js, admin.html, firestore.rules, sw.js · सब ऐप/APK यहीं apps/ में रहते हैं।</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> master-connector की main में push → <b>दिखना:</b> GitHub Pages अपने-आप deploy → लाइव साइट अपडेट। नियम बदलें → "Deploy Firebase rules"।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>पैनल की कमियाँ आपकी तय — आप पेज चुनते हैं, मैं blueprint दिखाता हूँ। बदलाव push → Pages पर तुरंत।</p>
+    <div class="cp"><code>https://thakurdip881-cloud.github.io/master-connector/</code><button onclick="cp(this)">कॉपी</button></div>
+  </div>
+</details>
+
+<!-- 6 -->
+<details>
+  <summary>🧹 DIP सफ़ाई</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>फ़ोन साफ़ करने वाला ऐप — बोलकर/लिखकर फ़ालतू फ़ाइलें, डुप्लीकेट, स्क्रीनशॉट, ऐप हटाना; Gmail सफ़ाई।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">repo <b>Dip</b> (safai-apk हिस्सा) · APK: MC apps/ में</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> Dip push → workflow "DIP Safai APK" → <b>चढ़ना:</b> MC apps/ + versions.json "safai" → <b>दिखना:</b> ऐप अपने-आप अपडेट।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>safai के सोर्स में बदलाव → push → workflow → APK चढ़ाओ।</p>
+  </div>
+</details>
+
+<!-- 7 -->
+<details>
+  <summary>🧰 DIP सहायक</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>आपका पर्सनल सहायक ऐप — रोज़ के अपडेट, याद (reminder), काम और रिपोर्ट।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">repo <b>Dip</b> (sahayak-apk हिस्सा) · APK: MC apps/ में</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> Dip push → workflow "DIP Sahayak APK" → <b>चढ़ना:</b> MC apps/ + versions.json "sahayak" → <b>दिखना:</b> ऐप अपने-आप अपडेट।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>sahayak के सोर्स में बदलाव → push → workflow → APK चढ़ाओ।</p>
+  </div>
+</details>
+
+<!-- 8 -->
+<details>
+  <summary>🔗 DIP Connector (ओम श्री गणेशाय नमः)</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>सोशल साइट कनेक्टर — WhatsApp, Instagram, Telegram, YouTube, Facebook को जोड़ने वाला ऐप।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">repo <b>Dip</b> (connector-apk हिस्सा) · APK: MC में</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> Dip push → workflow "DIP Connector APK" → <b>चढ़ना:</b> MC में APK → <b>दिखना:</b> अपने-आप अपडेट।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>connector के सोर्स में बदलाव → push → workflow → APK चढ़ाओ।</p>
+  </div>
+</details>
+
+<!-- 9 -->
+<details>
+  <summary>✈️ Telegram बोट</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>वर्कर/ग्राहक/DIP Master को जोड़ना, रोज़ रिपोर्ट, प्राइवेसी अलर्ट, नया-जुड़ने की खबर, दस्तावेज़ मालिक तक, <b>पेमेंट रिकॉर्डिंग</b>, <b>बाय/सेल बोर्ड</b>।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">MC → .github/workflows/telegram-bot.yml (बोट का पूरा दिमाग इसी में) · डेटा: Firestore</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>चलना:</b> GitHub Actions हर ~15 मिनट (और नया मैसेज आते ही) → Firestore पढ़ता/लिखता → Telegram API से जवाब/खबर।</div>
+    <h3>ख़ास हुक्म</h3>
+    <ul>
+      <li>पेमेंट दर्ज: <span class="mut">पेमेंट 500 राजू</span> · हिसाब: <span class="mut">पेमेंट रिपोर्ट</span></li>
+      <li>बाय/सेल ID: <span class="mut">बाय सेल आईडी @...</span> → फिर वह खाता बोट पर Start दबाए</li>
+      <li>DIP बंद/चालू: <span class="mut">बंद DIP-XXXXXXXX</span></li>
+    </ul>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>telegram-bot.yml में bot.js बदलो → हर बदलाव node से जाँचो → push → अगले रन में लागू।</p>
+  </div>
+</details>
+
+<!-- 10 -->
+<details>
+  <summary>☁️ 24 घंटे सर्वर</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>फ़ोन बंद हो तब भी काम/रिपोर्ट चलाने वाला पिछवाड़े का सर्वर।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">repo <b>Dip</b> → tg-server/worker.js · workflow "TG Bot Server" / "Server Watch"</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>चलना:</b> GitHub Actions समय-समय पर → Firestore से काम उठाकर करता है, फ़ोन की ज़रूरत नहीं → नतीजा पैनल/Telegram में।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>tg-server/worker.js बदलो → push → "Server Watch" हरा हो।</p>
+  </div>
+</details>
+
+<!-- 11 -->
+<details>
+  <summary>🖨️ 3D प्रिंटर / 3D पेज</summary>
+  <div class="body">
+    <h3>क्या है</h3>
+    <p>3D दिखाने/बनाने वाला पेज — WhatsApp DP, वीडियो, सपोर्ट पेज के साथ।</p>
+    <h3>कौन-सी फ़ाइलें</h3>
+    <p class="mut">MC → 3d/print.html (और 3d/ फ़ोल्डर)</p>
+    <h3>Pipeline</h3>
+    <div class="pipe"><b>बनना:</b> 3d/ में बदलाव push → <b>दिखना:</b> Pages पर तुरंत (कोई APK नहीं)।</div>
+    <h3 class="fix">कैसे ठीक करें</h3>
+    <p>3d/print.html सीधे बदलो → push → Pages पर तुरंत दिखेगा।</p>
+    <div class="cp"><code>https://thakurdip881-cloud.github.io/master-connector/3d/print.html</code><button onclick="cp(this)">कॉपी</button></div>
+  </div>
+</details>
+
+<div class="foot">📘 हर सॉफ़्टवेयर की सादा-हिंदी याद यहाँ भी: record/ · ज्ञान: 30% Partner के "मेरा पूरा सिस्टम" पेज में।<br>Claude ने 30% पार्टनर के लिए तैयार किया।</div>
+
+<script>
+function cp(b){ const t=b.previousElementSibling.textContent; try{ navigator.clipboard.writeText(t); }catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{document.execCommand('copy');}catch(_){} a.remove(); } const o=b.textContent; b.textContent='✓ कॉपी'; setTimeout(()=>b.textContent=o,1200); }
+</script>
+</body>
+</html>
