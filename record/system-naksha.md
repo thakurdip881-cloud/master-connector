@@ -53,3 +53,7 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - किसी भी चैट (निजी वर्कर/ग्रुप, अगर बॉट उसमें है) में बाय/सेल + कोई अंक वाला मैसेज → बॉट उसे साफ़ करके (URL, @हैंडल, 10+ अंक वाले नंबर हटाकर) सिर्फ़ बाय/सेल बात एक अलग ID पर भेजता है — कोई नंबर/पर्सनल नहीं।
 - ID सेट (मालिक): "बाय सेल आईडी @jipkyadavji1"। फिर वह व्यक्ति इसी बॉट पर एक बार Start दबाए → जुड़ जाता है (meta/bs में chat सेव)। फ़ाइल: .github/workflows/telegram-bot.yml (meta/bs)।
 - ग्रुप/चैनल के मैसेज तभी पकड़ में आते हैं जब बॉट उस ग्रुप में जोड़ा हो और BotFather में उसका privacy mode बंद हो।
+
+## 26-12 (रात-3) — 30% Partner 1.430: MacroDroid जुड़ाव ठीक
+- MacroDroid का मैक्रो "Send Intent com.dip.partner.MC_DONE" भेजता था, पर ऐप सिर्फ़ MD_DONE सुनता था — इसलिए "जवाब नहीं आया", जुड़ाव अटकता था। अब ऐप दोनों (MC_DONE + MD_DONE) सुनता है। फ़ाइल: MainActivity.java (mdListen IntentFilter)।
+- मैक्रो सही: Trigger "Intent Received com.dip.partner.CMD" → Action "Send Intent com.dip.partner.MC_DONE"। ऐप भेजता है CMD, अब जवाब दोनों नाम से पकड़ता है।
