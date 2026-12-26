@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="hi">
+<!-- 📚 26-12 मालिक: "आप दुनिया को ज्ञान दोगे, मैं सिखाऊँगा कि लोग उसे कैसे इस्तेमाल करते हैं" → 14 बटन, हर बटन एक छोटा-सा सबक (आसान हिंदी).
+     हल्का, कम डेटा, तब/फ़ोन दोनों पर. शेयर: YouTube/Facebook/Telegram. नया सबक जोड़ना = नीचे L सूची में एक लाइन {t शीर्षक, e आइकन, p:[पॉइंट...]}.
+     DIP Master बोर्ड, 30% Partner और सिस्टम नक्शा से लिंक. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d1322">
+<title>📚 14 ज्ञान — आसान हिंदी में</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0,#172138,#0b1120 60%);color:#eaf0fb;font-family:system-ui,"Noto Sans Devanagari",Arial,sans-serif;padding-bottom:50px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 12px}
+header{text-align:center;padding:10px 0 4px}
+h1{font-size:23px;margin:6px 0;color:#ffd36a}
+.sub{color:#9fb0c6;font-size:14px;margin:0 0 6px}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0 4px}
+.bar button{background:#1a2740;color:#eaf0fb;border:1px solid #33456a;border-radius:10px;padding:8px 12px;font-size:14px;font-family:inherit}
+.q{background:#14233f;border:1px solid #2a3f66;border-radius:12px;padding:10px 12px;color:#cfe0fb;font-size:14px;margin:10px 0}
+.card{background:#141d30;border:1px solid #27344f;border-radius:14px;margin:10px 0;overflow:hidden}
+.card>.h{display:flex;align-items:center;gap:10px;padding:14px;cursor:pointer;font-size:17px;font-weight:700}
+.card>.h .e{font-size:26px;flex:none}
+.card>.h .n{margin-left:auto;background:#24344f;color:#ffd36a;border-radius:8px;min-width:30px;text-align:center;font-size:14px;padding:3px 0}
+.card .b{display:none;padding:0 16px 14px 16px}
+.card.open .b{display:block}
+.card .b li{margin:9px 0;line-height:1.5;color:#dbe6f7}
+.card .b .safe{background:#14281c;border:1px solid #2e7d50;border-radius:10px;padding:10px;margin-top:10px;color:#bdeccf;font-size:14px}
+ul{padding-left:22px;margin:8px 0}
+html.big body{zoom:1.25}
+.end{text-align:center;color:#9fb0c6;font-size:13px;margin-top:20px;line-height:1.7}
+a{color:#7fb0ff}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div style="font-size:40px">📚</div>
+  <h1>14 ज्ञान — आसान हिंदी में</h1>
+  <p class="sub">नीचे किसी भी बटन को दबाइए — उसका छोटा-सा सबक खुल जाएगा</p>
+</header>
+<div class="bar">
+  <button id="bigT">🔍 बड़ा करके देखो</button>
+  <button id="allT">⬇️ सब खोलो</button>
+</div>
+<div class="q">यह सिर्फ़ सीखने के लिए साफ़ और सच्ची जानकारी है। किसी को नुकसान पहुँचाने, धोखा देने या असली पैसे वाले सट्टा/प्रेडिक्शन गेम के लिए नहीं।</div>
+<div id="list"></div>
+<div class="end">
+  🙏 राम राम — यह ज्ञान सबके भले के लिए है।<br>
+  बनाने वाला: DIP Master AI · आसान हिंदी · कम डेटा
+</div>
+</div>
+<script>
+var L=[
+ {e:"📱",t:"स्मार्टफ़ोन का सही इस्तेमाल",p:[
+   "फ़ोन सिर्फ़ बात करने का नहीं — इससे सीखना, कमाना और काम करना सब हो सकता है।",
+   "ज़रूरत के ऐप रखिए, फ़ालतू ऐप हटाइए — फ़ोन हल्का और तेज़ चलेगा।",
+   "हर महीने एक बार पुरानी फ़ोटो, वीडियो और फ़ाइलें साफ़ कीजिए।",
+   "बैटरी और डेटा बचाने के लिए पीछे चलने वाले ऐप बंद रखिए।"]},
+ {e:"🌐",t:"इंटरनेट और डेटा कैसे काम करता है",p:[
+   "हर चीज़ जो आप खोलते हैं — वीडियो, फ़ोटो, पेज — वह डेटा खर्च करती है। वीडियो सबसे ज़्यादा।",
+   "Wi-Fi हो तो बड़े काम (अपडेट, वीडियो अपलोड) तभी करें — मोबाइल डेटा बचेगा।",
+   "एक बार खुली चीज़ कई बार न खोलें — फ़ोन उसे याद (cache) रखता है।",
+   "कम डेटा वाले हल्के पेज और ऐप हमेशा बेहतर — जल्दी खुलते हैं।"]},
+ {e:"🎥",t:"YouTube — चैनल, वीडियो, व्यूज़",p:[
+   "एक ही विषय पर टिके रहिए — लोग तभी चैनल को पहचानते और जुड़ते हैं।",
+   "पहले 5 सेकंड सबसे ज़रूरी — वहीं दर्शक रुकता या चला जाता है।",
+   "साफ़ आवाज़ > महँगा कैमरा। आवाज़ अच्छी हो तो वीडियो अच्छा लगता है।",
+   "हफ़्ते में तय दिन पर वीडियो डालिए — लगातार काम से ही चैनल बढ़ता है।",
+   "नक़ल मत कीजिए — अपनी बात, अपने शब्दों में कहिए।"]},
+ {e:"📘",t:"Facebook — पेज और पहुँच",p:[
+   "अपने काम का अलग Page बनाइए (निजी प्रोफ़ाइल से अलग)।",
+   "रोज़ या तय समय पर पोस्ट — एक जैसा समय अच्छा चलता है।",
+   "फ़ोटो और छोटे वीडियो ज़्यादा लोगों तक पहुँचते हैं, सिर्फ़ टेक्स्ट से।",
+   "लोगों के सवालों का जवाब दीजिए — जुड़ाव से पहुँच बढ़ती है।"]},
+ {e:"📸",t:"Instagram और रील्स",p:[
+   "छोटी (15–30 सेकंड), साफ़ और सीधी रील सबसे ज़्यादा देखी जाती है।",
+   "पहली झलक रोचक हो — वरना लोग स्क्रॉल कर देते हैं।",
+   "3–5 सही हैशटैग काफ़ी — ज़्यादा भरने से फ़ायदा नहीं।",
+   "एक जैसा रंग/अंदाज़ रखिए तो आपकी पहचान बनती है।"]},
+ {e:"✈️",t:"Telegram — चैनल, ग्रुप, बॉट",p:[
+   "चैनल = आप सबको बताते हैं। ग्रुप = सब आपस में बात करते हैं।",
+   "बॉट आपके छोटे-छोटे काम अपने-आप कर सकता है (जवाब देना, लिंक भेजना)।",
+   "एक ही जगह सब जानकारी रखिए — लोग बार-बार वहीं आएँ।",
+   "Telegram हल्का है और कम डेटा लेता है — काम के लिए अच्छा।"]},
+ {e:"💬",t:"WhatsApp — Business और ग्राहक",p:[
+   "WhatsApp Business अलग ऐप है — उसमें काम के घंटे, जवाब और सूची रख सकते हैं।",
+   "जल्दी जवाब देने वाले पर लोग ज़्यादा भरोसा करते हैं।",
+   "एक ही मैसेज बार-बार बहुत लोगों को मत भेजिए — नंबर बंद हो सकता है।",
+   "निजी और काम का नंबर अलग रखिए तो दोनों साफ़ रहते हैं।"]},
+ {e:"✍️",t:"अच्छा कंटेंट — टाइटल, थंबनेल, कैप्शन",p:[
+   "टाइटल में साफ़ बताइए कि अंदर क्या है — झूठा टाइटल भरोसा तोड़ता है।",
+   "थंबनेल पर बड़े, कम शब्द और एक साफ़ चेहरा/चीज़ अच्छी चलती है।",
+   "कैप्शन की पहली लाइन सबसे ज़रूरी — वही दिखती है।",
+   "हर पोस्ट के अंत में बताइए आगे क्या करना है (फ़ॉलो, शेयर)।"]},
+ {e:"🔎",t:"सही जानकारी कैसे ढूँढें",p:[
+   "कम शब्दों में, साफ़ सवाल खोजिए — जवाब बेहतर आता है।",
+   "एक जगह पढ़कर भरोसा मत कीजिए — 2–3 जगह मिलाइए।",
+   "सरकारी (.gov) और जानी-मानी साइट ज़्यादा भरोसेमंद होती हैं।",
+   "AI से भी पूछ सकते हैं, पर बड़ी बात को ख़ुद भी जाँच लीजिए।"]},
+ {e:"🔒",t:"ऑनलाइन सुरक्षा — सबसे ज़रूरी",p:[
+   "OTP, पासवर्ड और PIN कभी किसी को मत दीजिए — बैंक भी नहीं माँगता।",
+   "हर जगह अलग और मज़बूत पासवर्ड रखिए; लिख कर सुरक्षित जगह रखिए।",
+   "अनजान लिंक मत खोलिए — इनाम/लॉटरी वाले ज़्यादातर धोखा होते हैं।",
+   "हो सके तो दो-तरफ़ा सुरक्षा (2-step) चालू रखिए।"]},
+ {e:"💳",t:"डिजिटल पेमेंट (UPI) सुरक्षित तरीके से",p:[
+   "पैसे लेने के लिए PIN की ज़रूरत नहीं होती — PIN सिर्फ़ पैसे भेजते समय लगता है।",
+   "कोई 'पैसे भेजने' के बहाने PIN डलवाए तो वह धोखा है — रुक जाइए।",
+   "भेजने से पहले नाम और रकम दोबारा पढ़िए — एक बार गया पैसा वापस मुश्किल है।",
+   "हर लेन-देन का मैसेज/रसीद देख लीजिए।"]},
+ {e:"📊",t:"शेयर मार्केट की बिलकुल बेसिक समझ",p:[
+   "शेयर = किसी कंपनी का छोटा हिस्सा। कंपनी बढ़े तो आपका हिस्सा बढ़ता है।",
+   "यह लंबी अवधि और धीरज का काम है — रातों-रात अमीर बनाने वाला नहीं।",
+   "सिर्फ़ उतना लगाइए जितना जाने पर तकलीफ़ न हो; पहले सीखिए।",
+   "SEBI में रजिस्टर्ड ब्रोकर से ही काम कीजिए।",
+   "'पक्का मुनाफ़ा' या 'डबल पैसा' का वादा — हमेशा झूठ और जाल।"]},
+ {e:"⚠️",t:"नकली प्रेडिक्शन / रंग-अंदाज़ा गेम कैसे पहचानें",p:[
+   "जहाँ 'अगला रंग/नंबर बताकर पैसा जिताने' का दावा हो — वह नकली है।",
+   "नतीजे अपने-आप (रैंडम) बनते हैं — कोई ऐप या इंसान उन्हें नहीं बता सकता।",
+   "शुरू में थोड़ा जिताकर भरोसा दिलाते हैं, फिर बड़ा पैसा डुबोते हैं।",
+   "जो चीज़ 'जल्दी और पक्का पैसा' कहे — उससे दूर रहिए और दूसरों को बचाइए।"],
+   safe:"याद रखिए: ऐसे खेल में आख़िर में लोग पैसा हारते ही हैं। यह ज्ञान बचाव के लिए है।"},
+ {e:"🤝",t:"ऑनलाइन कमाई के सही तरीके",p:[
+   "अपने हुनर से कमाइए — कंटेंट, पढ़ाना, डिज़ाइन, लिखना, सामान बेचना।",
+   "भरोसा और अच्छा नाम ही असली पूँजी है — धीरे पर पक्का बनता है।",
+   "लोगों को जोड़िए तो साफ़-साफ़ और सच बताकर — झाँसा देकर नहीं।",
+   "'पैसे लगाओ, दोगुना पाओ' वाली स्कीम से हमेशा दूर रहिए।"]}
+];
+var list=document.getElementById('list');
+L.forEach(function(x,i){
+  var d=document.createElement('div'); d.className='card';
+  var pts='<ul>'+x.p.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+(x.safe?'<div class="safe">🛡️ '+x.safe+'</div>':'');
+  d.innerHTML='<div class="h"><span class="e">'+x.e+'</span><span>'+x.t+'</span><span class="n">'+(i+1)+'</span></div><div class="b">'+pts+'</div>';
+  d.querySelector('.h').onclick=function(){ d.classList.toggle('open'); };
+  list.appendChild(d);
+});
+document.getElementById('bigT').onclick=function(){ document.documentElement.classList.toggle('big'); };
+document.getElementById('allT').onclick=function(){
+  var cards=document.querySelectorAll('.card'), anyClosed=[].some.call(cards,function(c){return !c.classList.contains('open');});
+  [].forEach.call(cards,function(c){ c.classList.toggle('open',anyClosed); });
+  this.textContent=anyClosed?'⬆️ सब बंद करो':'⬇️ सब खोलो';
+};
+</script>
+</body>
+</html>
