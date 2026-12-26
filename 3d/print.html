@@ -51,7 +51,7 @@ function build(){ const g=grid(), mm=Math.max(20,Math.min(200,+$("w").value||60)
     side([i,j+1],[x0,y0],[x1,y0]); side([i,j-1],[x1,y1],[x0,y1]); side([i-1,j],[x0,y1],[x0,y0]); side([i+1,j],[x1,y0],[x1,y1]); }
   M={tri,g,mm,bh,th}; draw(); $("info").textContent="✅ तैयार · आकार "+(g.W*mm).toFixed(0)+" × "+(g.R*mm).toFixed(0)+" मिमी · ऊँचाई "+(bh+th).toFixed(1)+" मिमी · "+tri.length+" त्रिकोण"; }
 /* 🧊 26-12 मालिक: "हर एक चीज़ बारीकी से 3D में देख सकूँ" — असली 3D (WebGL, कोई बाहरी लाइब्रेरी नहीं, कोई डेटा नहीं): उँगली से घुमाओ, पास/दूर, कोई भी STL खोलो */
-let GL=null, V={rx:-0.9, ry:0.5, z:1, n:0, c:[0,0,0], r:1};
+let GL=null, V={rx:-0.9, ry:0.5, z:1.5, n:0, c:[0,0,0], r:1};
 function glSetup(){ if(GL!==null) return GL; const c=$("pv"); const gl=c.getContext("webgl",{antialias:true}); if(!gl){ GL=false; return false; }
   const sh=(t,src)=>{ const o=gl.createShader(t); gl.shaderSource(o,src); gl.compileShader(o); return o; };
   const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 n;attribute vec3 k;uniform mat4 m;uniform mat4 r;varying vec3 c;void main(){gl_Position=m*vec4(p,1.0);vec3 q=normalize((r*vec4(n,0.0)).xyz);float l=0.32+0.68*max(dot(q,normalize(vec3(0.35,0.55,0.9))),0.0)+0.12*max(dot(q,vec3(-0.6,-0.3,0.4)),0.0);c=k*l;}"));
@@ -72,7 +72,7 @@ function glDraw(){ const G=GL; if(!G||!V.n) return; const gl=G.gl, c=$("pv"), W=
   c.addEventListener("pointermove",e=>{ if(!P.has(e.pointerId)) return; const o=P.get(e.pointerId); if(P.size===1){ V.ry+=(e.clientX-o[0])*0.012; V.rx+=(e.clientY-o[1])*0.012; } P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ const [a,b]=[...P.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(d0) V.z=Math.max(0.3,Math.min(8,V.z*d/d0)); d0=d; } glDraw(); });
   const up=e=>{ P.delete(e.pointerId); d0=0; }; c.addEventListener("pointerup",up); c.addEventListener("pointercancel",up);
   c.addEventListener("wheel",e=>{ e.preventDefault(); V.z=Math.max(0.3,Math.min(8,V.z*(e.deltaY<0?1.12:0.89))); glDraw(); },{passive:false});
-  $("zIn").onclick=()=>{ V.z=Math.min(8,V.z*1.25); glDraw(); }; $("zOut").onclick=()=>{ V.z=Math.max(0.3,V.z*0.8); glDraw(); }; $("vRe").onclick=()=>{ V.rx=-0.9; V.ry=0.5; V.z=1; glDraw(); };
+  $("zIn").onclick=()=>{ V.z=Math.min(8,V.z*1.25); glDraw(); }; $("zOut").onclick=()=>{ V.z=Math.max(0.3,V.z*0.8); glDraw(); }; $("vRe").onclick=()=>{ V.rx=-0.9; V.ry=0.5; V.z=1.5; glDraw(); };
   $("stlIn").onchange=()=>{ const f=$("stlIn").files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ const t=parseSTL(rd.result); if(!t.length) throw 0; M=null; glLoad(t,()=>[0.91,0.77,0.42]); $("info").textContent="📂 "+f.name+" · "+t.length+" त्रिकोण — घुमाकर देखो"; }catch(e){ $("info").textContent="❌ यह STL फ़ाइल नहीं पढ़ पाई"; } }; rd.readAsArrayBuffer(f); };
 })();
 function parseSTL(buf){ const v=new DataView(buf), T=[]; if(buf.byteLength>=84){ const n=v.getUint32(80,true); if(84+n*50===buf.byteLength){ let o=84; for(let i=0;i<n;i++){ o+=12; const f=[]; for(let j=0;j<3;j++){ f.push([v.getFloat32(o,true),v.getFloat32(o+4,true),v.getFloat32(o+8,true)]); o+=12; } o+=2; T.push(f); } return T; } }
