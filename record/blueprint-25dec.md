@@ -76,6 +76,7 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - **🗑️ ऐप हटाओ (26-12, 1.411):** appkholo.js "<नाम> हटाओ" → MainActivity `appFind` (होम-स्क्रीन ऐप, नाम से) + `appUninstall` (ACTION_DELETE, Android की पूछ, OK मालिक; सिस्टम ऐप/खुद नहीं)।
 - **🤫 चुप मोड + 🗑️ फ़ालतू ऐप (26-12, 1.412):** Dip `chup.js` — Motorola (kind moto) या `chup_mode`=1: `add()` और `A.speak` पर रोक, सिर्फ़ मालिक की बात के 2 मिनट के अंदर के जवाब; `bt_auto`=0; रोके संदेश `chup_log`। `BEKAR` सूची हर फ़ोन की, "फ़ालतू ऐप हटाओ" एक-एक करके appUninstall।
 - **🌐 कारखाने से असली पेज (26-12, 1.414):** kaarkhana.js `chhapo()` — GitHub चाबी से master-connector/tools/k-<id>.html (App.save/load/copy/say का localStorage वाला SHIM, App.ask सिर्फ़ ऐप में), फिर wa.me / t.me/share बटन।
+- **🧹 बेकार ऐप + 🔒 हमेशा रखें (26-12, 1.415):** chup.js `jaancho()` — Khoj.java `appsUnused` (UsageStats 60 दिन, होम-स्क्रीन ऐप) से 30 दिन से न खुले; `KEEP` (TokenPocket, TC 2.0, SafePal, SayHi, DIP, काम के औज़ार) कभी नहीं। TC 2.0 BEKAR से बाहर। मालिक का Google Drive (thakurdip881) में Google Form सिर्फ़ 1।
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें
