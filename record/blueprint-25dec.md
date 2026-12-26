@@ -85,6 +85,8 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - **🔒 Gmail (26-12 शाम):** सिर्फ़ लाभ मित्र पेज (tour/index.html) से thakurdip881@gmail.com हटाई — वहाँ ईमेल-कॉपी बंद, सपोर्ट में 🤖 @Targetpartner_bot. सारथी पेज (index.html) में Gmail वापस लगाई — मालिक: "सारथी मेल से जुड़ा रहे, मेल टू मेल काम होगा; सारथी का नहीं बदलना".
 - **📲 बॉट से सीधे APK (26-12 शाम):** telegram-bot.yml — नया बटन "📊 DIP Master AI चाहिए" (dip/DIP-Master-AI.apk सीधे फ़ाइल), "🤝 लाभ मित्र" पर apps/DipTour.apk फ़ाइल पहले फिर लिंक. build-tour-apk.yml हर बिल्ड पर apps/DipTour.apk बदलता है. सारथी रास्ता वैसा ही.
 - **🕉️ DIP Master AI नया रूप (26-12 शाम):** मालिक की तस्वीर से — सामने (splash) `dip/media/splash-om.jpg`, ऊपर गोल लोगो `dip/media/logo-om.png`, आइकन `dip/icon-*.png`, रंग केसरिया/गहरा भूरा (`dip/index.html` :root, पुराने रंग वहीं comment में), START केसरिया. APK (Dip `dip-apk/`): आइकन, splash, रंग #140800 — नया APK `dip/DIP-Master-AI.apk`. पुराना दिया: `assets/icon-7rang/diya-7rang.gif`.
+- **🕉️ बोर्ड तस्वीर जैसा (26-12 शाम):** dip/index.html — पैनल अब "जमा हुआ" (dock, PS.dock): टाइमर के नीचे, 6 बड़े डिब्बे आइकन के साथ (Balance, Target, Profit, Trade, Stake, Signal), "● READY TO START", केसरिया START, नीला READ, लाल RESET, नीला Telegram. बाकी हिसाब "📊 पूरा हिसाब" में. ⤢ = पुराना तैरता पैनल.
+- **⚠️ APK "package conflicts":** जिस फ़ोन में पुराना (PWABuilder चाबी वाला) DIP Master AI है, वहाँ एक बार पुराना हटाकर नया डालना होगा — पुरानी चाबी कहीं नहीं है. आगे के सारे अपडेट सीधे.
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें
