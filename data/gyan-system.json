@@ -53,10 +53,12 @@
     "Meta Ads",
     "Shizuku",
     "Termux",
-    "Acode"
+    "Acode",
+    "ऐप हटाओ",
+    "अनइंस्टॉल"
    ],
    "t": "📲 फ़ोन के ऐप — '<नाम> खोलो'",
-   "a": "बोलो '<ऐप का नाम> खोलो' (जैसे VN खोलो, PixelLab खोलो, YT Studio खोलो, Meta Ads खोलो, ChatGPT खोलो, टर्मक्स खोलो) — फ़ोन में लगा हो तो वही ऐप खुलता है। 'मेरे ऐप' = इस फ़ोन में कौन-कौन से काम के ऐप हैं और हर एक किस काम आता है। काम के हिसाब से: वीडियो एडिट = VN, पोस्टर/थंबनेल = PixelLab, चैनल के आँकड़े = YT Studio, विज्ञापन = Meta Ads / Google Ads, पेज = Business Suite, अपने-आप काम = MacroDroid/Automate, ख़ास इजाज़त = Shizuku, फ़ोन में कोड = Acode/Pydroid/Termux, बिना नेट AI = Edge Gallery।"
+   "a": "बोलो '<ऐप का नाम> खोलो' (जैसे VN खोलो, PixelLab खोलो, YT Studio खोलो, Meta Ads खोलो, ChatGPT खोलो, टर्मक्स खोलो) — फ़ोन में लगा हो तो वही ऐप खुलता है। 'मेरे ऐप' = इस फ़ोन में कौन-कौन से काम के ऐप हैं और हर एक किस काम आता है। काम के हिसाब से: वीडियो एडिट = VN, पोस्टर/थंबनेल = PixelLab, चैनल के आँकड़े = YT Studio, विज्ञापन = Meta Ads / Google Ads, पेज = Business Suite, अपने-आप काम = MacroDroid/Automate, ख़ास इजाज़त = Shizuku, फ़ोन में कोड = Acode/Pydroid/Termux, बिना नेट AI = Edge Gallery। हटाना: '<ऐप का नाम> हटाओ' — 30% Partner उस नाम का ऐप ढूँढकर Android की हटाने वाली पूछ खोलता है, OK मालिक दबाते हैं (फ़ैसला मालिक का); फ़ोन के सिस्टम ऐप और 30% Partner खुद नहीं हटते।"
   },
   {
    "k": [
