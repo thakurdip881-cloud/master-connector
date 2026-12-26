@@ -56,6 +56,7 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - **💻 कारखाना 30% Partner के अंदर (26-12, 1.401):** Dip `ai-apk/.../assets/kaarkhana.js` — "कारखाना" बोलो → लिखो → ▶️ बनाओ → khud.js बनाता है; khud.js हर कदम/कोड `window.DipKhudLive` को भेजता है, कारखाना उसे कदम-पट्टी, घड़ी, कोड और नमूने में दिखाता है। 🐞 साथ में ठीक: khud.js की "Function(" रोक छोटे-बड़े अक्षर एक मानती थी → हर `function(` वाला टूल फ़ेल होता था (अब BAN2, सिर्फ़ असली Function()।
 - **💻 3D कारखाना (26-12, 1.402):** `kaarkhana.js` — लिंक (YouTube सीधे Gemini file_data; Facebook/बाकी का og:title/description) या 📎 वीडियो/फ़ोटो (A.pickMedia → onMedia पकड़ना → A.askMedia) → JSON ब्लूप्रिंट (naam, kya_dikha, kya_banega, hisse, kaise_chalega, hukm) → स्क्रीन पर कार्ड → hukm + 3D नियम DipKhud.make को। 3 इंजन: flash → flash-lite (हर चाबी) → RELAY; khud.js भी `live_({eng})` भेजता है। ब्लूप्रिंट `kk_bp[टूल id]` में।
 - **🧰 3 रूप (26-12, 1.403):** kaarkhana.js `RUP` — एक ब्लूप्रिंट से 3 DipKhud.make (हुक्म में "[रूप N/3 · G…]"); रूप 2-3 `{quiet, noOpen}` (khud.js में make का तीसरा हिस्सा opt, कतार में `nq`)। सूची: groups() निशान से जोड़ता है; 🔁 = openG(next), याद `kk_rcur`; ब्लूप्रिंट `kk_grp`।
+- **⭐ कारखाना कोने का बटन (26-12, 1.404):** kaarkhana.js `corner()` — ऊपर दाएँ `#kkCorner` (सुनहरा, धीमी चमक), header का margin-right बटन जितना, ताकि कुछ न ढके। "सॉफ़्टवेयर पेज" बोलना फिर से पुराने 💻 swBtn पेज को (कारखाना सिर्फ़ "कारखाना"/"कोड लैब")।
 - **बचा:** "ख़ुद कोड बदलने" की पाइपलाइन — चरणों में, बैकअप+जाँच+ऑटो-वापसी के साथ।
 
 ## टूटे तो कैसे ठीक करें
