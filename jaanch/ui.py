@@ -1,6 +1,12 @@
 import re,html,subprocess,sys,time
 def sh(*a): return subprocess.run(['adb','shell',*a],capture_output=True,text=True).stdout
 def nodes():
+    for k in range(5):
+        o=nodes_()
+        if not any("isn't responding" in n[0] for n in o): return o
+        w=[n for n in o if n[0].strip()==('Wait' if k<2 else 'Close app')]; print('होम-स्क्रीन अटका, हटाया'); tap(w[0][2]) if w else sh('input','keyevent','4'); time.sleep(4); sh('monkey','-p','com.dip.partner','-c','android.intent.category.LAUNCHER','1'); time.sleep(12)
+    return o
+def nodes_():
     sh('uiautomator','dump','/sdcard/u.xml'); x=subprocess.run(['adb','exec-out','cat','/sdcard/u.xml'],capture_output=True).stdout.decode('utf-8','ignore'); o=[]
     for q in re.findall(r'<node[^>]*>',x):
         g=lambda k:html.unescape((re.search(k+r'="([^"]*)"',q) or [0,''])[1]); b=list(map(int,re.findall(r'\d+',g('bounds'))))
