@@ -217,18 +217,19 @@ body:not(.live) #toLive{display:block;margin:10px auto}</style>
 <div class="top"><div style="display:flex;align-items:center;gap:8px"><span class="logoS"><img src="media/logo-om.png" alt="" style="width:42px;height:42px;border-radius:50%;display:block;box-shadow:0 0 10px #ff9a1f88"></span><h2 style="font-size:15px;white-space:nowrap">DIP MASTER AI</h2></div><div style="display:flex;gap:6px;align-items:center"><select id="langSel" class="langSel" aria-label="Language" style="display:none"></select><span class="demoTag" id="sysTag">बंद</span><button class="helpBtn" id="helpBtn" aria-label="कैसे चलाएँ">❓</button><button class="supBtn" id="supBtn">✈️ <span>Telegram</span></button></div></div>
 
 <div id="liveBox">
-  <h1>🔴 लाइव रिकॉर्ड</h1>
-  <div>पीछे आपका असली पेज चलेगा। ऊपर छोटा बॉक्स B, S, रकम और बैलेंस दिखाएगा और सेव करेगा।</div>
-  <a class="go" id="lvGo" href="#">▶ START</a>
+  <h1>DIP MASTER AI</h1>
+  <a class="go" id="toDemo" href="#">▶ खुद चलाओ (डेमो)</a>
+  <div>पीछे वाला पेज खुद रकम भरेगा, खुद BUY / SELL दबाएगा, वॉलेट बदलेगा और रिकॉर्ड बनेगा। नकली पैसा है।</div>
+  <a class="b2" id="lvGo" href="#" style="margin-top:22px">🔴 मेरा अपना पेज, सिर्फ़ रिकॉर्ड</a>
   <div class="na" id="lvNa">⚠️ इस फ़ोन में DIP Master AI पुराना है।<br>1. पुराना ऐप हटाएँ (आइकन दबाकर रखें, फिर Uninstall)।<br>2. नया लगाएँ:<a class="b2" style="margin-top:10px;text-align:center" href="DIP-Master-AI.apk">⬇️ नया DIP Master AI</a></div>
   <a class="b2" id="lvRep" href="#">📊 रिकॉर्ड और रिपोर्ट</a>
-  <ol><li>START दबाएँ।</li><li>पहली बार अपने असली पेज का लिंक डालें। अगली बार सीधा वही खुलेगा।</li><li>बॉक्स में चारों के आगे ✅ दिखे, तो रिकॉर्ड हो रहा है।</li></ol>
-  <button class="d" id="toDemo" type="button">अभ्यास बोर्ड (डेमो) खोलें</button>
+  
+  
 </div>
-<button id="toLive" type="button">🔴 लाइव रिकॉर्ड पर लौटें</button>
+<button id="toLive" type="button">↩ सामने वाले पेज पर लौटें</button>
 <script>(function(){ var here=location.origin+location.pathname, mk=function(p){ /* 27-12: रिकॉर्डर अब इसी ऐप में (2.1 से), 30% Partner की ज़रूरत नहीं */ var d=''; try{ d=localStorage.getItem('dip_dev')||''; }catch(e){} return 'intent://rikard/'+p+(/^DIP-[A-Z0-9]{8}$/.test(d)?'?d='+d:'')+'#Intent;scheme=dipmasterai;package=app.netlify.github_netlify_deploy_0cc412.twa;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
   g('lvGo').href=mk('chalu'); g('lvRep').href=mk('report'); g('lvGo').onclick=function(){ this.href=mk('chalu'); }; g('lvRep').onclick=function(){ this.href=mk('report'); }; if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
-  var set=function(v){ try{ sessionStorage.setItem('dip_demo',v); }catch(e){} location.href=here; }; g('toDemo').onclick=function(){ set('1'); }; g('toLive').onclick=function(){ set('0'); }; })();</script>
+  var set=function(v){ try{ sessionStorage.setItem('dip_demo',v); }catch(e){} location.href=here; }; g('toDemo').onclick=function(e){ e.preventDefault(); try{ sessionStorage.setItem('dip_auto','1'); }catch(x){} set('1'); }; g('toLive').onclick=function(){ set('0'); }; })();</script>
 
 <div class="modes" id="modes"></div>
 
@@ -240,6 +241,10 @@ body:not(.live) #toLive{display:block;margin:10px auto}</style>
 <!-- 26-12 रात मालिक: "पीछे का सब हटाओ, सिर्फ़ BUY / SELL रहे और वही पकड़ो" — नंबर, गोले, रंग, वीडियो हटे -->
 <div class="bigNum" id="lastNum">–</div>
 <div class="bigTxt" id="lastTxt">पहला राउंड चल रहा है…</div>
+<!-- ⚙️ 27-12 शाम मालिक: "पीछे वाला पेज खुद टाइप करे, तभी रिकॉर्ड बनेगा" — डेमो बोर्ड: खुद रकम भरता, खुद BUY/SELL दबाता, वॉलेट घटता-बढ़ता, हर सौदा सेव (dip_rec). नकली पैसा -->
+<style>.wl,.wr{width:calc(100% - 20px);box-sizing:border-box}.wl{max-width:560px;margin:10px auto;padding:12px;border:1px solid var(--gold2);border-radius:16px;background:#1b1008}.wl .a{display:flex;gap:10px}.wl .a>div{flex:1;background:#0f0903;border-radius:12px;padding:8px 10px}.wl small{display:block;color:#e9cfa6;font-size:14px}.wl .a b{font-size:24px;color:#fff;font-variant-numeric:tabular-nums}.wl .k{display:flex;gap:10px;margin-top:10px}.wl .k button{flex:1;min-height:60px;border:0;border-radius:14px;color:#fff;font:800 24px system-ui;transition:transform .12s,box-shadow .12s}#wB{background:#15803d}#wS{background:#b91c1c}.wl button.dab{transform:scale(.92);box-shadow:0 0 0 5px #fff,0 0 26px #ffb347}.wl .m{min-height:26px;margin-top:8px;font-size:16px;color:#ffe3b8}#wAmt.bh:after{content:"|";animation:wBl .5s step-end infinite}@keyframes wBl{50%{opacity:0}}.wr{max-width:560px;margin:10px auto;padding:10px 12px;border-radius:16px;background:#140b04;border:1px solid #6b431b;font-size:15px}.wr table{width:100%!important;margin:0!important;border-collapse:collapse}.wr td,.wr th{padding:5px 2px;border-top:1px solid #3a240f;text-align:left}.wr select,.wr button{min-height:44px;font:700 15px system-ui;border-radius:10px;border:1px solid #8a6a3a;background:#2a180a;color:#fff;padding:6px 12px}.wr .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wr .s{margin:8px 0;font-size:17px}body.live .wl,body.live .wr{display:none!important}</style>
+<div class="wl"><div class="a"><div><small>वॉलेट बैलेंस (डेमो)</small><b id="wBal">₹0</b></div><div><small>रकम</small><b id="wAmt">₹</b></div></div><div class="k"><button id="wB" type="button">BUY</button><button id="wS" type="button">SELL</button></div><div class="m" id="wMsg">START दबाइए, आगे सब खुद चलेगा</div></div>
+<div class="wr"><div class="h"><b style="flex:1">📒 सौदों का रिकॉर्ड</b><select id="wDin" aria-label="तारीख"></select><button id="wTg" type="button">✈️ भेजो</button></div><div class="s" id="wSar"></div><table><thead><tr><th>समय</th><th>B/S</th><th>रकम</th><th>नतीजा</th><th>बैलेंस</th></tr></thead><tbody id="wRec"></tbody></table></div>
 <div class="bs"><div class="bB">BUY <b id="nB">0</b></div><div class="bS">SELL <b id="nS">0</b></div></div>
 <div class="cap"><div class="capH"><span id="capT">पकड़ा गया रिकॉर्ड</span><button id="trgB" type="button">🔔</button><button id="capX" type="button">🗑 मिटाओ</button></div><div id="capL"></div></div>
 <table id="histT">
@@ -674,7 +679,7 @@ function placeBet(){
   if(B.stake>B.bal) return stopBot(RS('low',inr(B.stake),inr(B.bal),B.cl));
   let amt=B.stake;
   B.signal=getSignal(); B.bet={side:B.signal,amt}; B.bal-=amt;
-  render();
+  render(); haathChala(B.signal==='BIG'?'B':'S',amt);
 }
 
 function settle(n){
@@ -685,7 +690,7 @@ function settle(n){
   else { B.l++; B.cl++; B.cw=0; B.result='LOSS'; }
   B.bal=Math.round(B.bal*100)/100;
   B.log.unshift(`#${B.trade} ${B.bet.side==='BIG'?'BUY':'SELL'} ₹${amt} → ${side==='BIG'?'BUY':'SELL'} <span class="${won?'win':'loss'}">${B.result}</span> · ${inr(B.bal)}`);
-  t24Add(won, won?amt*S.payout/100:-amt);
+  t24Add(won, won?amt*S.payout/100:-amt); recAdd(B.bet.side==='BIG'?'B':'S',amt,won,won?amt*S.payout/100:-amt,B.bal);
   B.pts.push(B.bal); if(B.pts.length>60) B.pts.shift();
   B.stake=nextStake(won);
   B.maxCL=Math.max(B.maxCL||0,B.cl); B.maxStake=Math.max(B.maxStake||0,amt);
@@ -825,6 +830,23 @@ function t24Text(){ const a=t24All(), en=RL()==='en';
   return en
     ? '📊 Last 24 hours (since '+from+')\nTotal trades: '+a.length+'\nWins: '+w+'\nLosses: '+l+'\nWin rate: '+Math.round(w*100/a.length)+'%\nNet: '+pl+'\nLongest losing streak: '+mx+'\n(Demo balance only)'
     : '📊 पिछले 24 घंटे ('+from+' से)\nकुल दाँव: '+a.length+'\nजीत: '+w+'\nहार: '+l+'\nजीत दर: '+Math.round(w*100/a.length)+'%\nकुल: '+pl+'\nसबसे ज़्यादा लगातार हार: '+mx+'\n(सिर्फ़ डेमो बैलेंस)'; }
+
+/* ---------- ⚙️ पीछे का पेज खुद चले + सौदों का रिकॉर्ड (27-12) ----------
+   haathChala: रकम एक-एक अंक भरता है, फिर BUY या SELL दबता दिखता है. recAdd: हर सौदा dip_rec में [समय,'B'/'S',रकम,जीता?,फ़ायदा/नुकसान,बैलेंस], आख़िरी 5000 */
+let hTm=[]; const wIn=x=>'₹'+(+x).toLocaleString('en-IN',{maximumFractionDigits:2});
+function haathChala(z,amt){ hTm.forEach(clearTimeout); hTm=[]; $('wB').classList.remove('dab'); $('wS').classList.remove('dab'); const A=$('wAmt'), t=String(amt), M=$('wMsg'), d=(f,ms)=>hTm.push(setTimeout(f,ms)); A.textContent='₹'; A.classList.add('bh'); M.textContent='✍️ रकम भर रहा हूँ…'; const bal=B.bal; $('wBal').textContent=wIn(bal+amt);
+  [...t].forEach((c,i)=>d(()=>{ A.textContent='₹'+t.slice(0,i+1); },350+i*220)); const e=500+t.length*220, k=$(z==='B'?'wB':'wS');
+  d(()=>{ A.classList.remove('bh'); k.classList.add('dab'); M.textContent='👆 '+(z==='B'?'BUY':'SELL')+' दबाया'; },e); d(()=>{ k.classList.remove('dab'); $('wBal').textContent=wIn(bal); M.textContent='⏳ '+(z==='B'?'BUY':'SELL')+' '+wIn(amt)+' लगा है, नतीजे का इंतज़ार'; },e+650); }
+let REC=[]; try{ REC=JSON.parse(localStorage.getItem('dip_rec')||'[]'); if(!Array.isArray(REC)) REC=[]; }catch(e){ REC=[]; }
+const rDin=t=>{ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }, rNm=d=>new Date(d+'T12:00').toLocaleDateString('hi-IN',{day:'numeric',month:'short',year:'numeric'});
+function recAdd(z,amt,won,pl,bal){ REC.push([Date.now(),z,amt,won?1:0,Math.round(pl*100)/100,bal]); REC=REC.slice(-5000); try{ localStorage.setItem('dip_rec',JSON.stringify(REC)); }catch(e){} $('wBal').textContent=wIn(bal); $('wMsg').textContent=won?'✅ फ़ायदा +'+wIn(pl):'❌ नुकसान −'+wIn(Math.abs(pl)); recDraw(rDin(Date.now())); }
+function recSar(d){ const L1=REC.filter(x=>rDin(x[0])===d), w=L1.filter(x=>x[3]).length, p=Math.round(L1.reduce((t,x)=>t+x[4],0)*100)/100, b=L1.filter(x=>x[1]==='B').length; return {L1,w,p,b}; }
+function recDraw(d){ const D=[...new Set(REC.map(x=>rDin(x[0])))].reverse(), T=rDin(Date.now()); if(!D.includes(T)) D.unshift(T); const W=$('wDin'); d=d||W.value||T; W.innerHTML=D.map(x=>'<option value="'+x+'">'+(x===T?'आज':rNm(x))+'</option>').join(''); W.value=d; const o=recSar(d);
+  $('wSar').innerHTML='सौदे <b>'+o.L1.length+'</b> (B '+o.b+', S '+(o.L1.length-o.b)+') · फ़ायदे वाले '+o.w+', नुकसान वाले '+(o.L1.length-o.w)+' · <b style="color:'+(o.p<0?'#f87171':'#4ade80')+'">'+(o.p<0?'−':'+')+wIn(Math.abs(o.p))+'</b>';
+  $('wRec').innerHTML=o.L1.slice(-25).reverse().map(x=>'<tr><td>'+new Date(x[0]).toLocaleTimeString('en-GB')+'</td><td style="font-weight:800;color:'+(x[1]==='B'?'#4ade80':'#f87171')+'">'+x[1]+'</td><td>'+wIn(x[2])+'</td><td style="color:'+(x[4]<0?'#f87171':'#4ade80')+'">'+(x[4]<0?'−':'+')+wIn(Math.abs(x[4]))+'</td><td>'+wIn(x[5])+'</td></tr>').join('')||'<tr><td colspan="5">अभी कोई सौदा नहीं</td></tr>'; }
+$('wDin').onchange=()=>recDraw();
+$('wTg').onclick=()=>{ const d=$('wDin').value, o=recSar(d); openTG('📒 DIP Master AI (डेमो, नकली पैसा)\n📅 '+rNm(d)+'\nसौदे: '+o.L1.length+' (B '+o.b+', S '+(o.L1.length-o.b)+')\nफ़ायदे वाले: '+o.w+' · नुकसान वाले: '+(o.L1.length-o.w)+'\n'+(o.p<0?'नुकसान: −':'फ़ायदा: +')+wIn(Math.abs(o.p))); };
+$('wB').onclick=$('wS').onclick=()=>{ if(!B.running) $('wMsg').textContent='▶ START दबाइए, यह खुद दबेगा'; };
 
 /* ---------- Timer loop ---------- */
 let tick=null;
@@ -1252,6 +1274,8 @@ $('helpClose').onclick=()=>$('helpModal').classList.remove('show');
 
 try{ const sv=JSON.parse(localStorage.getItem('dip_set')||'null'); if(sv&&typeof sv==='object'){ Object.assign(S,sv); if(!['level','tf1','x3'].includes(S.staking)) S.staking='level'; } }catch(e){}
 fillSettings(); resetBot(); G.left=S.mode; if(!LIVE){ drawGame(); startLoop(); } startGate(); applyLang(); placePanel();
+if(!LIVE){ $('wBal').textContent=wIn(B.bal); recDraw(rDin(Date.now()));   // ▶ खुद चलाओ: चेतावनी पढ़ते ही अपने-आप START
+  let khud=''; try{ khud=sessionStorage.getItem('dip_auto'); sessionStorage.removeItem('dip_auto'); }catch(e){} if(khud==='1'){ const w=setInterval(()=>{ const band=['warnScr','pinLock','reg','lock','offScr'].some(i=>{ const e=$(i); return e&&getComputedStyle(e).display!=='none'; }); if(B.running) return clearInterval(w); if(!band&&regData()){ clearInterval(w); if(innerWidth<700){ PS.min=true; placePanel(); toCorner(2); } $('startBtn').click(); } },700); } }
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{ let kab=Date.now(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-kab>60000){ kab=Date.now(); r.update().catch(()=>{}); } }); }).catch(()=>{});}</script>
 <!-- Visitor counter (GoatCounter): dashboard https://dipmaster.goatcounter.com -->
