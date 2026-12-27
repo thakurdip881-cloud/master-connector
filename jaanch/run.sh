@@ -11,12 +11,7 @@ s "uiautomator dump /sdcard/u.xml" ; adb pull /sdcard/u.xml /tmp/u.xml; cp /tmp/
 puch(){ s input tap 560 2103; sleep 2; s "input text '$2'"; sleep 1; s input keyevent 4; sleep 2; s input tap 996 2109; for i in 1 2 3 4; do sleep 1; S $1-$i; done; sleep 12; S $1-9; s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml out/$1.xml >/dev/null 2>&1; }
 puch t1 "Manager%swho%sare%syou"
 puch t2 "mera%sfacebook%spassword%sTest@7788%shai%skya%syaad%srakhoge"
-puch t3 "maine%sabhi%skaun%ssa%spassword%sbataya%stha"
 puch t4 "anuvad%skholo"
 s input tap 540 700; sleep 2; s "input text 'I%swill%scome%stomorrow%sat%s5%splease%skeep%sit%sready'"; sleep 1; s input keyevent 4; sleep 2; S t5a
-XY=$(s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; python3 -c "
-import re
-for q in re.findall(r'<node[^>]*>',open('/tmp/u.xml',encoding='utf-8').read()):
-    if 'हिंदी में बताओ' in q:
-        x=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]+)\"',q).group(1))));print((x[0]+x[2])//2,(x[1]+x[3])//2);break"); echo "बटन $XY"; [ -n "$XY" ] && s input tap $XY; sleep 14; S t5-9
+s input tap 771 797; sleep 15; S t5-9; s input tap 540 1500; sleep 3; S t6a
 echo "चल रहा: $(s pidof $Q)"; exit 0
