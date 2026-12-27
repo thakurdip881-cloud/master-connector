@@ -9,11 +9,12 @@ W=$(s wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); echo "स्क्रीन
 s "uiautomator dump /sdcard/u.xml" ; adb pull /sdcard/u.xml /tmp/u.xml; cp /tmp/u.xml out/u1.xml; grep -oE '(text|content-desc)="[^"]{2,40}"' /tmp/u.xml | head -40
 
 puch(){ s input tap 560 2103; sleep 2; s "input text '$2'"; sleep 1; s input keyevent 4; sleep 2; s input tap 996 2109; for i in 1 2 3 4; do sleep 1; S $1-$i; done; sleep 12; S $1-9; s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml out/$1.xml >/dev/null 2>&1; }
-bhejo(){ s input tap 560 2103; sleep 2; s "input text '$1'"; sleep 4; s input keyevent 4; sleep 2; s input tap 996 2109; }
-bhejo "pura%ssystem%sdikhao"; sleep 4; S d1; sleep 25; S d2
-s am force-stop $Q; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 40
-bhejo "chalta%skaam%sdikhao"; sleep 5; S d3
-s am force-stop $Q; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 40
+s settings put global hide_error_dialogs 1; s settings put secure show_ime_with_hard_keyboard 0
+samne(){ for n in 1 2 3 4; do s dumpsys activity activities | grep -m1 topResumedActivity | grep -q "$Q" && return 0; s "input keyevent 4" ; s am force-stop com.google.android.apps.nexuslauncher; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 20; done; echo "सामने नहीं आया"; }
+naya(){ s am force-stop $Q; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 35; samne; }
+bhejo(){ samne; s input tap 560 2103; sleep 2; s "input text '$1'"; sleep 5; s dumpsys input_method | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; s input tap 996 2109; }
+bhejo "pura%ssystem%sdikhao"; sleep 5; S d1; sleep 25; S d2; naya
+bhejo "chalta%skaam%sdikhao"; sleep 6; S d3; naya
 bhejo "kaam%skyun%sruka%shai"; sleep 16; S d4
-bhejo "Amit%ska%sbuy%s100%slikho%skal%ssubah%s10%sbaje"; sleep 4; S d5
-echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; s logcat -d | grep -i "Uncaught" | head -5; exit 0
+bhejo "Amit%ska%sbuy%s100%slikho%skal%ssubah%s10%sbaje"; sleep 5; S d5
+echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; exit 0
