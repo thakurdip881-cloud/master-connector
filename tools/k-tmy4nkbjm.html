@@ -1,0 +1,243 @@
+<!-- नाम: डिप मास्टर एआई -->
+<!DOCTYPE html>
+<html lang="hi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>डिप मास्टर एआई</title><script>window.App={save:function(k,v){try{localStorage.setItem("kt_"+k,JSON.stringify(v===undefined?null:v))}catch(e){}return Promise.resolve(1)},load:function(k){try{return Promise.resolve(JSON.parse(localStorage.getItem("kt_"+k)))}catch(e){return Promise.resolve(null)}},copy:function(t){try{navigator.clipboard.writeText(String(t))}catch(e){}return Promise.resolve(1)},say:function(t){try{var u=new SpeechSynthesisUtterance(String(t));u.lang="hi-IN";speechSynthesis.speak(u)}catch(e){}return Promise.resolve(1)},ask:function(){return Promise.resolve("यह AI वाला हिस्सा सिर्फ़ 30% Partner ऐप के अंदर चलता है।")}};</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=360, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>डिप मास्टर एआई</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; touch-action: manipulation; }
+  body { width: 360px; height: 640px; background: #0f172a; color: #f8fafc; overflow: hidden; display: flex; flex-direction: column; }
+  
+  header { background: #1e293b; padding: 12px; text-align: center; border-bottom: 2px solid #334155; }
+  h1 { font-size: 20px; color: #38bdf8; margin-bottom: 4px; }
+  p.sub { font-size: 12px; color: #94a3b8; }
+
+  /* 3D Scene Container */
+  .scene-container { width: 360px; height: 260px; perspective: 800px; display: flex; justify-content: center; align-items: center; background: radial-gradient(circle, #1e293b 0%, #0f172a 100%); position: relative; overflow: hidden; }
+  
+  .cube-world { width: 120px; height: 120px; transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(30deg); transition: transform 0.1s ease-out; cursor: grab; }
+  .cube-world:active { cursor: grabbing; }
+
+  .face { position: absolute; width: 120px; height: 120px; background: rgba(30, 41, 59, 0.85); border: 2px solid #38bdf8; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 12px; font-weight: bold; text-align: center; padding: 5px; color: #e2e8f0; backface-visibility: hidden; box-shadow: inset 0 0 15px rgba(56, 189, 248, 0.2); }
+
+  .front  { transform: translateZ(60px); }
+  .back   { transform: rotateY(180deg) translateZ(60px); }
+  .right  { transform: rotateY(90deg) translateZ(60px); }
+  .left   { transform: rotateY(-90deg) translateZ(60px); }
+  .top    { transform: rotateX(90deg) translateZ(60px); }
+  .bottom { transform: rotateX(-90deg) translateZ(60px); }
+
+  /* GitHub Data Section */
+  .data-section { flex: 1; background: #1e293b; border-top: 2px solid #334155; padding: 10px; display: flex; flex-direction: column; overflow-y: auto; }
+  .data-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .data-title { font-size: 13px; font-weight: bold; color: #38bdf8; }
+  .repo-box { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; font-size: 11px; color: #cbd5e1; max-height: 90px; overflow-y: auto; word-break: break-all; }
+
+  /* Controls */
+  .controls { padding: 10px; background: #1e293b; display: flex; gap: 8px; justify-content: center; border-top: 2px solid #334155; }
+  .btn { background: #0284c7; color: white; border: none; padding: 10px 14px; font-size: 13px; font-weight: bold; border-radius: 8px; flex: 1; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+  .btn:active { background: #0369a1; transform: translateY(2px); }
+
+  /* AI output box overlay */
+  .ai-box { position: absolute; bottom: 5px; left: 10px; right: 10px; background: rgba(15, 23, 42, 0.95); border: 1px solid #38bdf8; padding: 6px; border-radius: 6px; font-size: 11px; display: none; max-height: 60px; overflow-y: auto; z-index: 10; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>डिप मास्टर एआई</h1>
+  <p class="sub">सहायक और गिटहब ब्राउज़र</p>
+</header>
+
+<div class="scene-container" id="sceneBox">
+  <div class="cube-world" id="cube">
+    <div class="face front">सामने<br><span style="font-size:9px;color:#38bdf8">AI सोच</span></div>
+    <div class="face back">पीछे<br><span style="font-size:9px;color:#38bdf8">डेटा</span></div>
+    <div class="face right">दाएँ<br><span style="font-size:9px;color:#38bdf8">गति</span></div>
+    <div class="face left">बाएँ<br><span style="font-size:9px;color:#38bdf8">सुरक्षा</span></div>
+    <div class="face top">ऊपर<br><span style="font-size:9px;color:#38bdf8">आकाश</span></div>
+    <div class="face bottom">नीचे<br><span style="font-size:9px;color:#38bdf8">आधार</span></div>
+  </div>
+  <div class="ai-box" id="aiOutput">AI जवाब यहाँ आएगा...</div>
+</div>
+
+<div class="data-section">
+  <div class="data-header">
+    <span class="data-title">टूल स्रोत कोड (GitHub 2.5.0)</span>
+    <button class="btn" id="loadDataBtn" style="padding: 4px 8px; font-size: 11px; flex:none;">डेटा लोड करें</button>
+  </div>
+  <div class="repo-box" id="repoContent">बटन दबाकर गिटहब से फ़ाइल सूची देखें...</div>
+</div>
+
+<div class="controls">
+  <button class="btn" id="spinBtn">घुमाएँ</button>
+  <button class="btn" id="askAiBtn" style="background:#0d9488">AI पूछें</button>
+  <button class="btn" id="resetBtn" style="background:#475569">रीसेट</button>
+</div>
+
+<script>
+  const cube = document.getElementById('cube');
+  const sceneBox = document.getElementById('sceneBox');
+  const spinBtn = document.getElementById('spinBtn');
+  const askAiBtn = document.getElementById('askAiBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const loadDataBtn = document.getElementById('loadDataBtn');
+  const aiOutput = document.getElementById('aiOutput');
+  const repoContent = document.getElementById('repoContent');
+
+  let rotX = -20;
+  let rotY = 30;
+  let isDragging = false;
+  let startX = 0, startY = 0;
+  let scale = 1;
+  let lastDist = 0;
+
+  function updateTransform() {
+    if (!cube) return;
+    cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) scale(${scale})`;
+  }
+
+  // Touch and Mouse Rotation
+  sceneBox.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    sceneBox.setPointerCapture(e.pointerId);
+  });
+
+  sceneBox.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    let dx = e.clientX - startX;
+    let dy = e.clientY - startY;
+    rotY += dx * 0.5;
+    rotX -= dy * 0.5;
+    startX = e.clientX;
+    startY = e.clientY;
+    updateTransform();
+  });
+
+  sceneBox.addEventListener('pointerup', (e) => {
+    isDragging = false;
+    try { sceneBox.releasePointerCapture(e.pointerId); } catch(err){}
+  });
+
+  // Pinch Zoom (2 fingers)
+  sceneBox.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      lastDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  });
+
+  sceneBox.addEventListener('touchmove', (e) => {
+    if (e.touches.length === 2) {
+      let dist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      if (lastDist > 0) {
+        let diff = dist - lastDist;
+        scale += diff * 0.005;
+        if (scale < 0.5) scale = 0.5;
+        if (scale > 2.0) scale = 2.0;
+        updateTransform();
+      }
+      lastDist = dist;
+    }
+  });
+
+  // Fetch GitHub Data without key
+  if (loadDataBtn) {
+    loadDataBtn.addEventListener('click', async () => {
+      if (repoContent) repoContent.innerText = "डेटा लाया जा रहा है...";
+      try {
+        let res = await fetch('https://api.github.com/repos/GoogleChrome/android-browser-helper/contents/?ref=android-browser-helper-2.5.0');
+        if (!res.ok) throw new Error("नेटवर्क त्रुटि");
+        let list = await res.json();
+        if (Array.isArray(list)) {
+          let names = list.map(item => item.name).join(', ');
+          if (repoContent) repoContent.innerText = "फ़ाइलें: " + names;
+          if (typeof App !== 'undefined' && App.say) App.say("गिटहब डेटा लोड हो गया है।");
+        } else {
+          if (repoContent) repoContent.innerText = "डेटा अमान्य है।";
+        }
+      } catch(e) {
+        if (repoContent) repoContent.innerText = "डेटा लोड नहीं हो सका। इंटरनेट जाँचें।";
+      }
+    });
+  }
+
+  // Buttons Logic
+  if (spinBtn) {
+    spinBtn.addEventListener('click', () => {
+      rotY += 90;
+      updateTransform();
+      if (typeof App !== 'undefined' && App.say) {
+        App.say("मॉडल घूम गया है।");
+      }
+    });
+  }
+
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      rotX = -20;
+      rotY = 30;
+      scale = 1;
+      updateTransform();
+      if (aiOutput) aiOutput.style.display = 'none';
+      if (typeof App !== 'undefined' && App.say) {
+        App.say("स्थिति रीसेट हो गई है।");
+      }
+    });
+  }
+
+  if (askAiBtn) {
+    askAiBtn.addEventListener('click', async () => {
+      if (aiOutput) {
+        aiOutput.style.display = 'block';
+        aiOutput.innerText = "एआई से संपर्क हो रहा है...";
+      }
+      try {
+        if (typeof App !== 'undefined' && App.ask) {
+          let ans = await App.ask("इस 3D टूल और गिटहब लिंक के बारे में एक छोटी बात हिंदी में बताओ।");
+          if (aiOutput && ans) {
+            aiOutput.innerText = ans;
+            if (App.say) App.say(ans);
+          }
+        } else {
+          if (aiOutput) aiOutput.innerText = "एआई सेवा उपलब्ध नहीं है।";
+        }
+      } catch (e) {
+        if (aiOutput) aiOutput.innerText = "त्रुटि: कनेक्ट नहीं हो सका।";
+      }
+    });
+  }
+
+  // Initial save/load state test (Internal API check)
+  async function initStorage() {
+    try {
+      if (typeof App !== 'undefined' && App.load) {
+        let saved = await App.load('viewState', { rX: -20, rY: 30 });
+        if (saved && typeof saved.rX !== 'undefined') {
+          rotX = saved.rX;
+          rotY = saved.rY;
+          updateTransform();
+        }
+      }
+    } catch(e){}
+  }
+  initStorage();
+
+  window.addEventListener('beforeunload', async () => {
+    try {
+      if (typeof App !== 'undefined' && App.save) {
+        await App.save('viewState', { rX: rotX, rY: rotY });
+      }
+    } catch(e){}
+  });
+</script>
+</body>
+</html>
