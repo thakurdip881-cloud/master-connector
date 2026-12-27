@@ -12,7 +12,7 @@ for m in re.finditer(r'<node[^>]*>',t):
     q=m.group()
     if 'text=\"%s\"'%sys.argv[1] in q or 'content-desc=\"%s\"'%sys.argv[1] in q:
         x=list(map(int,re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',q).groups()));print((x[0]+x[2])//2,(x[1]+x[3])//2);break" "$1"); echo "छुआ $1 → $XY"; [ -n "$XY" ] && s input tap $XY; }
-echo "== पहले लॉगिन, फिर B/S खुद ढूँढे"; pg http://10.0.2.2:8011/login.html; go chalu; sleep 9; S 10-login; tap_ Login; s input tap 150 590; sleep 5; S 11-mila; sleep 9; S 12-chala; s logcat -b crash -d | tail -25; s logcat -d | grep -iE "render gaya|lowmemory|lmkd.*Kill|am_kill|has died|FATAL" | tail -6; s "cat $F/*.jsonl" | tail -3 | cut -c1-160
+echo "== पहले लॉगिन, फिर B/S खुद ढूँढे"; pg http://10.0.2.2:8011/login.html; s logcat -c; go chalu; sleep 9; S 10-login; echo "--- सामने: $(s dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity")"; s logcat -d | grep -E "dip_master|0cc412|com.dip.master" | grep -vE "PackageManager|Finsky" | head -40; pidof_=$(s pidof $P); echo "pid $pidof_"; if [ -z "$pidof_" ]; then sleep 60; echo "फिर खोला"; go chalu; sleep 10; S 10-login2; echo "--- सामने: $(s dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity")"; fi; tap_ Login; s input tap 150 590; sleep 5; S 11-mila; sleep 9; S 12-chala; s logcat -b crash -d | tail -25; s logcat -d | grep -iE "render gaya|lowmemory|lmkd.*Kill|am_kill|has died|FATAL" | tail -6; s "cat $F/*.jsonl" | tail -3 | cut -c1-160
 echo "== साइट की सूची"; tap_ "पेज बदलो"; sleep 3; S 13-suchi; s input keyevent BACK; sleep 1
 echo "== पासवर्ड पेज"; pg http://10.0.2.2:8011/pass.html; go chalu; sleep 9; S 7-pass; echo "पासवर्ड पेज से लिखा: $(s "cat $F/*.jsonl" | grep -c "gupt\|98765")"
 s logcat -d | grep -E "FATAL|AndroidRuntime|DipRik" | tail -15
@@ -22,13 +22,6 @@ echo "== 30% Partner"; Q=com.dip.partner; echo "पुरानी: $(adb instal
 s pm grant $Q android.permission.POST_NOTIFICATIONS; s pm grant $Q android.permission.RECORD_AUDIO; s logcat -c; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 45; S 20-partner
 W=$(s wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); echo "स्क्रीन $W"
 s "uiautomator dump /sdcard/u.xml" ; adb pull /sdcard/u.xml /tmp/u.xml; cp /tmp/u.xml out/u1.xml; grep -oE '(text|content-desc)="[^"]{2,40}"' /tmp/u.xml | head -40
-s input tap 985 1680; sleep 4; S 21-page
-s input tap 985 1590; sleep 3; S 22-page
-s "uiautomator dump /sdcard/u.xml"; adb pull /sdcard/u.xml /tmp/u.xml; cp /tmp/u.xml out/u2.xml
-XY=$(python3 -c "
-import re
-for q in re.findall(r'<node[^>]*>',open('/tmp/u.xml',encoding='utf-8').read()):
-    if 'पूरा पेज समझाओ' in q:
-        x=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]+)\"',q).group(1))));print((x[0]+x[2])//2,(x[1]+x[3])//2);break"); echo "हरा बटन: $XY"; [ -n "$XY" ] && s input tap $XY; sleep 6; S 23-samjha; sleep 30; S 24-samjha
+s input tap 985 816; sleep 6; S 23-samjha; sleep 30; S 24-samjha
 echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A8 "$Q" | head -20; s logcat -d | grep -iE "chromium.*(Uncaught|Error)" | head -10
 exit 0
