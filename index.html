@@ -726,7 +726,7 @@ async function cleanPage(){ if(!isOwner) return toast("सिर्फ़ मा
   $("#clX").onclick=()=>p.classList.add("hidden");
   $("#clAll").onclick=async()=>{ if($("#clAllT").value.trim()!=="हटाओ") return toast("पहले डिब्बे में 'हटाओ' लिखें");
     const b=$("#clAll"), N=$("#clAllN"); b.disabled=true;
-    const COLS=["users","kyc","kycVideo","kyc2","jaanch","hisab","duty","acks","dutyVid","reports","commands","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","custVid","aiQ","wreq","help","logins","pwreset","devReq","screens","screenReq","live","secrets","dipPlanReq","dipCustomers","dipDevices"];
+    const COLS=["users","kyc","kycVideo","kyc2","jaanch","hisab","duty","acks","dutyVid","reports","commands","invites","followups","tCustomers","tMsgs","tDocs","tTxn","refCodes","custCodes","custVid","aiQ","wreq","help","logins","pwreset","devReq","screens","screenReq","live","secrets","dipPlanReq","dipCustomers","dipDevices","dipRik"];
     const keep=(c,d)=>(c==="users"&&(d.id===OWNER_UID||d.data().role==="admin")) || (c==="kyc"&&d.id===OWNER_UID) || (c==="secrets"&&(d.id===OWNER_UID||d.id==="tg_"+OWNER_UID)) || ((c==="refCodes"||c==="custCodes")&&d.data().uid===OWNER_UID) ||  (c==="dipDevices"&&d.data().owner===true);
     // 💾 पहले बैकअप — फ़ोन में फ़ाइल
     const out={app:"MASTER CONNECTOR",at:new Date().toISOString(),data:{}}, snaps={};

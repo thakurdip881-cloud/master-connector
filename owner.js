@@ -607,7 +607,7 @@ pageWorkers = function pageWorkers(){
   if(isOwner) if($("#wipeGo")) $("#wipeGo").onclick = async () => {
     if($("#wipeTxt").value.trim()!=="हटाओ") return toast("पहले डिब्बे में 'हटाओ' लिखें");
     const b=$("#wipeGo"); b.disabled=true; let total=0;
-    const COLS=["reports","dutyVid","kycVideo","kyc","duty","acks","commands","files","invites","dipPlanReq","dipCustomers","dipDevices","users"];
+    const COLS=["reports","dutyVid","kycVideo","kyc","duty","acks","commands","files","invites","dipPlanReq","dipCustomers","dipDevices","dipRik","users"];
     try{
       for(const c of COLS){
         $("#wipeNote").textContent=`⏳ ${c} साफ़ हो रहा है… (${total} हटे)`;
@@ -774,6 +774,7 @@ pageDip = function pageDip(){
       <label>प्लान</label><select id="pvD"><option value="30">30 दिन</option><option value="90">90 दिन</option><option value="180">180 दिन</option><option value="365">365 दिन</option></select>
       <div style="margin-top:10px"><button id="pvGo" style="width:100%">✅ प्लान दें</button></div></div>
     <div class="card"><h3>📝 प्लान की अर्ज़ियाँ <span class="pill warn" id="prN">0</span></h3><p class="muted">ट्रायल खत्म होने पर लाभ मित्र ऐप से फ़ॉर्म भेजते हैं। पैसे मिलने के बाद "✅ प्लान दें" दबाएँ।</p><div class="list" id="prl"></div></div>
+    <div class="card"><h3>🔴 लाइव रिकॉर्ड का हिसाब</h3><p class="muted">जिस फ़ोन में DIP Master AI की रिपोर्ट से "मास्टर कंट्रोल को भेजो" चालू है, उसका रोज़ का हिसाब।</p><div class="list" id="drl"></div></div>
     <div class="card"><h3>📱 लाभ मित्रों के फ़ोन</h3><div class="list" id="dvl"></div></div>`:""}`;
   let ctl={}; const tick=()=>{ const on=(ctl.on ?? ctl.enabled)===true, u=ctl.until&&ctl.until.toMillis?ctl.until.toMillis():0, live=on && (!u || Date.now()<u);
     let t = live ? (u?`🟢 चालू — ${Math.max(0,Math.floor((u-Date.now())/36e5))}:${String(Math.max(0,Math.floor((u-Date.now())%36e5/6e4))).padStart(2,"0")} घंटे बाकी`:"🟢 चालू — जब तक आप बंद न करें") : (on&&u?"🔴 बंद — समय पूरा हुआ":"🔴 बंद");
@@ -801,7 +802,11 @@ pageDip = function pageDip(){
     el.querySelectorAll("[data-px]").forEach(b=>b.onclick=()=>{ if(confirm("यह अर्ज़ी हटाएँ?")) deleteDoc(doc(db,"dipPlanReq",b.dataset.px)).catch(e=>toast(errMsg(e))); });
   }, e=>toast(errMsg(e))));
   $("#pvGo").onclick = () => { give($("#pvId").value,+$("#pvD").value,$("#pvN").value.trim()); $("#pvId").value=""; $("#pvN").value=""; };
+  let DR=[], DN={}; const drD=()=>{ const el=$("#drl"); if(!el) return; const n=x=>(+x||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+    el.innerHTML = DR.slice(0,60).map(v=>{ const [id,d]=v.id.split("_"), pl=+v.pl||0; return `<div><div class="between"><span><b>${esc(d.split("-").reverse().join("-"))}</b> · ${esc(DN[id]||id)}<br><span class="muted">सौदे ${+v.saude||0} · B ${+v.b||0} · S ${+v.s||0}${v.bal?` · बैलेंस ₹${esc(v.bal)}`:""}</span></span><b style="color:${pl<0?"#ef4444":"#22c55e"}">${pl<0?"−":"+"}₹${n(Math.abs(pl))}</b></div></div>`; }).join("") || `<p class="muted">अभी किसी फ़ोन से हिसाब नहीं आया</p>`; };
+  psub(onSnapshot(query(collection(db,"dipRik"),limit(500)), s => { DR=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.id.slice(-10).localeCompare(a.id.slice(-10))||a.id.localeCompare(b.id)); drD(); }, ()=>{ const el=$("#drl"); if(el) el.innerHTML='<p class="muted">हिसाब नहीं पढ़ पाया</p>'; }));
   psub(onSnapshot(query(collection(db,"dipDevices"),limit(500)), s => {
+    s.docs.forEach(d=>{ if(d.data().name) DN[d.id]=d.data().name; }); drD();
     const el=$("#dvl"); if(!el) return; const now=Date.now(), td=(ctl.trialDays||7)*864e5;
     const rows=s.docs.map(d=>{ const v=d.data(), ex=v.exp&&v.exp.toMillis?v.exp.toMillis():0, fs=v.firstSeen&&v.firstSeen.toMillis?v.firstSeen.toMillis():0;
       const left = ex ? ex-now : (fs ? fs+td-now : 0); const st = v.owner===true ? '<span class="pill ok">⭐ मालिक का फ़ोन — हमेशा चालू</span>' : v.on===false ? '<span class="pill bad">बंद किया</span>'

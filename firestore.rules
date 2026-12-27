@@ -236,6 +236,15 @@ service cloud.firestore {
         && request.resource.data.size() <= 7);
     }
     match /dipGiven/{c} { allow read, write: if editor(); }
+    // 🔴 27-12: DIP Master AI के लाइव रिकॉर्ड का रोज़ का हिसाब (Device ID_तारीख). फ़ोन वाला खुद चालू करे तभी आता है; पढ़ना सिर्फ़ मालिक/एडमिन
+    match /dipRik/{d} {
+      allow read, delete: if editor();
+      allow create, update: if d.matches('DIP-[A-Z0-9]{8}_20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+        && request.resource.data.keys().hasOnly(['saude','b','s','pl','bal','at'])
+        && request.resource.data.saude is int && request.resource.data.b is int && request.resource.data.s is int
+        && request.resource.data.pl is number && request.resource.data.bal is string && request.resource.data.bal.size() <= 20
+        && request.resource.data.at == request.time;
+    }
     // ट्रायल खत्म स्क्रीन वाला फ़ॉर्म: ग्राहक सिर्फ़ अपनी Device ID पर अर्ज़ी भेज/बदल सकता है, पढ़ना सिर्फ़ एडमिन
     match /dipPlanReq/{d} {
       allow read, delete: if editor();

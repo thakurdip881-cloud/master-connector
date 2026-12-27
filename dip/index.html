@@ -226,8 +226,8 @@ body:not(.live) #toLive{display:block;margin:10px auto}</style>
   <button class="d" id="toDemo" type="button">अभ्यास बोर्ड (डेमो) खोलें</button>
 </div>
 <button id="toLive" type="button">🔴 लाइव रिकॉर्ड पर लौटें</button>
-<script>(function(){ var here=location.origin+location.pathname, mk=function(p){ /* 27-12: रिकॉर्डर अब इसी ऐप में (2.1 से), 30% Partner की ज़रूरत नहीं */ return 'intent://rikard/'+p+'#Intent;scheme=dipmasterai;package=app.netlify.github_netlify_deploy_0cc412.twa;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
-  g('lvGo').href=mk('chalu'); g('lvRep').href=mk('report'); if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
+<script>(function(){ var here=location.origin+location.pathname, mk=function(p){ /* 27-12: रिकॉर्डर अब इसी ऐप में (2.1 से), 30% Partner की ज़रूरत नहीं */ var d=''; try{ d=localStorage.getItem('dip_dev')||''; }catch(e){} return 'intent://rikard/'+p+(/^DIP-[A-Z0-9]{8}$/.test(d)?'?d='+d:'')+'#Intent;scheme=dipmasterai;package=app.netlify.github_netlify_deploy_0cc412.twa;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
+  g('lvGo').href=mk('chalu'); g('lvRep').href=mk('report'); g('lvGo').onclick=function(){ this.href=mk('chalu'); }; g('lvRep').onclick=function(){ this.href=mk('report'); }; if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
   var set=function(v){ try{ sessionStorage.setItem('dip_demo',v); }catch(e){} location.href=here; }; g('toDemo').onclick=function(){ set('1'); }; g('toLive').onclick=function(){ set('0'); }; })();</script>
 
 <div class="modes" id="modes"></div>
