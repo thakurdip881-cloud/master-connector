@@ -9,7 +9,7 @@ W=$(s wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); echo "स्क्रीन
 s "uiautomator dump /sdcard/u.xml" ; adb pull /sdcard/u.xml /tmp/u.xml; cp /tmp/u.xml out/u1.xml; grep -oE '(text|content-desc)="[^"]{2,40}"' /tmp/u.xml | head -40
 
 puch(){ s input tap 560 2103; sleep 2; s "input text '$2'"; sleep 1; s input keyevent 4; sleep 2; s input tap 996 2109; for i in 1 2 3 4; do sleep 1; S $1-$i; done; sleep 12; S $1-9; s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml out/$1.xml >/dev/null 2>&1; }
-puch t1 "sauda%slikho"
+puch t1 "Amit%ska%sbuy%s100%slikho%skal%ssubah%s10%sbaje%syaad"
 s input swipe 540 1900 540 500 400; sleep 2; S t2a
 s input swipe 540 1900 540 500 400; sleep 2; S t2b
 s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; XY=$(python3 -c "
