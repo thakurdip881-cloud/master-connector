@@ -8,9 +8,10 @@ s pm grant $Q android.permission.POST_NOTIFICATIONS; s pm grant $Q android.permi
 W=$(s wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); echo "स्क्रीन $W"
 s "uiautomator dump /sdcard/u.xml" ; adb pull /sdcard/u.xml /tmp/u.xml; cp /tmp/u.xml out/u1.xml; grep -oE '(text|content-desc)="[^"]{2,40}"' /tmp/u.xml | head -40
 
-puch(){ s input tap 560 2103; sleep 2; s "input text '$2'"; sleep 1; s input keyevent 4; sleep 2; S $1a; s input tap 996 2109; for i in 1 2 3; do sleep 5; S $1-$i; done; sleep 6; S $1-9; s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml out/$1.xml >/dev/null 2>&1; }
-puch t1 "meri%skapde%ski%sdukan%shai%sbikri%skam%sho%sgayi%skya%skaru"
-puch t2 "isme%skharcha%skitna%saayega"
-puch t3 "theek%shai%spehle%skaun%ssa%skaam%skaru"
-puch t4 "tum%smere%ssath%sbaat%skarte%sho%sto%smujhe%sachha%slagta%shai"
+puch(){ s input tap 560 2103; sleep 2; s "input text '$2'"; sleep 1; s input keyevent 4; sleep 2; s input tap 996 2109; for i in 1 2 3 4; do sleep 1; S $1-$i; done; sleep 12; S $1-9; s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml out/$1.xml >/dev/null 2>&1; }
+puch t1 "Who%sare%syou"
+puch t2 "Manager%swho%sare%syou"
+puch t3 "meri%skapde%ski%sdukan%shai%sbikri%skam%sho%sgayi%skya%skaru"
+puch t4 "isme%spehle%skaun%ssa%skaam%skaru"
+puch t5 "maine%sabhi%skis%scheez%ski%sdukan%sbatayi%sthi"
 echo "चल रहा: $(s pidof $Q)"; exit 0
