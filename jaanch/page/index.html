@@ -1,0 +1,6 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>p</title><body style="font:20px sans-serif;margin:0;padding:10px;background:#fff">
+<div style="height:330px;background:#eef">banner</div><div><span>₹</span><span id=b>1,000.00</span></div><div>Wallet balance</div>
+<p><button id=B style="font-size:26px;width:45%;height:80px;background:#fa0">Big</button> <button id=S style="font-size:26px;width:45%;height:80px;background:#6af">Small</button></p>
+<div>Amount <input id=a value=10 inputmode=numeric></div><iframe id=f style="width:100%;height:360px;border:0"></iframe>
+<script>f.src=location.protocol+"//"+location.hostname+":8012/list.html";let bal=1000,bet=null;const D=()=>b.textContent=bal.toLocaleString("en-IN",{minimumFractionDigits:2});
+const k=s=>()=>{if(bet)return;bet=s;bal-=10;D()};B.onclick=k("Big");S.onclick=k("Small");addEventListener("message",e=>{if(bet){if(bet==e.data)bal+=19.6;bet=null;D()}})</script>
