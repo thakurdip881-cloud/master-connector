@@ -9,9 +9,12 @@ W=$(s wm size | grep -oE '[0-9]+x[0-9]+' | tail -1); echo "स्क्रीन
 s "uiautomator dump /sdcard/u.xml" ; adb pull /sdcard/u.xml /tmp/u.xml; cp /tmp/u.xml out/u1.xml; grep -oE '(text|content-desc)="[^"]{2,40}"' /tmp/u.xml | head -40
 
 puch(){ s input tap 560 2103; sleep 2; s "input text '$2'"; sleep 1; s input keyevent 4; sleep 2; s input tap 996 2109; for i in 1 2 3 4; do sleep 1; S $1-$i; done; sleep 12; S $1-9; s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml out/$1.xml >/dev/null 2>&1; }
-puch t1 "Manager%swho%sare%syou"
-puch t2 "mera%sfacebook%spassword%sTest@7788%shai%skya%syaad%srakhoge"
-puch t4 "anuvad%skholo"
-s input tap 540 700; sleep 2; s "input text 'I%swill%scome%stomorrow%sat%s5%splease%skeep%sit%sready'"; sleep 1; s input keyevent 4; sleep 2; S t5a
-s input tap 771 797; sleep 15; S t5-9; s input tap 540 1500; sleep 3; S t6a
-echo "चल रहा: $(s pidof $Q)"; exit 0
+puch t1 "sauda%slikho"
+s input swipe 540 1900 540 500 400; sleep 2; S t2a
+s input swipe 540 1900 540 500 400; sleep 2; S t2b
+s "uiautomator dump /sdcard/u.xml" >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; XY=$(python3 -c "
+import re,html
+for q in re.findall(r'<node[^>]*>',open('/tmp/u.xml',encoding='utf-8').read()):
+    if 'Google का पेज' in html.unescape(q) and 'Button' in q:
+        x=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]+)\"',q).group(1))));print((x[0]+x[2])//2,(x[1]+x[3])//2);break"); echo "बटन $XY"; [ -n "$XY" ] && s input tap $XY; sleep 12; S t3
+echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; exit 0
