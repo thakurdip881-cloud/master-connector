@@ -538,14 +538,16 @@ onAuthStateChanged(auth, async user => { try{ if(user&&window.DipBhasha) setDoc(
   setInterval(()=>{ try{ if(me) localStorage.setItem("mcSeen_"+me.uid,String(Date.now())); }catch(_){} },10*60e3);
   const ref = doc(db,"users",user.uid);
   try {
-    let snap = await getDoc(ref);
+    let snap; try{ snap = await getDoc(ref); }catch(e1){ if(!String(e1&&e1.code).includes("permission-denied")) throw e1; await user.getIdToken(true); snap = await getDoc(ref); }   /* 27-12: पुराना लॉगिन बासी → चुपचाप ताज़ा करके एक बार और */
     if(!snap.exists() && isOwner){ await setDoc(ref,{name:"मुख्य एडमिन",email:user.email,role:"admin",canEdit:true,active:true,shift:"morning",createdAt:serverTimestamp()}); snap = await getDoc(ref); }
     if(!snap.exists() && (user.providerData||[]).length && user.providerData.every(x=>x.providerId==="google.com")){   /* Google से नया खाली खाता बना → हटाओ, मोबाइल वाले खाते से जोड़ने को कहो */
       try{ await user.delete(); }catch(_){ try{ await signOut(auth); }catch(__){} }
       toast("यह Gmail अभी किसी खाते से नहीं जुड़ी। मोबाइल नंबर + पासवर्ड से लॉगिन करें, फिर ड्यूटी पेज पर '🔗 Google जोड़ें' दबाएँ।"); return; }
     if(!snap.exists()){ app.innerHTML = `<div class="card">आपका अकाउंट अभी जोड़ा नहीं गया है। एडमिन से संपर्क करें।</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
     profile = snap.data();
-  } catch(e){ app.innerHTML = `<div class="card">प्रोफ़ाइल लोड नहीं हुई: ${esc(errMsg(e))}</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
+  } catch(e){   /* 27-12 (मालिक की फ़ोटो 17:43): यहाँ पन्ना अटक जाता था, लॉगआउट बटन भी छिपा है → दोबारा लॉगिन का बटन यहीं */
+    app.innerHTML = `<div class="card" style="text-align:center"><h3>🔑 इस फ़ोन का लॉगिन पुराना हो गया है</h3><p>${esc(errMsg(e))}</p><button class="ok" id="phirLogin">🔑 फिर से लॉगिन करें</button><button class="sec" id="phirKhol" style="margin-top:8px">🔄 दोबारा खोलें</button></div>`;
+    $("#phirKhol").onclick=()=>location.reload(); $("#phirLogin").onclick=async()=>{ clearSubs(); try{ await signOut(auth); }catch(_){} location.reload(); }; return; }
   if(profile.active === false && !isOwner){ if(profile.status==="pending") sub(onSnapshot(ref, s2 => { const p2=s2.data(); if(p2 && p2.active!==false) location.reload(); }, ()=>{})); app.innerHTML = profile.status==="pending" ? `<div class="card"><h3>⏳ मंज़ूरी का इंतज़ार</h3><p class="muted">आपका फ़ॉर्म मिल गया है। एडमिन के मंज़ूरी देते ही आप यहाँ ड्यूटी लगा सकेंगे। मंज़ूरी मिलते ही यह पेज अपने-आप खुल जाएगा — दोबारा लॉगिन नहीं करना पड़ेगा।</p></div>` : `<div class="card">आपका अकाउंट बंद कर दिया गया है।</div>`; $("#logoutBtn").classList.remove("hidden"); return; }
   if(isOwner&&!(await malikPhone())) return;   // 🔐 मालिक के फ़ोन
   canEdit = isOwner;   // 🔒 24-12 मालिक: पूरा डेटा सिर्फ़ मालिक. canEdit वाला आदमी = टीम लीडर, उसे सिर्फ़ अपनी टीम (team.js)
