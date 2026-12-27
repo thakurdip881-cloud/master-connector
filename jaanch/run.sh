@@ -13,5 +13,7 @@ s settings put global hide_error_dialogs 1; s settings put secure show_ime_with_
 samne(){ for n in 1 2 3 4; do s dumpsys activity activities | grep -m1 topResumedActivity | grep -q "$Q" && return 0; s "input keyevent 4" ; s am force-stop com.google.android.apps.nexuslauncher; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 20; done; echo "सामने नहीं आया"; }
 naya(){ s am force-stop $Q; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 35; samne; }
 bhejo(){ samne; s input tap 560 2103; sleep 2; s "input text '$1'"; sleep 5; s dumpsys input_method | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; s input tap 996 2109; }
-samne; puch a1 "team%slogin%skholo"; s input keyevent 4; naya; puch a2 "app%slogo%ske%sbare%sme%ssikho"; sleep 25; S a3; naya; puch a4 "kya%ssikha"; naya; puch a5 "logo%skitna%sbada%shona%schahiye"; sleep 15; S a6
-echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; exit 0
+U(){ python3 jaanch/ui.py "$@"; }
+samne; S b0; U tap "मेरा AI साथी"; sleep 6; S b1; U text 900; U type "team login kholo"; S b2; s input keyevent 66; sleep 6; S b3; U text 700
+naya; U tap "AI ने सीखा"; sleep 5; S c1; U type "app ka logo banana"; s "dumpsys input_method" | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; U tap "यह सीखो"; sleep 30; S c2; U text 1500
+echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; s logcat -d | grep -iE "chromium.*(Uncaught|Error)" | tail -8 | cut -c1-300; exit 0
