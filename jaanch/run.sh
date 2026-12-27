@@ -15,5 +15,5 @@ naya(){ s am force-stop $Q; s monkey -p $Q -c android.intent.category.LAUNCHER 1
 bhejo(){ samne; s input tap 560 2103; sleep 2; s "input text '$1'"; sleep 5; s dumpsys input_method | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; s input tap 996 2109; }
 U(){ python3 jaanch/ui.py "$@"; }
 KB(){ s "dumpsys input_method" | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; }
-samne; U text 60; sleep 10; U type "next kaam batao"; s input keyevent 66; sleep 14; S c1; U text 2500 | tail -c 1200; echo; U tap "बंद"; sleep 2; U type "kitna kaam baki hai"; s input keyevent 66; sleep 9; S c2; U text 3000 | tail -c 1300
+samne; U text 60; sleep 10; U type "next kaam batao"; s input keyevent 66; sleep 12; S c1; naya; samne; sleep 8; U tap "औज़ार पेटी"; sleep 4; S c2; U text 900; naya; samne; sleep 5; S c3
 echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; exit 0
