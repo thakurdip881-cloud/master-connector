@@ -14,6 +14,7 @@ samne(){ for n in 1 2 3 4; do s dumpsys activity activities | grep -m1 topResume
 naya(){ s am force-stop $Q; s monkey -p $Q -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; sleep 35; samne; }
 bhejo(){ samne; s input tap 560 2103; sleep 2; s "input text '$1'"; sleep 5; s dumpsys input_method | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; s input tap 996 2109; }
 U(){ python3 jaanch/ui.py "$@"; }
-samne; S b0; U tap "मेरा AI साथी"; sleep 6; S b1; U text 900; U type "team login kholo"; S b2; s input keyevent 66; sleep 6; S b3; U text 700
-naya; U tap "AI ने सीखा"; sleep 5; S c1; U type "app ka logo banana"; s "dumpsys input_method" | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; U tap "यह सीखो"; sleep 30; S c2; U text 1500
-echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; s logcat -d | grep -iE "chromium.*(Uncaught|Error)" | tail -8 | cut -c1-300; exit 0
+KB(){ s "dumpsys input_method" | grep -q "mInputShown=true" && { s input keyevent 4; sleep 2; }; }
+samne; U text 60; sleep 10; U type "team login kholo"; s input keyevent 66; sleep 6; S b3; U tap "877 को मालिक"; sleep 3; S b4; U text 500; U tap "बंद"; sleep 2
+U type "kya sikha"; s input keyevent 66; sleep 5; S c1; U type "app ka logo kaise banaye"; KB; U tap "यह सीखो"; sleep 35; S c2; U text 1800
+echo "चल रहा: $(s pidof $Q)"; s logcat -b crash -d | grep -A6 "$Q" | head; exit 0
