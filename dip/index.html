@@ -218,15 +218,15 @@ body:not(.live) #toLive{display:block;margin:10px auto}</style>
 
 <div id="liveBox">
   <h1>🔴 लाइव रिकॉर्ड</h1>
-  <div>छोटे बॉक्स के पीछे जो पेज चलेगा, उसी का B / S, रकम और बैलेंस रिकॉर्ड होगा।</div>
+  <div>पीछे आपका असली पेज चलेगा। ऊपर छोटा बॉक्स B, S, रकम और बैलेंस दिखाएगा और सेव करेगा।</div>
   <a class="go" id="lvGo" href="#">▶ START</a>
-  <div class="na" id="lvNa">⚠️ इस फ़ोन में 30% Partner ऐप नहीं है या पुराना है। उसे अपडेट करके फिर START दबाएँ।</div>
+  <div class="na" id="lvNa">⚠️ इस फ़ोन में DIP Master AI पुराना है।<br>1. पुराना ऐप हटाएँ (आइकन दबाकर रखें, फिर Uninstall)।<br>2. नया लगाएँ:<a class="b2" style="margin-top:10px;text-align:center" href="DIP-Master-AI.apk">⬇️ नया DIP Master AI</a></div>
   <a class="b2" id="lvRep" href="#">📊 रिकॉर्ड और रिपोर्ट</a>
-  <ol><li>START दबाएँ, छोटा बॉक्स ऊपर आ जाएगा।</li><li>अपना असली पेज खोलें।</li><li>बॉक्स में 🔴 और "सेव" की गिनती बढ़ती दिखे, तो रिकॉर्ड हो रहा है।</li></ol>
+  <ol><li>START दबाएँ।</li><li>पहली बार अपने असली पेज का लिंक डालें। अगली बार सीधा वही खुलेगा।</li><li>बॉक्स में चारों के आगे ✅ दिखे, तो रिकॉर्ड हो रहा है।</li></ol>
   <button class="d" id="toDemo" type="button">अभ्यास बोर्ड (डेमो) खोलें</button>
 </div>
 <button id="toLive" type="button">🔴 लाइव रिकॉर्ड पर लौटें</button>
-<script>(function(){ var here=location.origin+location.pathname, mk=function(p){ return 'intent://rikard/'+p+'#Intent;scheme=dipmaster;package=com.dip.partner;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
+<script>(function(){ var here=location.origin+location.pathname, mk=function(p){ /* 27-12: रिकॉर्डर अब इसी ऐप में (2.1 से), 30% Partner की ज़रूरत नहीं */ return 'intent://rikard/'+p+'#Intent;scheme=dipmasterai;package=app.netlify.github_netlify_deploy_0cc412.twa;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
   g('lvGo').href=mk('chalu'); g('lvRep').href=mk('report'); if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
   var set=function(v){ try{ sessionStorage.setItem('dip_demo',v); }catch(e){} location.href=here; }; g('toDemo').onclick=function(){ set('1'); }; g('toLive').onclick=function(){ set('0'); }; })();</script>
 
