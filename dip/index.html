@@ -198,8 +198,8 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-<script>/* 🔴 27-12 मालिक: "पीछे डेमो नहीं, मेरा असली पेज". पहले से यही चलता है (live). अभ्यास बोर्ड बटन से, फ़ोन याद रखता है (dip_demo) */
-var LIVE=true; try{ LIVE=localStorage.getItem('dip_demo')!=='1'; }catch(e){} if(LIVE) document.body.classList.add('live');</script>
+<script>/* 🔴 27-12 मालिक: "पीछे डेमो नहीं, मेरा असली पेज". पहले से यही चलता है (live). अभ्यास बोर्ड बटन से, सिर्फ़ उसी बार; ऐप दोबारा खोलो तो फिर लाइव (dip_demo) */
+var LIVE=true; try{ localStorage.removeItem('dip_demo'); LIVE=sessionStorage.getItem('dip_demo')!=='1'; }catch(e){} if(LIVE) document.body.classList.add('live');</script>
 <style>#liveBox{display:none}#toLive{display:none}
 body.live #modes,body.live .timerBox,body.live #lastNum,body.live #lastTxt,body.live .bs,body.live .cap,body.live #histT,body.live #panel,body.live #sysTag{display:none!important}
 body.live #liveBox{display:block;max-width:460px;margin:22px auto 90px;padding:0 14px;text-align:center;color:#fff;font-size:18px;line-height:1.55}
@@ -228,7 +228,7 @@ body:not(.live) #toLive{display:block;margin:10px auto}</style>
 <button id="toLive" type="button">🔴 लाइव रिकॉर्ड पर लौटें</button>
 <script>(function(){ var here=location.origin+location.pathname, mk=function(p){ return 'intent://rikard/'+p+'#Intent;scheme=dipmaster;package=com.dip.partner;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
   g('lvGo').href=mk('chalu'); g('lvRep').href=mk('report'); if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
-  var set=function(v){ try{ localStorage.setItem('dip_demo',v); }catch(e){} location.href=here; }; g('toDemo').onclick=function(){ set('1'); }; g('toLive').onclick=function(){ set('0'); }; })();</script>
+  var set=function(v){ try{ sessionStorage.setItem('dip_demo',v); }catch(e){} location.href=here; }; g('toDemo').onclick=function(){ set('1'); }; g('toLive').onclick=function(){ set('0'); }; })();</script>
 
 <div class="modes" id="modes"></div>
 
@@ -1254,7 +1254,7 @@ $('helpClose').onclick=()=>$('helpModal').classList.remove('show');
 try{ const sv=JSON.parse(localStorage.getItem('dip_set')||'null'); if(sv&&typeof sv==='object'){ Object.assign(S,sv); if(!['level','tf1','x3'].includes(S.staking)) S.staking='level'; } }catch(e){}
 fillSettings(); resetBot(); G.left=S.mode; if(!LIVE){ drawGame(); startLoop(); } startGate(); applyLang(); placePanel();
 </script>
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{ let kab=Date.now(); document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&Date.now()-kab>60000){ kab=Date.now(); r.update().catch(()=>{}); } }); }).catch(()=>{});}</script>
 <!-- Visitor counter (GoatCounter): dashboard https://dipmaster.goatcounter.com -->
 <script data-goatcounter="https://dipmaster.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <!-- 👷 वर्कर: आदेश देखें / हायरिंग लिंक से जुड़ें — सिर्फ़ वर्कर्स को दिखता है, ग्राहकों को नहीं -->
