@@ -1,0 +1,319 @@
+<!-- नाम: खुद सारे टूल बनाओ -->
+<!DOCTYPE html>
+<html lang="hi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>खुद सारे टूल बनाओ</title><script>window.App={save:function(k,v){try{localStorage.setItem("kt_"+k,JSON.stringify(v===undefined?null:v))}catch(e){}return Promise.resolve(1)},load:function(k){try{return Promise.resolve(JSON.parse(localStorage.getItem("kt_"+k)))}catch(e){return Promise.resolve(null)}},copy:function(t){try{navigator.clipboard.writeText(String(t))}catch(e){}return Promise.resolve(1)},say:function(t){try{var u=new SpeechSynthesisUtterance(String(t));u.lang="hi-IN";speechSynthesis.speak(u)}catch(e){}return Promise.resolve(1)},ask:function(){return Promise.resolve("यह AI वाला हिस्सा सिर्फ़ 30% Partner ऐप के अंदर चलता है।")}};</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: sans-serif;
+  }
+  body {
+    background-color: #0f172a;
+    color: #f8fafc;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .app-container {
+    width: 360px;
+    background-color: #1e293b;
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  h1 {
+    font-size: 22px;
+    text-align: center;
+    color: #38bdf8;
+    margin-bottom: 4px;
+  }
+  .card {
+    background-color: #334155;
+    padding: 12px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  label {
+    font-size: 16px;
+    color: #e2e8f0;
+    font-weight: bold;
+  }
+  input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 8px;
+    border: 2px solid #64748b;
+    background-color: #0f172a;
+    color: #fff;
+  }
+  input:focus, textarea:focus {
+    border-color: #38bdf8;
+    outline: none;
+  }
+  button {
+    width: 100%;
+    padding: 14px;
+    font-size: 18px;
+    font-weight: bold;
+    border-radius: 8px;
+    border: none;
+    background-color: #0284c7;
+    color: white;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+  }
+  button:active {
+    background-color: #0369a1;
+    transform: scale(0.98);
+  }
+  .btn-secondary {
+    background-color: #475569;
+  }
+  .btn-secondary:active {
+    background-color: #334155;
+  }
+  .output-box {
+    background-color: #0f172a;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 16px;
+    color: #38bdf8;
+    min-height: 50px;
+    word-break: break-word;
+    border: 1px dashed #64748b;
+  }
+  .list-item {
+    background-color: #1e293b;
+    padding: 8px 12px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    margin-top: 6px;
+  }
+  .delete-btn {
+    background-color: #ef4444;
+    padding: 6px 10px;
+    font-size: 14px;
+    width: auto;
+  }
+  .info-text {
+    font-size: 14px;
+    color: #94a3b8;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+  <h1>🛠️ खुद सारे टूल बनाओ</h1>
+  <p class="info-text">अपने मोबाइल पर हिसाब, सूची, और याद रखने की चीज़ें खुद सुरक्षित रखें।</p>
+
+  <!-- टैब चयन -->
+  <div style="display: flex; gap: 8px;">
+    <button onclick="switchTab('calc')" class="btn-secondary" id="tabCalcBtn">हिसाब</button>
+    <button onclick="switchTab('notes')" class="btn-secondary" id="tabNotesBtn">याद रखें</button>
+  </div>
+
+  <!-- हिसाब टूल -->
+  <div id="calcSection" class="card">
+    <label>नया खर्च या आमदनी जोड़ें</label>
+    <input type="text" id="itemDesc" placeholder="किस चीज़ का हिसाब है? (जैसे: दूध)">
+    <input type="number" id="itemAmount" placeholder="रुपये (जैसे: 50)">
+    <select id="itemType">
+      <option value="kharch">खर्च (-)</option>
+      <option value="kamai">आमदनी (+)</option>
+    </select>
+    <button onclick="addTransaction()">जोड़ें</button>
+    
+    <div class="output-box" id="summaryBox">कुल बाकी: ₹0</div>
+    <div id="transactionList" style="max-height: 150px; overflow-y: auto;"></div>
+    <button onclick="clearTransactions()" class="delete-btn" style="width: 100%;">सारा हिसाब मिटाएँ</button>
+  </div>
+
+  <!-- नोट्स टूल -->
+  <div id="notesSection" class="card" style="display: none;">
+    <label>ज़रूरी बात या काम लिखें</label>
+    <textarea id="noteText" rows="3" placeholder="यहाँ लिखें..."></textarea>
+    <button onclick="addNote()">नोट सेव करें</button>
+    
+    <div id="notesList" style="max-height: 180px; overflow-y: auto;"></div>
+  </div>
+</div>
+
+<script>
+  let transactions = [];
+  let notes = [];
+
+  async function initApp() {
+    try {
+      const savedTrans = await App.load('transactions', []);
+      if (savedTrans && Array.isArray(savedTrans)) {
+        transactions = savedTrans;
+      }
+      
+      const savedNotes = await App.load('notes', []);
+      if (savedNotes && Array.isArray(savedNotes)) {
+        notes = savedNotes;
+      }
+    } catch (e) {
+      // अगर लोड न हो तो खाली रहने दें
+    }
+    renderTransactions();
+    renderNotes();
+    switchTab('calc');
+  }
+
+  function switchTab(tabName) {
+    const calcSec = document.getElementById('calcSection');
+    const notesSec = document.getElementById('notesSection');
+    const calcBtn = document.getElementById('tabCalcBtn');
+    const notesBtn = document.getElementById('tabNotesBtn');
+
+    if (!calcSec || !notesSec || !calcBtn || !notesBtn) return;
+
+    if (tabName === 'calc') {
+      calcSec.style.display = 'flex';
+      notesSec.style.display = 'none';
+      calcBtn.style.backgroundColor = '#0284c7';
+      notesBtn.style.backgroundColor = '#475569';
+    } else {
+      calcSec.style.display = 'none';
+      notesSec.style.display = 'flex';
+      calcBtn.style.backgroundColor = '#475569';
+      notesBtn.style.backgroundColor = '#0284c7';
+    }
+  }
+
+  async function addTransaction() {
+    const descInput = document.getElementById('itemDesc');
+    const amountInput = document.getElementById('itemAmount');
+    const typeSelect = document.getElementById('itemType');
+
+    if (!descInput || !amountInput || !typeSelect) return;
+
+    const desc = descInput.value.trim();
+    const amount = parseFloat(amountInput.value);
+    const type = typeSelect.value;
+
+    if (desc === '' || isNaN(amount) || amount <= 0) {
+      App.say('कृपया सही नाम और रुपये भरें');
+      return;
+    }
+
+    transactions.push({ id: Date.now(), desc, amount, type });
+    descInput.value = '';
+    amountInput.value = '';
+
+    await App.save('transactions', transactions);
+    renderTransactions();
+    App.say('हिसाब जुड़ गया');
+  }
+
+  async function deleteTransaction(id) {
+    transactions = transactions.filter(t => t.id !== id);
+    await App.save('transactions', transactions);
+    renderTransactions();
+    App.say('हिसाब हटा दिया गया');
+  }
+
+  async function clearTransactions() {
+    transactions = [];
+    await App.save('transactions', transactions);
+    renderTransactions();
+    App.say('सारा हिसाब साफ हो गया');
+  }
+
+  function renderTransactions() {
+    const listEl = document.getElementById('transactionList');
+    const summaryEl = document.getElementById('summaryBox');
+    if (!listEl || !summaryEl) return;
+
+    listEl.innerHTML = '';
+    let total = 0;
+
+    transactions.forEach(t => {
+      if (!t) return;
+      if (t.type === 'kamai') {
+        total += t.amount;
+      } else {
+        total -= t.amount;
+      }
+
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'list-item';
+      itemDiv.innerHTML = `
+        <span>${t.desc} (${t.type === 'kamai' ? '+' : '-'}₹${t.amount})</span>
+        <button class="delete-btn" onclick="deleteTransaction(${t.id})">हटाएँ</button>
+      `;
+      listEl.appendChild(itemDiv);
+    });
+
+    summaryEl.innerText = `कुल बाकी: ₹${total}`;
+  }
+
+  async function addNote() {
+    const noteInput = document.getElementById('noteText');
+    if (!noteInput) return;
+
+    const text = noteInput.value.trim();
+    if (text === '') {
+      App.say('कृपया कुछ लिखें');
+      return;
+    }
+
+    notes.push({ id: Date.now(), text });
+    noteInput.value = '';
+
+    await App.save('notes', notes);
+    renderNotes();
+    App.say('नोट सेव हो गया');
+  }
+
+  async function deleteNote(id) {
+    notes = notes.filter(n => n.id !== id);
+    await App.save('notes', notes);
+    renderNotes();
+    App.say('नोट हटा दिया गया');
+  }
+
+  function renderNotes() {
+    const listEl = document.getElementById('notesList');
+    if (!listEl) return;
+
+    listEl.innerHTML = '';
+
+    notes.forEach(n => {
+      if (!n) return;
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'list-item';
+      itemDiv.innerHTML = `
+        <span style="word-break: break-all; max-width: 200px;">${n.text}</span>
+        <div>
+          <button class="btn-secondary" style="padding: 6px 10px; font-size: 14px; width: auto;" onclick="App.copy('${n.text}')">कॉपी</button>
+          <button class="delete-btn" onclick="deleteNote(${n.id})">हटाएँ</button>
+        </div>
+      `;
+      listEl.appendChild(itemDiv);
+    });
+  }
+
+  // ऐप चालू करें
+  initApp();
+</script>
+
+</body>
+</html>
