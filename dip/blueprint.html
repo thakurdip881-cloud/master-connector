@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>DIP Master AI: ब्लूप्रिंट</title>
+<style>@page{size:A4;margin:16mm 15mm}body{font:12pt/1.55 "Noto Sans Devanagari",system-ui,sans-serif;color:#2a1a0a;background:#fff;max-width:760px;margin:0 auto;padding:16px}h1{font-size:21pt;margin:0 0 2px;color:#8a3d00}h2{font-size:14.5pt;margin:20px 0 6px;color:#8a3d00;border-bottom:2px solid #f0a04b;break-after:avoid}p{margin:6px 0}table{border-collapse:collapse;width:100%;margin:6px 0}th,td{border:1px solid #d9b98f;padding:5px 8px;text-align:left;vertical-align:top}th{background:#fff1de}tr{break-inside:avoid}li{margin-bottom:4px}.s{color:#6b5a48;font-size:11pt}code{font-size:11pt;overflow-wrap:anywhere}</style></head><body>
+<h1>DIP Master AI: ब्लूप्रिंट</h1><p class="s">27 दिसंबर 2026 · ऐप 2.0.8 · इसमें सिर्फ़ DIP Master AI है, किसी दूसरे ऐप की फ़ाइल नहीं</p>
+<h2>1. यह क्या है</h2><p>एक अलग ऐप, जिसके दो हिस्से हैं: <b>🔴 लाइव रिकॉर्ड</b> (सामने यही खुलता है) और <b>अभ्यास बोर्ड</b> (डेमो)। अभ्यास बोर्ड के नतीजे ऐप के अंदर अपने-आप बनते हैं, उसमें असली पैसा नहीं है।</p>
+<h2>2. APK के अंदर क्या है</h2><p>APK सिर्फ़ एक दरवाज़ा है। उसमें ऐप का नाम, आइकन, सामने की तस्वीर और पेज खोलने वाला छोटा हिस्सा है। असली पेज नेट से खुलता है:</p><p><code>https://thakurdip881-cloud.github.io/master-connector/dip/</code></p><p>2.0.8 से यह ऐप सिर्फ़ इसी फ़ोल्डर का लिंक खोलने का दावा करता है। 2.0.7 तक पूरी साइट का दावा था।</p>
+<h2>3. इसकी अपनी फ़ाइलें</h2><table><tr><th>फ़ाइल</th><th>काम</th></tr>
+<tr><td><code>dip/index.html</code></td><td>पूरा ऐप: लाइव रिकॉर्ड, अभ्यास बोर्ड, छोटा पैनल, रिपोर्ट, रजिस्ट्रेशन, ताला</td></tr>
+<tr><td><code>dip/admin.html</code></td><td>मालिक का कंट्रोल पैनल: चालू/बंद, संदेश, फ़ोन की सूची, प्लान</td></tr>
+<tr><td><code>dip/workers.js</code>, <code>hub.js</code>, <code>connections.js</code></td><td>कंट्रोल पैनल के हिस्से: साथी जोड़ना, आदेश, लिंक, जुड़ाव की जाँच</td></tr>
+<tr><td><code>dip/mc-firebase.js</code></td><td>डेटाबेस का पता</td></tr>
+<tr><td><code>dip/sw.js</code></td><td>बिना नेट पेज खुले, नया पेज अपने-आप आए</td></tr>
+<tr><td><code>dip/update.html</code></td><td>अपडेट पैनल</td></tr>
+<tr><td><code>dip/voice-ai.js</code></td><td>बोलकर पूछने वाला हिस्सा</td></tr>
+<tr><td><code>dip/media/</code>, <code>icon-*.png</code>, <code>manifest.json</code></td><td>तस्वीर, लोगो, आइकन, नाम</td></tr>
+<tr><td><code>dip-apk/</code> (Dip रिपो)</td><td>APK बनाने का सामान और उसकी चाबी (यह चाबी कभी न हटाएँ)</td></tr></table>
+<h2>4. स्क्रीन पर क्या-क्या है</h2><ol><li><b>लाइव रिकॉर्ड:</b> ▶ START, 📊 रिकॉर्ड और रिपोर्ट, डेमो खोलने का बटन</li><li><b>अभ्यास बोर्ड:</b> घड़ी, राउंड, BUY/SELL की गिनती, पकड़ा गया रिकॉर्ड, 🔔, 🗑 मिटाओ</li><li><b>छोटा पैनल:</b> UID, Balance, Target, Profit, Trade, Stake; छोटा, बड़ा, कोना, समेटना</li><li><b>सेटिंग:</b> रकम की सूची, लक्ष्य, दाँव का तरीका</li><li><b>रिपोर्ट:</b> पिछले 50 रिकॉर्ड और 24 घंटे का हिसाब</li><li><b>रजिस्ट्रेशन, PIN और प्लान:</b> नाम, मोबाइल, Telegram, शहर; 7 दिन ट्रायल, फिर 30/90/180 दिन</li><li><b>Support और ❓ कैसे चलाएँ</b></li></ol>
+<h2>5. डेटा कहाँ रहता है</h2><table><tr><th>डेटा</th><th>जगह</th></tr><tr><td>सेटिंग, अभ्यास का रिकॉर्ड, नाम, UID, भाषा</td><td>उसी फ़ोन में</td></tr><tr><td>रजिस्ट्रेशन, प्लान की माँग, फ़ोन की सूची, चालू/बंद</td><td>डेटाबेस में: <code>dipReg</code>, <code>dipPlanReq</code>, <code>dipDevices</code>, <code>dip/control</code></td></tr></table>
+<h2>6. यह बाहर किन 3 जगह जुड़ा है</h2><table><tr><th>कहाँ</th><th>क्यों</th><th>काटें तो</th></tr>
+<tr><td>MASTER CONNECTOR का डेटाबेस</td><td>चालू/बंद, ट्रायल, प्लान, रजिस्ट्रेशन</td><td>किसी का ऐप दूर से बंद नहीं कर पाएँगे, जब तक इसका अपना डेटाबेस न बने</td></tr>
+<tr><td>30% Partner ऐप</td><td>START दबाने पर रिकॉर्डर वही चलाता है, रिकॉर्ड भी वहीं रहता है</td><td>लाइव रिकॉर्ड नहीं चलेगा, जब तक रिकॉर्डर इस APK में न आए</td></tr>
+<tr><td>Telegram बॉट</td><td>सपोर्ट और "ऐप किसके पास पहुँचा" की ख़बर</td><td>वह ख़बर बंद</td></tr></table>
+<h2>7. बदलना हो या टूटे तो</h2><ol><li><b>पेज बदलना:</b> <code>dip/index.html</code> बदलें और <code>dip/sw.js</code> में <code>dip-master-ai-v38</code> का नंबर एक बढ़ाएँ। नई APK नहीं चाहिए।</li><li><b>नाम, आइकन या दरवाज़ा बदलना:</b> <code>dip-apk/</code> बदलें। APK अपने-आप बनकर <code>dip-apk-out</code> में आती है, फिर <code>dip/DIP-Master-AI.apk</code> की जगह रखें।</li><li><b>START पर कुछ न हो:</b> उस फ़ोन में 30% Partner नहीं है या पुराना है।</li><li><b>ऐप में पुराना पेज दिखे:</b> ऐप पूरा बंद करके फिर खोलें।</li><li><b>ऐप की पक्की बची हुई कॉपी:</b> <code>apk-complete/DIP-Master-AI-APK-complete-v2.0.5.html</code> (Dip रिपो, इसे न बदलें)।</li></ol>
+</body></html>
