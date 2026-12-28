@@ -92,7 +92,7 @@
   };
 
   function toHindi(report) {
-    if (!report || !report.totalChecked) return "🔗 कोई लिंक, ID या नंबर नहीं मिला। ऐसे बोलें: \"लिंक जाँचो t.me/abc 9136063435\"";
+    if (!report || !report.totalChecked) return "🔗 कोई लिंक, ID या नंबर नहीं मिला। ऐसे बोलें: \"लिंक जाँचो t.me/abc 9876543210\"";
     const ok = report.totalChecked - report.brokenCount;
     const lines = [`🔗 लिंक जाँच — कुल ${report.totalChecked} · ✅ सही ${ok} · ❌ टूटे ${report.brokenCount}`];
     report.results.forEach((r, i) => {

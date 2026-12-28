@@ -814,7 +814,7 @@ function pageNine(){ const L=canEdit?NINE_A:isSoft()?NINE_S:NINE_W;
   app.querySelectorAll("[data-n9]").forEach(b=>b.onclick=()=>{ const k=b.dataset.n9;
     if(k[0]==="@") return void window.open(k.slice(1),"_blank");
     if(k==="#wpanel"){ $("#n9x").innerHTML=nineGrid(NINE_W,"👀 टीम साथी के फ़ोन में यही 6 खाने दिखते हैं")+`<button class="ok" id="n9s" style="width:100%">🔊 सारथी पैनल बोलकर समझाओ</button>`; $("#n9s").onclick=()=>nineSay(NINE_W,"यह सारथी का पैनल है"); $("#n9x").querySelectorAll("[data-n9]").forEach(x=>x.disabled=true); $("#n9x").scrollIntoView({behavior:"smooth"}); return; }
-    if(k==="#wa") return void window.open("https://wa.me/919136063435?text="+encodeURIComponent("राम राम 🙏 — "+((profile&&profile.name)||"")),"_blank");
+    if(k==="#wa") return void window.open("https://t.me/Targetpartner_bot","_blank");
     if(k==="#tg") return void window.open("https://t.me/WorkforhomeIndia","_blank");
     if(k==="#say") return nineSay(L,"यह आपका पैनल है");
     if(k==="#ref") return location.reload();
