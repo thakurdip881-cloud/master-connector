@@ -125,7 +125,8 @@ jobs:
             if(!canPoll) console.log("TG_POLL_OFF (दूसरी जगह से चलता है)");
             const up=canPoll?await tg("getUpdates",{offset:(meta.offset||0),timeout:0,allowed_updates:["message"]}):{ok:false,result:[]};
             let offset=meta.offset||0;
-            for(const u of (up.ok?up.result:[])){ offset=u.update_id+1; n.upd++;
+            let IVH=[]; try{ IVH=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/ivh.json","utf8")); }catch(_){}   // 📝 28-12: इंटरव्यू वाले संदेश iv.js सँभाल चुका
+            for(const u of (up.ok?up.result:[])){ offset=u.update_id+1; if(IVH.includes(u.update_id)) continue; n.upd++;
               const m=u.message;
               // 📎 26-12 मालिक: जुड़ा हुआ कोई दस्तावेज़/फ़ोटो भेजे → मालिक तक पहुँचे (फ़्री, Telegram पर, कोई storage नहीं)
               { const mm=m&&(m.photo&&m.photo.length?m.photo:(m.document?[m.document]:null)); if(m&&m.chat&&m.chat.type==="private"&&mm){ const ch=String(m.chat.id), oc=(tgDocs[OWNER]||{}).chat; if(byChat[ch]||custByChat[ch]){ const who=byChat[ch]?wName(byChat[ch]):"लाभ मित्र"; if(oc&&oc!==ch){ try{ await tg("forwardMessage",{chat_id:oc,from_chat_id:ch,message_id:m.message_id}); await send(oc,"📎 ऊपर वाला दस्तावेज़/फ़ोटो भेजा: "+who); }catch(_){ await send(oc,"📎 "+who+" ने एक दस्तावेज़/फ़ोटो भेजा"); } } await send(ch,"✅ आपका दस्तावेज़ मिल गया, मालिक तक पहुँचा दिया। धन्यवाद 🙏"); n.doc=(n.doc||0)+1; continue; } } }
@@ -159,7 +160,7 @@ jobs:
                 const oc=(tgDocs[OWNER]||{}).chat; if(oc&&(first||cur.tgChat!==chat)) await send(oc,(known?"✅ DIP Master AI जुड़ा":"⚠️ DIP Master AI किसी अनजान के पास पहुँचा — बॉट ने इसे APK नहीं दिया था")+"\n👤 "+(rg.name||nm||"—")+" · 📱 "+(rg.mobile||"—")+(rg.city?" · "+rg.city:"")+"\n✈️ "+(un?"@"+un:(nm||"—"))+(who?" ("+who+")":"")+"\n🔗 किसने दिया: "+(rg.from||rg.ref||(giv?"बॉट से APK लिया":"पता नहीं"))+"\n🔑 "+did+(cur.tgChat&&cur.tgChat!==chat?"\n❗ यही फ़ोन पहले किसी दूसरे Telegram से जुड़ा था":"")+"\n\nबंद करने के लिए लिखें:\nबंद "+did);
                 n.dm=(n.dm||0)+1; continue; } }
               // 🔗 24-12 मालिक: "मेरा एक लिंक सभी को, Telegram वाला यहीं से जुड़े और APK ले" → /start judo या judo_<सारथी ID>
-              { const js=text.match(/^\/start(?:\s+judo(?:_([A-Za-z0-9]{4,40}))?)?$/i), naya=!byChat[chat]&&!custByChat[chat], W=db.doc("botWait/"+chat), KB={keyboard:[[{text:"🤝 लाभ मित्र बनना है"}],[{text:"🚗 सारथी बनकर काम करना है"}],[{text:"📊 DIP Master AI चाहिए"}],[{text:"🔑 मैं पहले से जुड़ा हूँ"}]],resize_keyboard:true}, NB={keyboard:[[{text:"📱 मेरा नंबर भेजो",request_contact:true}]],resize_keyboard:true,one_time_keyboard:true}, WEB="https://thakurdip881-cloud.github.io/master-connector/", MAPK="https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk"; const FAPK=WEB+"apps/DipTour.apk", DAPK=WEB+"dip/DIP-Master-AI.apk";
+              { const js=text.match(/^\/start(?:\s+(?:judo|sarthi|mitra)(?:_([A-Za-z0-9]{4,40}))?)?$/i), naya=!byChat[chat]&&!custByChat[chat], W=db.doc("botWait/"+chat), KB={keyboard:[[{text:"🤝 लाभ मित्र बनना है"}],[{text:"🚗 सारथी बनकर काम करना है"}],[{text:"📊 DIP Master AI चाहिए"}],[{text:"🔑 मैं पहले से जुड़ा हूँ"}]],resize_keyboard:true}, NB={keyboard:[[{text:"📱 मेरा नंबर भेजो",request_contact:true}]],resize_keyboard:true,one_time_keyboard:true}, WEB="https://thakurdip881-cloud.github.io/master-connector/", MAPK="https://github.com/thakurdip881-cloud/master-connector/releases/download/tour-apk-v1/DipTour.apk"; const FAPK=WEB+"apps/DipTour.apk", DAPK=WEB+"dip/DIP-Master-AI.apk";
                 if(js&&naya){ await W.set({ref:js[1]||"",at:NOW,w:""},{merge:true}); await tg("sendMessage",{chat_id:chat,text:"🙏 राम राम! 30% Partner परिवार में आपका स्वागत है।\n\nयहाँ की सारी बात इसी Telegram से होगी — आपका काम, मदद और हर जवाब यहीं मिलेगा।\n🔒 सुरक्षा नियम: किसी को अपना या किसी और का WhatsApp/फ़ोन नंबर न दें, न माँगें — सब काम Telegram से।\n\nआप क्या बनना चाहते हैं? नीचे से एक बटन दबाइए 👇",reply_markup:KB}); n.judo=(n.judo||0)+1; continue; }
                 if(naya&&/^🤝\s*लाभ मित्र बनना है$/.test(text)){ const r=((await W.get()).data()||{}).ref||""; try{ await tg("sendDocument",{chat_id:chat,document:FAPK,caption:"📲 लाभ मित्र ऐप (APK) — इसे दबाकर डालिए। 🔒 आपका भरा फ़ॉर्म और डेटा आपके फ़ोन में आपके पास रहेगा।"}); }catch(_){} await tg("sendMessage",{chat_id:chat,disable_web_page_preview:true,text:"🤝 बहुत बढ़िया! सिर्फ़ 1 मिनट में जुड़ जाइए:\n\n1️⃣ ऊपर वाला ऐप दबाकर डालिए और खोलिए — या यह लिंक खोलिए:\n"+WEB+"tour/"+(r?"?ref="+r:"")+"\n(सीधे ऐप चाहिए तो: "+MAPK+")\n\n2️⃣ बस नाम, मोबाइल, WhatsApp, शहर और एक पासवर्ड भरिए — आधार/फ़ोटो अभी ज़रूरी नहीं — चाहें तो अपना एक दस्तावेज़/फ़ोटो यहीं Telegram पर भेज सकते हैं, मालिक तक पहुँच जाएगा"+(r?"\n(किसके ज़रिए ID: "+r+")":"")+"\n\n3️⃣ फ़ॉर्म भरने के बाद यहाँ आकर नीचे वाला बटन दबाइए 👇",reply_markup:NB}); continue; }
                 if(naya&&/^📊\s*DIP Master AI चाहिए$/.test(text)){ await W.set({w:"d",at:NOW},{merge:true}); await db.doc("dipGiven/"+chat).set({at:NOW,user:(m.from&&m.from.username)||"",name:(((m.from&&m.from.first_name)||"")+" "+((m.from&&m.from.last_name)||"")).trim().slice(0,60)},{merge:true}); try{ await tg("sendDocument",{chat_id:chat,document:DAPK,caption:"📊 DIP Master AI ऐप (APK) — इसे दबाकर डालिए।"}); }catch(_){ await tg("sendMessage",{chat_id:chat,text:"📊 DIP Master AI ऐप: "+DAPK}); } await tg("sendMessage",{chat_id:chat,text:"ऐप डालकर खोलिए 🙏 आगे की हर बात इसी बॉट से होगी — कुछ पूछना हो तो यहीं लिखिए।",reply_markup:KB}); continue; }
@@ -447,6 +448,56 @@ jobs:
           # ⚡ तेज़ जवाब (user 30-11): एक run ~14 मिनट जागता है — Telegram पर नया मैसेज आते ही (1 मिनट के अंदर) बॉट चलता है;
           # Firebase की बचत: पूरा काम सिर्फ़ शुरू में, मैसेज आने पर, और हर 15 मिनट में। आख़िर में अगला run खुद शुरू (GitHub की देरी खत्म)।
           # 📢 पैनल से नया आदेश (एक वर्कर या "सब") — हर चक्कर में Firebase में सिर्फ़ 2 चीज़ें देखता है, नया हो तो तुरंत Telegram पर सबको एक साथ
+          cat > "$RUNNER_TEMP/iv.js" <<'IVJS'
+          // 📝 28-12 मालिक: "लिंक Telegram बॉट का जाना चाहिए, बॉट ही हर डेटा सँभाले" → t.me/<बॉट>?start=sarthi · ?start=mitra (या sarthi_<ID>)
+          // बॉट एक-एक सवाल पूछता है (लिखकर, बटन से या 🎤 बोलकर), 1 मिनट का वीडियो लेता है. रिकॉर्ड: botWait/iv_<chat> (सिर्फ़ सेवा खाता) + पूरा होने पर मालिक की माँग-सूची (wreq) + मालिक का Telegram
+          // सारथी: मालिक "✅ हाँ सारथी 1234" दबाए → पुराना रास्ता खुद फ़ॉर्म और ऐप भेजता है. "मिटाओ" लिखने पर आदमी का रिकॉर्ड हटता है. 18 से कम को आगे नहीं बढ़ाता. log में कोई नाम/नंबर नहीं
+          const fs=require("fs"), a=require("firebase-admin"); if(!a.apps.length) a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
+          const db=a.firestore(), NOW=a.firestore.FieldValue.serverTimestamp(), T=process.env.RUNNER_TEMP, API="https://api.telegram.org/bot"+process.env.TG+"/", OWNER="Y7u25ODNNLOFBiiePyM7oR7Ts6n2";
+          const tg=async(m,b)=>{ try{ return await (await fetch(API+m,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)})).json(); }catch(e){ return {ok:false}; } };
+          const kb=r=>({keyboard:r,resize_keyboard:true}), HAT={remove_keyboard:true}, BAND="❌ बंद करो", MIT="🗑️ मेरा रिकॉर्ड मिटाओ", ms=t=>t&&t.toMillis?t.toMillis():+t||0;
+          const NAAM={s:"सारथी",l:"लाभ मित्र"}, KAAM={s:"लोगों से Telegram पर आदर से बात करना, नए लोगों को ऐप समझाना और रोज़ की छोटी रिपोर्ट भरना।",l:"हमारे साथ जुड़ना, ऐप इस्तेमाल करना और जो समझ आए वह अपने जानने वालों को बताना।"};
+          const HAAN="✅ हाँ, 18 या ज़्यादा, शुरू करो", CHHOTA="🙏 18 से कम", VBAAD="⏭️ वीडियो बाद में";
+          const S0=[["नाम","आपका पूरा नाम क्या है?\n👉 जैसे: सीता देवी"],["मोबाइल","आपका मोबाइल नंबर?\n👉 नीचे वाला बटन दबाइए, नंबर अपने-आप आ जाएगा।",0,"ph"],["जगह","आप किस शहर या ज़िले से हैं?\n👉 पूरा पता मत लिखिए।"],["भाषा","कौन-कौन सी भाषा बोल लेते हैं?\n👉 जैसे: हिंदी, मराठी"]];
+          const Q={s:[...S0,["समय","रोज़ कितना समय दे सकते हैं?",["1-2 घंटे","3-4 घंटे","5-8 घंटे","अभी पक्का नहीं"]],["कब","कौन सा समय ठीक रहेगा?",["सुबह","दोपहर","शाम","रात"]],["तरीका","घर से ऑनलाइन काम करेंगे या बाहर जाकर?",["ऑनलाइन","बाहर जाकर","दोनों"]],["वीडियो कॉल","काम के लिए वीडियो कॉल पर बात करने में सहज हैं? मना करना भी ठीक है।",["हाँ","सिर्फ़ आवाज़ वाली कॉल","नहीं"]],["अनुभव","पहले क्या काम किया है?\n👉 पहला काम हो तो लिखिए: पहली बार"],["नया सीखना","कुछ नया या अनजाना काम मिले तो आप क्या करते हैं?\n👉 अपने शब्दों में, बोलकर भी भेज सकते हैं।"],["मुश्किल बात","कोई आदमी नाराज़ होकर बात करे तो आप उससे क्या कहेंगे?\n👉 जैसे सच में बोलेंगे, वैसे ही।"]],
+           l:[...S0,["कैसे पता चला","हमारे बारे में कैसे पता चला?",["किसी जानने वाले से","Telegram","Facebook या Instagram","किसी और ऐप से"]],["मन","आप क्या चाहते हैं?",["काम सीखना","लोगों को जोड़ना","सिर्फ़ जानकारी","अभी पक्का नहीं"]],["तरीका","बात ऑनलाइन करना ठीक है या मिलकर?",["ऑनलाइन","मिलकर","दोनों"]],["बात का समय","आपसे कब बात करें?",["सुबह","दोपहर","शाम","रात"]]]};
+          const VID={s:"अब 1 मिनट का वीडियो 🎥\nनाम बताइए, फिर ऐसे बोलिए जैसे किसी नए आदमी को पहली बार हमारे काम के बारे में बता रहे हों।",l:"अब 1 मिनट का वीडियो 🎥\nनाम बताइए और यह कि आप क्या सीखना या करना चाहते हैं।"};
+          const VK="\n\n👉 कैसे भेजें: नीचे 📎 दबाइए → कैमरा → वीडियो बनाइए → भेज दीजिए।";
+          const puchho=(c,x)=>{ const L=Q[x.k], q=L[x.i], n="सवाल "+(x.i+1)+" / "+L.length+"\n"; if(!q) return tg("sendMessage",{chat_id:c,text:VID[x.k]+VK,reply_markup:kb([[{text:VBAAD}],[{text:BAND}]])}); const r=q[3]==="ph"?[[{text:"📱 मेरा नंबर भेजो",request_contact:true}]]:(q[2]||[]).map(t=>[{text:t}]); r.push([{text:BAND}]); return tg("sendMessage",{chat_id:c,text:n+q[1]+(q[2]||q[3]?"":"\n\n🎤 बोलकर भी जवाब भेज सकते हैं।"),reply_markup:kb(r)}); };
+          // 🎤 बोला हुआ जवाब → लिखावट (फ़्री Gemini)
+          const suno=async f=>{ try{ if((f.duration||0)>120) return ""; const g=await tg("getFile",{file_id:f.file_id}); if(!g.ok||(g.result.file_size||0)>4e6) return ""; const b=Buffer.from(await (await fetch("https://api.telegram.org/file/bot"+process.env.TG+"/"+g.result.file_path)).arrayBuffer()).toString("base64"); for(const K of [process.env.GK2,process.env.GK].filter(Boolean)) for(const m of ["gemini-flash-lite-latest","gemini-flash-latest"]){ try{ const r=await (await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(K),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:"इस आवाज़ में जो बोला गया है वही शब्द लिखो, और कुछ नहीं। सुनाई न दे तो सिर्फ़ - लिखो।"},{inlineData:{mimeType:f.mime_type||"audio/ogg",data:b}}]}],generationConfig:{temperature:0,maxOutputTokens:400}})})).json(); const t=(((r.candidates||[])[0]||{}).content||{}).parts; const s=t&&t.map(p=>p.text||"").join("").trim(); if(s&&s!=="-") return s.slice(0,400); }catch(_){} } }catch(_){} return ""; };
+          (async()=>{
+            let U=[]; try{ U=JSON.parse(fs.readFileSync(T+"/upd.json","utf8")).result||[]; }catch(_){}
+            const H=[], W=c=>db.doc("botWait/iv_"+c), oc=async()=>{ try{ return ((await db.doc("secrets/tg_"+OWNER).get()).data()||{}).chat||""; }catch(_){ return ""; } };
+            if(process.argv[2]==="tick"){ // 7 और 30 दिन: मालिक को याद, आदमी से हाल. दिन में एक बार, सुबह 10 के बाद
+              const h=new Date(Date.now()+5.5*36e5).getUTCHours(); if(h<10||h>20) return; const D=(await db.collection("botWait").where("iv","==","ho").limit(200).get()).docs; let o="", n=0;
+              for(const d of D){ const x=d.data(), din=(Date.now()-ms(x.hoAt))/864e5, g=din>=30?30:din>=7?7:0; if(!g||(x.yaad||0)>=g) continue; const c=d.id.slice(3), st=((await db.doc("botWait/"+c).get()).data()||{}).st; await d.ref.set({yaad:g},{merge:true}); if(x.k==="s"&&st!=="haan") continue; o=o||await oc(); if(o) await tg("sendMessage",{chat_id:o,text:"⏰ "+NAAM[x.k]+" "+((x.j||{})["नाम"]||"")+": "+(g===7?"1 हफ्ता हुआ। मैंने उनसे काम का हाल पूछा है, जवाब यहीं आएगा।":"1 महीना पूरा। जारी रखना हो तो कुछ मत कीजिए। बंद करना हो तो लिखिए:\nहटाओ "+c)}); if(g===7) await tg("sendMessage",{chat_id:c,text:"🙏 राम राम! एक हफ्ता हो गया। काम कैसा चल रहा है और कहाँ दिक़्क़त आई? यहीं लिखकर भेजिए।"}); n++; }
+              console.log("IV_TICK",n); return; }
+            for(const u of U){ const m=u.message; if(!m||!m.chat||m.chat.type!=="private") continue; const c=String(m.chat.id), t=String(m.text||"").normalize("NFC").trim(), un=(m.from&&m.from.username)||"";
+              const s=t.match(/^\/start\s+(sarthi|mitra)(?:_([A-Za-z0-9]{4,40}))?$/i);
+              if(s){ H.push(u.update_id); const k=/^s/i.test(s[1])?"s":"l"; await W(c).set({iv:"on",k,i:-1,j:{},ref:s[2]||"",un,at:Date.now(),v:""}); await tg("sendMessage",{chat_id:c,text:"🙏 राम राम! "+NAAM[k]+" के लिए छोटी सी बातचीत है, लगभग 5 मिनट।\n\n💼 काम: "+KAAM[k]+"\n\n• कोई फ़ीस नहीं। कोई पैसा माँगे तो मत दीजिए।\n• यह पक्की नौकरी या कमाई का वादा नहीं है।\n• OTP, पासवर्ड, बैंक या आधार नंबर यहाँ नहीं पूछा जाएगा।\n\n🔒 आपके जवाब और वीडियो दिलीप ठाकुर और उनका दफ़्तर देखेगा। बोलकर भेजा जवाब लिखने में Google AI की मदद ली जाती है। जब चाहें \"मिटाओ\" लिखिए, रिकॉर्ड हट जाएगा।\n\nक्या आपकी उम्र 18 साल या ज़्यादा है?",reply_markup:kb([[{text:HAAN}],[{text:CHHOTA}],[{text:BAND}]])}); continue; }
+              if(/^(?:🗑️\s*)?(?:मेरा रिकॉर्ड\s*)?मिटाओ$/.test(t)){ const d=await W(c).get(); if(!d.exists) continue; H.push(u.update_id); await W(c).delete(); try{ await db.doc("wreq/lead_iv_"+c).delete(); }catch(_){} const o=await oc(); if(o&&o!==c) await tg("sendMessage",{chat_id:o,text:"🗑️ "+((d.data().j||{})["नाम"]||"एक आदमी")+" ने अपना इंटरव्यू हटवा दिया। आपकी चैट में आया वीडियो और जवाब भी मिटा दीजिए।"}); await tg("sendMessage",{chat_id:c,text:"✅ आपका रिकॉर्ड हटा दिया। चैट में भेजा हुआ वीडियो आप खुद भी मिटा सकते हैं।",reply_markup:HAT}); continue; }
+              if(/^\//.test(t)||/^(?:\S+\s+)?(?:हाँ|नहीं)\s*(?:सारथी|फ़ोन|लॉगिन)\s+\S+$/.test(t)) { if(/^\/start/.test(t)) { const d=await W(c).get(); if(d.exists&&d.data().iv==="on") await W(c).set({iv:"ruka"},{merge:true}); } continue; }
+              const d=await W(c).get(), x=d.data(); if(!x||x.iv!=="on") continue; if(Date.now()-x.at>864e5){ await W(c).set({iv:"ruka"},{merge:true}); continue; }
+              H.push(u.update_id); const L=Q[x.k];
+              if(t===BAND){ await W(c).delete(); await tg("sendMessage",{chat_id:c,text:"ठीक है, बंद कर दिया। कोई जवाब नहीं रखा। फिर से करना हो तो वही लिंक दबाइए।",reply_markup:HAT}); continue; }
+              if(x.i<0){ if(t===HAAN){ x.i=0; await W(c).set({i:0,at:Date.now()},{merge:true}); await puchho(c,x); } else if(t===CHHOTA){ await W(c).delete(); await tg("sendMessage",{chat_id:c,text:"🙏 धन्यवाद। यह काम सिर्फ़ 18 साल या उससे बड़े लोगों के लिए है। आपका कोई रिकॉर्ड नहीं रखा।",reply_markup:HAT}); } else await tg("sendMessage",{chat_id:c,text:"👇 नीचे के बटन में से एक दबाइए।"}); continue; }
+              if(x.i<L.length){ const q=L[x.i]; let v="";
+                if(q[3]==="ph"){ const f=m.contact&&m.contact.user_id===(m.from&&m.from.id)?m.contact.phone_number:t.replace(/[०-९]/g,z=>"०१२३४५६७८९".indexOf(z)); v=String(f||"").replace(/\D/g,"").replace(/^(?:91|0)(?=\d{10}$)/,""); if(!/^\d{8,15}$/.test(v)){ await tg("sendMessage",{chat_id:c,text:"📱 नीचे \"मेरा नंबर भेजो\" दबाइए, या 10 अंक का नंबर लिखिए।"}); continue; } }
+                else if(q[2]){ v=q[2].find(z=>z.normalize("NFC")===t)||""; if(!v){ await tg("sendMessage",{chat_id:c,text:"👇 नीचे के बटन में से एक दबाइए।"}); continue; } }
+                else { v=t; if(!v&&m.voice){ await tg("sendChatAction",{chat_id:c,action:"typing"}); v=await suno(m.voice); if(v) await tg("sendMessage",{chat_id:c,text:"🎤 मैंने सुना: "+v}); } if(!v){ await tg("sendMessage",{chat_id:c,text:m.voice?"🎤 साफ़ सुनाई नहीं दिया। फिर बोलिए या लिखकर भेजिए।":"यह जवाब लिखकर या 🎤 बोलकर भेजिए।"}); continue; } }
+                x.j[q[0]]=v.replace(/\s+/g," ").slice(0,400); x.i++; await W(c).set({i:x.i,j:x.j,at:Date.now()},{merge:true}); await puchho(c,x); continue; }
+              const vf=m.video||m.video_note||(m.document&&/^video\//.test(m.document.mime_type||"")?m.document:null); if(!vf&&t!==VBAAD){ await tg("sendMessage",{chat_id:c,text:"🎥 अब वीडियो भेजिए।"+VK}); continue; }
+              // पूरा हुआ
+              const J=x.j, d10=J["मोबाइल"], k4=d10.slice(-4), o=await oc(), txt="📝 इंटरव्यू: "+NAAM[x.k]+"\n"+L.map(q=>q[0]+": "+(J[q[0]]||"")).join("\n")+"\nउम्र: 18 या ज़्यादा\nवीडियो: "+(vf?"ऊपर है":"बाद में")+(un?"\n✈️ https://t.me/"+un:"")+(x.ref?"\nकिसके ज़रिए: "+x.ref:"");
+              await W(c).set({iv:"ho",hoAt:Date.now(),v:vf?vf.file_id:"",yaad:0},{merge:true});
+              try{ await db.doc("wreq/lead_iv_"+c).set({kind:"lead",name:J["नाम"].slice(0,60),phone:d10,tg:un,chatId:c,text:txt.slice(0,1500),status:"new",at:NOW}); }catch(_){}
+              if(x.k==="s") await db.doc("botWait/"+c).set({w:"s",d10,name:J["नाम"].slice(0,40),un,st:"maang",k:k4,ref:x.ref||"",at:NOW},{merge:true});
+              if(o){ if(vf) await tg("forwardMessage",{chat_id:o,from_chat_id:c,message_id:m.message_id}); await tg("sendMessage",{chat_id:o,disable_web_page_preview:true,text:txt+(x.k==="s"?"\n\n👇 फ़ॉर्म और ऐप देना है?":""),reply_markup:x.k==="s"?kb([[{text:"✅ हाँ सारथी "+k4}],[{text:"❌ नहीं सारथी "+k4}]]):undefined}); }
+              await tg("sendMessage",{chat_id:c,text:"✅ धन्यवाद "+J["नाम"].slice(0,40)+" जी! आपके जवाब दिलीप ठाकुर तक पहुँच गए।\n\n"+(x.k==="s"?"वे देखकर हाँ करेंगे तो फ़ॉर्म और ऐप यहीं आएगा।":"ऐप में जुड़ना हो तो यह लिंक खोलिए:\nhttps://thakurdip881-cloud.github.io/master-connector/tour/")+"\n\n🗑️ रिकॉर्ड हटाना हो तो कभी भी \"मिटाओ\" लिखिए।",reply_markup:HAT,disable_web_page_preview:true}); }
+            fs.writeFileSync(T+"/ivh.json",JSON.stringify(H)); console.log(U.length&&H.length===U.length?"SAB":"BAKI");
+          })().catch(e=>{ console.log("BAKI"); });
+          IVJS
           cat > "$RUNNER_TEMP/chk.js" <<'JS'
           const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
           (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{};             const lr=await db.collection("loginReq").where("st","==","new").limit(1).get(); if(!lr.empty){ console.log("1"); return; }
@@ -461,8 +512,12 @@ jobs:
             if(!m.lastCmd){ console.log("0"); return; }
             const q=await db.collection("commands").where("createdAt",">",m.lastCmd).limit(1).get(); console.log(q.empty?"0":"1"); })().catch(()=>console.log("0"));
           JS
-          r=0; node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); end=$(( last + 840 ))
+          # 📝 28-12: पहले इंटरव्यू वाले संदेश (iv.js, 1-2 सेकंड); सारे उसी के हों तो भारी bot.js नहीं चलता
+          ivk(){ printf '%s' "$1" > "$RUNNER_TEMP/upd.json"; node "$RUNNER_TEMP/iv.js" 2>/dev/null | tail -1; }
           poll=1; [ "$TG_POLL" = "0" ] && poll=0
+          if [ "$poll" = "1" ]; then j=$(curl -s -m 20 "https://api.telegram.org/bot$TG/getUpdates?timeout=0&limit=100" || true); [ "$(printf '%s' "$j" | jq -r '.result|length' 2>/dev/null)" -gt 0 ] 2>/dev/null && ivk "$j" >/dev/null; fi
+          r=0; node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); end=$(( last + 840 ))
+          node "$RUNNER_TEMP/iv.js" tick || true
           while [ "$(date +%s)" -lt "$end" ]; do
             mx=""
             if [ "$poll" = "1" ]; then
@@ -472,13 +527,13 @@ jobs:
             else sleep 30; fi
             # Telegram पढ़ना बंद हो (दूसरी जगह से चलता हो) तब भी पैनल के आदेश 1 मिनट में जाएँ
             if [ -n "$mx" ]; then
-              node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
+              [ "$(ivk "$j")" = "SAB" ] || { node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); }
               curl -s -m 20 "https://api.telegram.org/bot$TG/getUpdates?offset=$((mx+1))&limit=1&timeout=0" >/dev/null || true
             elif [ "$(node "$RUNNER_TEMP/chk.js" 2>/dev/null)" = "1" ] || [ $(( $(date +%s) - last )) -ge 900 ]; then
               node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
             fi
           done
-          rm -f "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/bot.js" "$RUNNER_TEMP/chk.js"; exit $r
+          rm -f "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/bot.js" "$RUNNER_TEMP/chk.js" "$RUNNER_TEMP/iv.js" "$RUNNER_TEMP/upd.json" "$RUNNER_TEMP/ivh.json"; exit $r
       - name: अगला run शुरू करो
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
