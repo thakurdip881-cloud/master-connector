@@ -355,7 +355,10 @@ function showLogin(){
     try{ await signInWithEmailAndPassword(auth,loginId(raw),pass); }
     catch(e){ const c=String(e.code||""); toast(raw.includes("@") && !raw.endsWith("@"+MOB_DOMAIN) && (c.includes("invalid-credential")||c.includes("user-not-found")) ? "Gmail से नहीं — अपने मोबाइल नंबर और पासवर्ड से लॉगिन करें" : c.includes("too-many-requests") ? "बहुत बार गलत पासवर्ड — थोड़ी देर बाद कोशिश करें या एडमिन से पासवर्ड लें" : c.includes("invalid-credential")||c.includes("wrong-password") ? "मोबाइल नंबर या पासवर्ड गलत है — पासवर्ड एडमिन से लें (जैसे Dip-abcd1234)" : errMsg(e)); }
     b.disabled=false; b.textContent="लॉगिन करें"; };
-  try{ const L=JSON.parse(localStorage.getItem("mcLast")||"null"); if(L&&L.id) $("#em").value=L.id; }catch(_){}
+  try{ const L=JSON.parse(localStorage.getItem("mcLast")||"null"), id=String(L&&L.id||""); if(id && !id.includes("@")) $("#em").value=id;
+    /* 👑 28-12 मालिक: "मास्टर कनेक्टर क्यों नहीं खुल रहा?" → पुराना मालिक खाता यहाँ भरा रहता था, जबकि मालिक पैनल 30% Partner में है और मालिक की ID बदल चुकी है */
+    if(id.includes("@")){ const w=app.querySelector(".card h3"), o=w.parentElement.querySelector('div[style*="eef4ff"]'); if(o) o.remove(); const d=document.createElement("div"); d.style.cssText="background:#e6f6ee;border:2px solid #0e8a6a;border-radius:12px;padding:12px;margin:8px 0"; d.innerHTML='<b>👑 मालिक हैं?</b><br>आपका मालिक पैनल 30% Partner में है। यहाँ लॉगिन करने की ज़रूरत नहीं।<button type="button" id="mkO" class="ok" style="width:100%;margin-top:8px">👑 मालिक पैनल खोलो</button><div class="muted" style="margin-top:8px">यह पेज सारथी के लिए है।</div>'; w.after(d);
+      $("#mkO").onclick=()=>{ try{ location.href="intent://home#Intent;package=com.dip.partner;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end"; }catch(_){} }; } }catch(_){}
   if(!GOOGLE_ON) $("#gl").parentElement.style.display="none";
   $("#gl").onclick = async () => { try{ await signInWithPopup(auth, new GoogleAuthProvider()); }catch(e){ if(!String(e.code||"").includes("popup-closed")) toast(String(e.code||"").includes("web-storage")||String(e.code||"").includes("operation-not-supported") ? "ऐप में Google लॉगिन नहीं चलता — Chrome में साइट खोलकर करें, या एडमिन से पासवर्ड लें" : errMsg(e)); } };
   $("#pw").onkeydown = e => { if(e.key==="Enter") $("#go").click(); };
@@ -554,7 +557,7 @@ onAuthStateChanged(auth, async user => { try{ if(user&&window.DipBhasha) setDoc(
   try{ localStorage.setItem("mcLast", JSON.stringify({name:profile.name||"", id:profile.mobile||String(user.email||"").replace("@"+MOB_DOMAIN,"")})); }catch(_){}
   $("#logoutBtn").classList.remove("hidden");
   $("#who").textContent = `${profile.name || showId(user.email)} · ${isOwner ? "मुख्य एडमिन" : profile.canEdit===true ? "टीम लीडर" : "सारथी"}`;
-  sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=!!(profile&&profile.canEdit), wk=(profile&&profile.kind)||""; profile=p; if(!isOwner && !p.canEdit && wk!==(p.kind||"")) return location.reload(); if(!isOwner && was!==!!p.canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
+  sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=!!(profile&&profile.canEdit), wk=(profile&&profile.kind)||""; profile=p; if(window.__dekho) return; if(!isOwner && !p.canEdit && wk!==(p.kind||"")) return location.reload(); if(!isOwner && was!==!!p.canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
   /* 📱 #146 डिवाइस ID अपने-आप + #112 नए फ़ोन/ब्राउज़र से लॉगिन → मालिक को Telegram पर सूचना (बॉट भेजता है) */
   try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
     /* 🔐 #110 नए फ़ोन/ब्राउज़र पर मालिक की मंज़ूरी: पहला फ़ोन अपने-आप ठीक; उसके बाद हर नया फ़ोन तब तक रुका जब तक मालिक Telegram ("हाँ ID") या पैनल से मंज़ूरी न दे */
@@ -568,6 +571,8 @@ onAuthStateChanged(auth, async user => { try{ if(user&&window.DipBhasha) setDoc(
         app.innerHTML=`<div class="card" style="text-align:center"><h3>🔐 नया फ़ोन / ब्राउज़र</h3><p>${mine.no?"❌ मालिक ने इस फ़ोन की मंज़ूरी नहीं दी। अपने पुराने फ़ोन से काम करें या मालिक से बात करें।":"मालिक की मंज़ूरी का इंतज़ार है। मंज़ूरी मिलते ही ऐप अपने-आप खुल जाएगा।"}</p><p class="muted">डिवाइस ID: <b>${esc(dv)}</b></p></div>`;
         $("#logoutBtn").classList.remove("hidden"); sub(onSnapshot(lr, s2=>{ const v=s2.data(); if(v&&v.ok===true) location.reload(); }, ()=>{})); return; } }
   }catch(_){}
+  /* 👁️ 28-12 मालिक 17:36: "एक फ़ोन पे वर्कर वाला सेम पेज खुले कि मैं चेक करता रहूँ काम होता है या नहीं" → ?dekho=sarthi: मालिक के अपने खाते से वही पेज जो सारथी को दिखता है. असली अधिकार नियमों (firestore.rules) में हैं, यहाँ सिर्फ़ दिखावट बदलती है */
+  if(isOwner && new URLSearchParams(location.search).get("dekho")==="sarthi"){ window.__dekho=1; isOwner=false; canEdit=false; $("#who").textContent="👁️ सारथी का पेज (जाँच)"; if(!$("#dekhoBar")){ const b=document.createElement("div"); b.id="dekhoBar"; b.style.cssText="background:#0e8a6a;color:#fff;padding:9px 12px;font-size:15px;text-align:center"; b.textContent="👁️ सारथी को यही पेज दिखता है। यहाँ बटन दबाकर जाँचिए, रिकॉर्ड आपके नाम से बनेगा।"; document.body.insertBefore(b,document.body.firstChild); } }
   resumeNativeDuty();
   if(!canEdit) setTimeout(()=>window.__mcAlarms&&window.__mcAlarms(),4000);
   startAIBox();
@@ -615,7 +620,7 @@ const clearPage = () => { pageSubs.forEach(u=>{try{u()}catch(e){}}); pageSubs=[]
 const psub = u => pageSubs.push(u);
 
 function buildNav(){
-  const tabs = canEdit ? TABS_ADMIN : isSoft() ? TABS_SOFT : profile&&profile.canEdit===true ? [["team","👥","मेरी टीम"],...TABS_WORKER] : TABS_WORKER;
+  const tabs = canEdit ? TABS_ADMIN : isSoft() ? TABS_SOFT : profile&&profile.canEdit===true&&!window.__dekho ? [["team","👥","मेरी टीम"],...TABS_WORKER] : TABS_WORKER;
   nav.innerHTML = tabs.map(([k,i,t])=>`<button data-k="${k}"><b>${i}</b>${t}</button>`).join("");
   nav.classList.remove("hidden");
   nav.querySelectorAll("button").forEach(b => b.onclick = () => go(b.dataset.k));
