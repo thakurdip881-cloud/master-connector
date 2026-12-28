@@ -12,9 +12,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          sudo apt-get update -qq >/dev/null; sudo apt-get install -y -qq ffmpeg fonts-noto-core espeak-ng >/dev/null 2>&1
-          pip install -q numpy pillow piper-tts 2>&1 | tail -1; mkdir -p voices; python3 -m piper.download_voices --data-dir voices hi_IN-priyamvada-medium 2>&1 | tail -1 | cut -c1-120
+      - name: सामान
+        timeout-minutes: 8
+        run: |
+          export DEBIAN_FRONTEND=noninteractive; t(){ echo "$1 $(( $(date +%s) - S0 ))s"; }; S0=$(date +%s)
+          echo 'set man-db/auto-update false' | sudo debconf-communicate >/dev/null 2>&1; sudo rm -f /var/lib/man-db/auto-update
+          sudo -E timeout 60 apt-get update -qq >/dev/null 2>&1; t update
+          command -v ffmpeg >/dev/null || sudo -E timeout 170 apt-get install -y -qq --no-install-recommends ffmpeg </dev/null >/dev/null 2>&1; t ffmpeg
+          sudo -E timeout 90 apt-get install -y -qq --no-install-recommends fonts-noto-core espeak-ng </dev/null >/dev/null 2>&1; t font
+          timeout 120 pip install -q numpy pillow piper-tts 2>&1 | tail -1; t pip
+          mkdir -p voices; for x in onnx onnx.json; do curl -sL -m 60 -o voices/hi_IN-priyamvada-medium.$x "https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.$x"; done; t voice; ls -la voices | tail -2; command -v ffmpeg; fc-list | grep -c Devanagari
       - run: python3 tools/roz/roz.py
         env: { GK: '${{ secrets.GEMINI_API_KEY }}', GK2: '${{ secrets.GEMINI_API_KEY2 }}' }
       - id: d
