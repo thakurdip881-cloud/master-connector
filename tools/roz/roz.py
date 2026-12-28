@@ -34,16 +34,17 @@ for src, t in kahani():
         if len(j["d"]) >= 4 and j["p"]["line"]: K = j; print("KAHANI", src, len(j["d"])); break
     except Exception as e: print("JSON", type(e).__name__)
 if not K: sys.exit("कहानी नहीं बनी")
-last = 0
+last, pichhli = 0, None   # इस मुफ़्त AI से एक मिनट में एक फ़ोटो; न मिले तो पिछली फ़ोटो पलटकर, खाली रंग नहीं
 def foto(en, w, h, f, seed):
-    global last
+    global last, pichhli
     for i in range(3):
-        time.sleep(max(0, last + 17 - time.time())); last = time.time()
+        time.sleep(max(0, last + 50 - time.time())); last = time.time()
         try:
             b = req("https://image.pollinations.ai/prompt/" + urllib.parse.quote(en[:400] + ", indian setting, warm light, high quality, family friendly, no text, no letters, no watermark") + f"?width={w}&height={h}&nologo=true&safe=true&seed={seed + i}", t=120); open(f, "wb").write(b); im = Image.open(f).convert("RGB")
-            if im.width > 200: return im
+            if im.width > 200: pichhli = im; return im
         except Exception as e: print("FOTO", getattr(e, "code", type(e).__name__))
     return None
+PALAT = lambda: pichhli.transpose(Image.FLIP_LEFT_RIGHT) if pichhli is not None else None
 FB = subprocess.run("fc-list | grep -i 'NotoSansDevanagari-Bold\\|NotoSansDevanagari-ExtraBold' | cut -d: -f1 | head -1", shell=True, capture_output=True, text=True).stdout.strip()
 font = lambda z: ImageFont.truetype(FB, z, layout_engine=ImageFont.Layout.RAQM)
 def bharo(im, w, h):
@@ -75,7 +76,7 @@ def awaaz(t, f):
 ff = lambda *a: subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *a], check=True)
 S, seed, tot, foto_n, aw = [], int(D.strftime("%m%d")) * 10, 0, 0, ""
 for i, x in enumerate(K["d"]):
-    im = foto(x["en"], 720, 1280, f"t/f{i}.jpg", seed + i); foto_n += im is not None; bharo(im, 1080, 1920).save(f"t/b{i}.png", compress_level=1)
+    im = foto(x["en"], 720, 1280, f"t/f{i}.jpg", seed + i); foto_n += im is not None; bharo(im or PALAT(), 1080, 1920).save(f"t/b{i}.png", compress_level=1)
     o = parda(W, H); likho(o, x["line"], H - 170, 62, "#ffe34d" if i == 0 else "#ffffff"); o.save(f"t/o{i}.png", compress_level=1)
     aw = awaaz(x["bol"], f"t/a{i}.wav") or aw; n = 4.0
     if os.path.exists(f"t/a{i}.wav"): q = wave.open(f"t/a{i}.wav"); n = max(4.0, q.getnframes() / q.getframerate() + .7)
@@ -89,6 +90,6 @@ for k in range(int(tot * 2)):
     a = int(k * .5 * R); q = np.sin(2 * np.pi * N[k % 12] * e) * np.exp(-4 * e) + .3 * np.sin(4 * np.pi * N[k % 12] * e) * np.exp(-6 * e); b = min(len(m), a + len(q)); m[a:b] += q[:b - a]
 q = wave.open("t/m.wav", "wb"); q.setnchannels(1); q.setsampwidth(2); q.setframerate(R); q.writeframes((m / max(1, abs(m).max()) * 3300).astype("<i2").tobytes()); q.close()
 ff("-i", "t/j.mp4", "-i", "t/m.wav", "-filter_complex", "[0:a]loudnorm=I=-15:TP=-1.5[v];[v][1:a]amix=inputs=2:duration=first:normalize=0,aresample=44100[a]", "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "out/video.mp4")
-p = K["p"]; im = bharo(foto(p.get("en", v), 768, 960, "t/p.jpg", seed + 9), 1080, 1350).convert("RGBA"); im.alpha_composite(parda(1080, 1350, .5)); n = likho(im, p.get("chhoti", ""), 1350 - 70, 46, "#ffffff", 2); likho(im, p["line"], 1350 - 95 - n, 96, "#ffe34d"); im.convert("RGB").save("out/poster.jpg", quality=92)
+p = K["p"]; im = bharo(foto(p.get("en", v), 768, 960, "t/p.jpg", seed + 9) or pichhli, 1080, 1350).convert("RGBA"); im.alpha_composite(parda(1080, 1350, .5)); n = likho(im, p.get("chhoti", ""), 1350 - 70, 46, "#ffffff", 2); likho(im, p["line"], 1350 - 95 - n, 96, "#ffe34d"); im.convert("RGB").save("out/poster.jpg", quality=92)
 json.dump({"naam": K["naam"], "caption": K.get("caption", ""), "tags": K.get("tags", ""), "vishay": v}, open("out/baat.json", "w"), ensure_ascii=False)
 print("BANA", round(tot), "sec", "foto", foto_n, "awaaz", aw or "nahi", os.path.getsize("out/video.mp4") // 1024, "KB")

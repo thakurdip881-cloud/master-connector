@@ -3,8 +3,8 @@ name: Roz video
 on:
   schedule: [{ cron: '30 2 * * *' }]
   workflow_dispatch:
-    inputs: { jaanch: { description: 'जाँच की तस्वीर', required: false } }
-permissions: { contents: write }
+    inputs: { vishay: { description: 'विषय', required: false } }
+permissions: { contents: read }
 concurrency: { group: roz-video, cancel-in-progress: false }
 jobs:
   banao:
@@ -23,12 +23,8 @@ jobs:
           timeout 120 pip install -q numpy pillow piper-tts 2>&1 | tail -1; t pip
           mkdir -p voices; for x in onnx onnx.json; do curl -sL -m 60 -o voices/hi_IN-priyamvada-medium.$x "https://huggingface.co/rhasspy/piper-voices/resolve/main/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.$x"; done; t voice; ls -la voices | tail -2; command -v ffmpeg; fc-list | grep -c Devanagari
       - run: python3 tools/roz/roz.py
-        env: { GK: '${{ secrets.GEMINI_API_KEY }}', GK2: '${{ secrets.GEMINI_API_KEY2 }}' }
+        env: { VISHAY: '${{ inputs.vishay }}', GK: '${{ secrets.GEMINI_API_KEY }}', GK2: '${{ secrets.GEMINI_API_KEY2 }}' }
       - id: d
         run: echo "d=$(TZ=Asia/Kolkata date +%F)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with: { name: 'roz-${{ steps.d.outputs.d }}', path: out, retention-days: 3, overwrite: true }
-      - if: inputs.jaanch == 'ha'
-        run: |
-          ffmpeg -loglevel error -i out/video.mp4 -vf "fps=1/4,scale=270:-1,tile=5x2" -frames:v 1 j.jpg; cp out/poster.jpg p.jpg; cat out/baat.json; ffprobe -v error -show_entries stream=codec_name,duration out/video.mp4 | tr '\n' ' '; ffmpeg -i out/video.mp4 -af volumedetect -f null - 2>&1 | grep mean_volume
-          git config user.name x; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git checkout -q --orphan roz-jaanch; git rm -rqf . >/dev/null; git add -f j.jpg p.jpg out/video.mp4; git commit -qm j; git push -qf origin roz-jaanch
