@@ -219,8 +219,17 @@ body:not(.live) #toLive{display:block;margin:10px auto}</style>
 <div id="liveBox">
   <h1>DIP MASTER AI</h1>
   <!-- 27-12 17:28 मालिक: "पीछे वाला पेज नहीं चाहिए; मेरी साइट, पहले लॉगिन, फिर B और S खुद ढूँढे" → डेमो बोर्ड का बटन हटाया (कोड रखा है) -->
-  <a class="go" id="lvGo" href="#">▶ START</a>
-  <div>आपकी साइट खुलेगी। पहले लॉगिन कीजिए। फिर ऐप खुद ढूँढेगा कि B और S कहाँ लिखे आ रहे हैं, और वहीं से रिकॉर्ड बनाएगा।</div>
+  <!-- 28-12 21:47 मालिक: "यस नो का ऑप्शन दीजिए: आपके पास लिंक है वो डालना है, कि डायरेक्ट बैक में जाके काम करना है" → START पर एक सवाल, दो रास्ते.
+       हाँ = इसी ऐप का पेज (dipmasterai://rikard/chalu). नहीं = 30% Partner का स्क्रीन पढ़ने वाला बॉक्स (dipmaster://rikard/chalu, RikKholo.java) -->
+  <button class="go" id="lvGo" type="button" style="width:100%;border:0;font-family:inherit">▶ START</button>
+  <div id="lvKya">START दबाइए। एक सवाल आएगा, बस हाँ या नहीं।</div>
+  <div id="lvQ" style="display:none">
+    <div style="font-size:24px;font-weight:800;margin:14px 0 12px">आपके पास साइट का लिंक है?</div>
+    <a class="b2" id="lvHaan" href="#" style="background:#15803d;padding:18px 14px;font-size:22px">✅ हाँ, लिंक है<br><span style="font-size:16px;font-weight:400">रेफर लिंक या वेबसाइट का, कोई भी</span></a>
+    <a class="b2" id="lvNahi" href="#" style="background:#7c3aed;padding:18px 14px;font-size:22px">📱 नहीं, पीछे खुली स्क्रीन पढ़ो<br><span style="font-size:16px;font-weight:400">अपना ऐप या पेज खोलिए, बॉक्स उसी को पढ़ेगा</span></a>
+    <button class="d" id="lvWap" type="button">↩ वापस</button>
+  </div>
+  <div class="na" id="lvNp">⚠️ पीछे की स्क्रीन पढ़ने वाला हिस्सा 30% Partner में है, और वह इस फ़ोन में नहीं मिला। इस फ़ोन पर "हाँ, लिंक है" वाला रास्ता चलाइए।</div>
   <div class="na" id="lvNa">⚠️ इस फ़ोन में DIP Master AI पुराना है।<br>1. पुराना ऐप हटाएँ (आइकन दबाकर रखें, फिर Uninstall)।<br>2. नया लगाएँ:<a class="b2" style="margin-top:10px;text-align:center" href="DIP-Master-AI.apk">⬇️ नया DIP Master AI</a></div>
   <a class="b2" id="lvRep" href="#">📊 रिकॉर्ड और रिपोर्ट</a>
   
@@ -228,7 +237,9 @@ body:not(.live) #toLive{display:block;margin:10px auto}</style>
 </div>
 <button id="toLive" type="button">↩ सामने वाले पेज पर लौटें</button>
 <script>(function(){ var here=location.origin+location.pathname, mk=function(p){ /* 27-12: रिकॉर्डर अब इसी ऐप में (2.1 से), 30% Partner की ज़रूरत नहीं */ var d=''; try{ d=localStorage.getItem('dip_dev')||''; }catch(e){} return 'intent://rikard/'+p+(/^DIP-[A-Z0-9]{8}$/.test(d)?'?d='+d:'')+'#Intent;scheme=dipmasterai;package=app.netlify.github_netlify_deploy_0cc412.twa;S.browser_fallback_url='+encodeURIComponent(here+'?napp=1')+';end'; }, g=function(i){ return document.getElementById(i); };
-  g('lvGo').href=mk('chalu'); g('lvRep').href=mk('report'); g('lvGo').onclick=function(){ this.href=mk('chalu'); }; g('lvRep').onclick=function(){ this.href=mk('report'); }; if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
+  var pk=function(p){ return 'intent://rikard/'+p+'#Intent;scheme=dipmaster;package=com.dip.partner;S.browser_fallback_url='+encodeURIComponent(here+'?np=1')+';end'; }, ls=function(v){ try{ if(v!=null) localStorage.setItem('dip_dhang',v); return localStorage.getItem('dip_dhang')||''; }catch(e){ return ''; } }, q=function(on){ g('lvQ').style.display=on?'block':'none'; g('lvGo').style.display=g('lvKya').style.display=g('lvRep').style.display=on?'none':'block'; };
+  g('lvGo').onclick=function(){ g('lvNp').style.display='none'; q(1); }; g('lvWap').onclick=function(){ q(0); }; g('lvHaan').onclick=function(){ ls('link'); this.href=mk('chalu'); setTimeout(function(){ q(0); },900); }; g('lvNahi').onclick=function(){ ls('screen'); this.href=pk('chalu'); setTimeout(function(){ q(0); },900); }; g('lvHaan').href=mk('chalu'); g('lvNahi').href=pk('chalu'); g('lvRep').href=mk('report');
+  /* रिपोर्ट वहीं की खुले जिस रास्ते से पिछली बार रिकॉर्ड हुआ */ g('lvRep').onclick=function(){ this.href=ls()==='screen'?pk('report'):mk('report'); }; if(/[?&]np=1/.test(location.search)){ g('lvNp').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} } if(/[?&]napp=1/.test(location.search)){ g('lvNa').style.display='block'; try{ history.replaceState(null,'',here); }catch(e){} }
   var set=function(v){ try{ sessionStorage.setItem('dip_demo',v); }catch(e){} location.href=here; };  g('toLive').onclick=function(){ set('0'); }; })();</script>
 
 <div class="modes" id="modes"></div>
@@ -1266,7 +1277,7 @@ const HELP={hi:{t:'❓ कैसे चलाएँ',close:'समझ गया'
  '<b>Details:</b> 📖 READ shows the level chart, every bet and past sessions. ↺ RESET starts fresh.',
  '<b>Help:</b> tap ✈️ Telegram at the top.'],
  tip:'⚠️ This is a timepass demo only. Numbers are random and do not predict any real game. Do not bet real money on it.'}};
-$('helpBtn').onclick=()=>{ if(LIVE){ $('helpTitle').textContent='❓ कैसे चलाएँ'; $('helpClose').textContent='समझ गया'; $('helpBody').innerHTML='<ol><li>▶ START दबाएँ। छोटा बॉक्स हर ऐप के ऊपर आ जाएगा।</li><li>अपना असली पेज खोलें। B / S वाला पेज आते ही रिकॉर्ड अपने-आप चालू होगा।</li><li>बॉक्स में दिखेगा: कौन सा ऐप, आख़िरी 10 B / S, बैलेंस और कितना सेव हुआ।</li><li>− छोटा, + बड़ा, ▲ समेटें, 🔔 आवाज़, ⏹ बंद। ऊपर वाली लाइन पकड़कर खिसकाएँ।</li><li>📊 रिकॉर्ड और रिपोर्ट में तारीख का हिसाब मिलेगा।</li></ol>'; $('helpModal').classList.add('show'); return; } const T=HELP[RL()];
+$('helpBtn').onclick=()=>{ if(LIVE){ $('helpTitle').textContent='❓ कैसे चलाएँ'; $('helpClose').textContent='समझ गया'; $('helpBody').innerHTML='<ol><li>▶ START दबाएँ। सवाल आएगा: आपके पास साइट का लिंक है?</li><li>✅ हाँ: लिंक डालिए, रेफर हो या वेबसाइट का। पेज इसी ऐप में खुलेगा।</li><li>📱 नहीं: अपना ऐप या पेज खुद खोलिए। छोटा बॉक्स पीछे की स्क्रीन पढ़ेगा। इसके लिए 30% Partner का "हाथ" चालू चाहिए।</li><li>B / S वाला पेज आते ही रिकॉर्ड अपने-आप चालू होगा।</li><li>बॉक्स में दिखेगा: कौन सा ऐप, आख़िरी 10 B / S, बैलेंस और कितना सेव हुआ।</li><li>− छोटा, + बड़ा, ▲ समेटें, 🔔 आवाज़, ⏹ बंद। ऊपर वाली लाइन पकड़कर खिसकाएँ।</li><li>📊 रिकॉर्ड और रिपोर्ट में तारीख का हिसाब मिलेगा।</li></ol>'; $('helpModal').classList.add('show'); return; } const T=HELP[RL()];
   $('helpTitle').textContent=T.t; $('helpClose').textContent=T.close;
   const W=WARN[LANG==='en'?'en':'hi']; $('helpBody').innerHTML='<div class="tip" style="border:2px solid #ff4d4f;background:rgba(255,77,79,.14);color:#ffe3e3;margin:0 0 8px">'+T.tip+'<br>'+W.gov+'</div><ol>'+T.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>';
   $('helpModal').classList.add('show'); };
