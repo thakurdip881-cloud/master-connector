@@ -553,7 +553,7 @@ jobs:
             if [ "$poll" = "1" ]; then
               j=$(curl -s -m 45 "https://api.telegram.org/bot$TG/getUpdates?timeout=30&limit=100&allowed_updates=%5B%22message%22%2C%22callback_query%22%5D" || true)
               if [ "$(printf '%s' "$j" | jq -r '.ok' 2>/dev/null)" = "true" ]; then mx=$(printf '%s' "$j" | jq -r '[.result[].update_id]|max // empty')
-              else echo "PEEK_OFF $(printf '%s' "$j" | jq -r '.error_code // "net"' 2>/dev/null)"; sleep 30; fi
+              else echo "PEEK_OFF $(printf '%s' "$j" | jq -r '.error_code // "net"' 2>/dev/null)"; e4=$(printf '%s' "$j" | jq -r '.error_code // 0' 2>/dev/null); [ "$e4" = "409" ] && sleep 4 || sleep 30; fi
             else sleep 30; fi
             # Telegram पढ़ना बंद हो (दूसरी जगह से चलता हो) तब भी पैनल के आदेश 1 मिनट में जाएँ
             if [ -n "$mx" ]; then
