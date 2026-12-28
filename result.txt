@@ -1,0 +1,20 @@
+DIP पुरानी: Success
+DIP उसी पर नई: Success
+    versionName=2.1.11
+Current WebView Update Service state
+  Current WebView package (name, version): (com.google.android.webview, 113.0.5672.136)
+== 30% Partner
+पुरानी: Success
+उसी पर नई: Success
+    versionName=1.471
+स्क्रीन 1080x2400
+UI hierchary dumped to: /sdcard/u.xml
+/sdcard/u.xml: 1 file pulled, 0 skipped. 0.1 MB/s (6403 bytes in 0.042s)
+text="30% Partner"
+text="Cancel"
+text="Settings"
+
+खाना नहीं मिला [' ', ' ', ' ', ' ', ' ', ' ']
+नहीं मिला औज़ार पेटी
+
+चल रहा: 7924
