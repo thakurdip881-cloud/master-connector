@@ -200,3 +200,7 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 - बैंक खाते, ताला, नंबर बदलना सिर्फ़ मालिक.
 **कहाँ:** telegram-bot.yml, iv.js हिस्सा (MAL, BKP, durTick, hazir, wapsi, planLo). रिकॉर्ड: meta/malik, meta/backup, meta/aaj.
 **बिगड़े तो:** Actions के log में "DUR" देखें. "DUR_ERR" आए तो durTick में गड़बड़ है.
+
+## 28-12: 30% Partner 1.483
+- सवाल पूछने पर नेट टूटे तो 4 सेकंड बाद खुद दोबारा पूछता है. "रुका, जुड़ाव देखें" वाली उलझी लाइन हटाई, अब लिखा आता है कि वजह बातचीत में है (index.html).
+- Tecno पर ऐप छूते ही बॉट को निशान जाता है कि मालिक मौजूद हैं, 3 घंटे में एक बार (aajkaam.js → pAlert "#HB"). सीधी रिपोर्ट के लिए "#RP".
