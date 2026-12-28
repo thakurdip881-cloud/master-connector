@@ -575,9 +575,11 @@ onAuthStateChanged(auth, async user => { try{ if(user&&window.DipBhasha) setDoc(
   if(isOwner){   // 👑 बॉस 6-12: मालिक को हमेशा साफ़ पट्टी — यह वर्कर ऐप है, आपका काम 30% Partner में (पेज भूलना बंद)
     const openP=()=>{ try{ location.href="intent://home#Intent;package=com.dip.partner;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end"; }catch(_){} setTimeout(()=>{ try{ window.open("https://thakurdip881-cloud.github.io/master-connector/apps/30-Partner.apk"); }catch(e){} }, 1200); };
     if(!$("#ownBar")){ const bar=document.createElement("div"); bar.id="ownBar";
-      bar.style.cssText="position:sticky;top:0;z-index:50;background:linear-gradient(90deg,#b45309,#d97706);color:#fff;padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:14px";
-      bar.innerHTML=`<b style="flex:1">👑 यह सारथी ऐप है (MASTER CONNECTOR) — आपका मुख्य काम 30% Partner में</b><button id="ownGo" style="background:#fff;color:#b45309;border:0;border-radius:10px;padding:7px 10px;font-weight:bold">👑 30% Partner खोलें</button>`;
+      // 28-12 मालिक की फ़ोटो: पट्टी, "इस पेज पे" और भाषा बटन एक-दूसरे पर चढ़े थे. अब पट्टी → ऐप का नाम → "इस पेज पे", एक के नीचे एक; भाषा बटन पट्टी के अंदर
+      bar.style.cssText="position:relative;z-index:50;background:linear-gradient(90deg,#b45309,#d97706);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;display:flex;align-items:center;gap:8px;font-size:15px";
+      bar.innerHTML=`<b style="flex:1;min-width:0">👑 मालिक</b><button id="ownGo" style="width:auto;flex:none;background:#fff;color:#b45309;border:0;border-radius:12px;padding:9px 12px;font-weight:bold;white-space:nowrap">30% Partner खोलें</button>`;
       document.body.insertBefore(bar, document.body.firstChild);
+      const bh=document.getElementById("bhBox"); if(bh) bar.appendChild(bh);
       $("#ownGo").onclick=openP; }
     if(NATIVE && !sessionStorage.getItem("mcOwnHere")){
       const p=$("#popup"); p.classList.remove("hidden"); p.innerHTML=`<div class="card"><h3 style="margin:0">👑 मालिक पैनल 30% Partner में है</h3><p>MASTER CONNECTOR सिर्फ़ <b>सारथी ऐप</b> है। सारथी, लाइव, स्क्रीन, लाभ मित्र और रिपोर्ट <b>30% Partner → 👷 सारथी</b> में देखें।</p><div class="row"><button class="ok" id="ownOpen">👑 30% Partner खोलें</button><button class="sec" id="ownHere">यहीं रहूँ (इस बार)</button></div></div>`;
@@ -676,7 +678,7 @@ function guideBtn(k){ let g=$("#guideBtn"); if(!g){ g=document.createElement("bu
   lb.textContent=en?"🌐 हिंदी":"🌐 EN"; lb.classList.toggle("hidden",!txt||!canEdit); lb.onclick=()=>{ try{ localStorage.setItem("mcGLang",en?"hi":"en"); }catch(_){} guideBtn(k); toast(en?"गाइड अब हिंदी में":"Guide is now in English"); };
   g.onclick=()=>guideTour(txt,g);
   if(canEdit){ const tip=(TASK_A[k]||String(txt||"").split("।")[0]||""); let pt=$("#pageTip");
-    if(tip){ if(!pt){ pt=document.createElement("div"); pt.id="pageTip"; pt.style.cssText="position:fixed;top:52px;left:8px;right:8px;z-index:39;background:#14213d;color:#fff;border:2px solid #d4a84a;border-radius:12px;padding:8px 10px;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 10px rgba(0,0,0,.3)"; document.body.appendChild(pt); }
+    if(tip){ if(!pt){ pt=document.createElement("div"); pt.id="pageTip"; pt.style.cssText="margin:10px 14px 0;background:#14213d;color:#fff;border:2px solid #d4a84a;border-radius:12px;padding:9px 10px;font-size:15px;line-height:1.4;display:flex;align-items:center;gap:8px"; const hd=document.querySelector("header"); hd.parentNode.insertBefore(pt,hd.nextSibling); }
       pt.innerHTML=`<span style="flex:1">👉 <b>इस पेज पे:</b> ${esc(tip)}</span><button id="ptSay" style="width:auto;flex:none;padding:5px 9px;border-radius:9px;background:#d4a84a;color:#111">🔊</button><button id="ptX" style="width:auto;flex:none;padding:5px 9px;border-radius:9px;background:#333;color:#fff">✕</button>`; pt.style.display="flex";
       $("#ptSay").onclick=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance("मालिक, इस पेज पे "+tip); u.lang="hi-IN"; u.rate=+(localStorage.getItem("dipai_rate")||0.95); speechSynthesis.speak(u); }catch(_){} };
       $("#ptX").onclick=()=>{ pt.style.display="none"; }; } else if(pt){ pt.style.display="none"; } } }
@@ -1868,7 +1870,7 @@ function startVoiceAI(){
 <script src="connector-audit.js" defer></script>
 <script src="voice-ai.js" defer></script>
 <script src="samjhao.js" defer></script>
-<script src="bhasha.js?v=4" defer></script>
+<script src="bhasha.js?v=5" defer></script>
 <script src="naam.js" defer></script>
 <style>
 /* 26-12 मालिक: "बड़ा करके देखो" नीचे के 2 बटन ढक रहा था → दाईं तरफ़ बीच में छोटा */
