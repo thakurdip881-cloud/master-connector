@@ -1,0 +1,117 @@
+# 🛠️ 29-12 मालिक की हाँ: 30% Partner के कारीगर और ऐप-अपडेट अब इस खुले रिपो से चलते हैं — यहाँ GitHub का समय
+# मुफ़्त और बिना सीमा का है (बंद Dip रिपो का मुफ़्त समय 27-12 को ख़त्म हुआ था, तब से सब रुका था).
+# कोड, डेटा, रिपोर्ट, चाबियाँ बंद Dip रिपो में ही रहती हैं — यहाँ सिर्फ़ यह फ़ाइल खुली है. Log में कुछ निजी नहीं छपता.
+# ज़रूरत: इस रिपो का Secret DIP_TOKEN = मालिक की GitHub चाबी (Dip पढ़ने/लिखने के लिए). न हो तो यह चुपचाप रुका रहता है.
+# हर 10 मिनट: (1) Dip में ऐप का कोड बदला हो तो नया APK → फ़ोन खुद लेते हैं  (2) कारीगर के नए/हाँ वाले काम.
+name: 30% Partner काम (मुफ़्त)
+on:
+  workflow_dispatch:
+  repository_dispatch: { types: [ai-apk, kaarigar] }
+  schedule: [{ cron: '*/10 * * * *' }]
+permissions: { contents: write }
+env:
+  DIP: thakurdip881-cloud/Dip
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    concurrency: { group: p-apk, cancel-in-progress: false }
+    timeout-minutes: 30
+    steps:
+      - name: बदलाव है?
+        id: c
+        env: { T: '${{ secrets.DIP_TOKEN }}' }
+        run: |
+          [ -n "$T" ] || { echo "DIP_TOKEN अभी नहीं लगा — रुका"; echo "go=0" >> $GITHUB_OUTPUT; exit 0; }
+          git clone -q --depth 1 "https://x-access-token:$T@github.com/$DIP.git" dip 2>/dev/null || { echo "Dip नहीं खुला"; echo "go=0" >> $GITHUB_OUTPUT; exit 0; }
+          SRC="$(git -C dip rev-parse HEAD:ai-apk)-$(git -C dip rev-parse HEAD:partner-connectors 2>/dev/null)"
+          OLD=$(curl -s -H "authorization: Bearer $T" -H "accept: application/vnd.github.raw" "https://api.github.com/repos/$DIP/contents/src.txt?ref=ai-apk-out" | head -c 100)
+          FAIL=$(head -c 100 dip/sahayak/build-fail.txt 2>/dev/null || true)
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && { [ "$OLD" = "$SRC" ] || [ "$FAIL" = "$SRC" ]; }; then echo "कोई नया बदलाव नहीं"; echo "go=0" >> $GITHUB_OUTPUT; exit 0; fi
+          GV=$(curl -s -H "authorization: Bearer $T" "https://api.github.com/repos/$DIP/contents?ref=ai-apk-out" | grep -o 'DIP-AI-v1\.[0-9]*' | head -1 | sed 's/.*1\.//')
+          PV=$(curl -s "https://raw.githubusercontent.com/${{ github.repository }}/main/apps/versions.json" | grep -o '"partner": *"1\.[0-9]*' | sed 's/.*1\.//')
+          N=$(( $(printf '%s\n' "${GV:-0}" "${PV:-0}" | sort -n | tail -1) + 1 ))
+          echo "src=$SRC" >> $GITHUB_OUTPUT; echo "n=$N" >> $GITHUB_OUTPUT; echo "go=1" >> $GITHUB_OUTPUT; echo "नया संस्करण बनेगा: 1.$N"
+      - if: steps.c.outputs.go == '1'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - if: steps.c.outputs.go == '1'
+        uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: APK बनाओ
+        if: steps.c.outputs.go == '1'
+        id: b
+        working-directory: dip/ai-apk
+        env: { N: '${{ steps.c.outputs.n }}' }
+        run: |
+          python3 ../tools/gyan_banao.py > /dev/null 2>&1 || true
+          GITHUB_RUN_NUMBER=$((N-1)) gradle --no-daemon -q assembleRelease > /tmp/build.log 2>&1 && echo "ok=1" >> $GITHUB_OUTPUT || { echo "❌ बिल्ड में गलती (पूरा हाल Dip › sahayak/build-error.log में)"; echo "ok=0" >> $GITHUB_OUTPUT; }
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          [ -f app/build/outputs/apk/release/app-release.apk ] && $BT/apksigner verify app/build/outputs/apk/release/app-release.apk > /dev/null 2>&1 && echo "✅ APK बना और साइन ठीक" || true
+      - name: फ़ोनों तक पहुँचाओ
+        if: steps.c.outputs.go == '1'
+        env: { T: '${{ secrets.DIP_TOKEN }}', N: '${{ steps.c.outputs.n }}', SRC: '${{ steps.c.outputs.src }}', OK: '${{ steps.b.outputs.ok }}' }
+        run: |
+          U="https://x-access-token:$T@github.com/$DIP.git"
+          if [ "$OK" != "1" ]; then
+            cd dip; git config user.name "30% Partner"; git config user.email "partner@users.noreply.github.com"
+            grep -A12 "What went wrong\|error:" /tmp/build.log | head -60 > sahayak/build-error.log; echo -n "$SRC" > sahayak/build-fail.txt; git add sahayak/build-error.log sahayak/build-fail.txt; git commit -qm "❌ ऐप बिल्ड की गलती 1.$N" && git push -q "$U" HEAD:main > /dev/null 2>&1; exit 1; fi
+          A=dip/ai-apk/app/build/outputs/apk/release/app-release.apk
+          rm -rf /tmp/o && mkdir /tmp/o && cp "$A" "/tmp/o/DIP-AI-v1.$N.apk" && echo -n "$SRC" > /tmp/o/src.txt
+          cd /tmp/o && git init -q -b ai-apk-out && git config user.name "github-actions" && git config user.email "actions@github.com" && git add . && git commit -qm "DIP AI APK 1.$N" && git push -q -f "$U" ai-apk-out > /dev/null 2>&1 && echo "✅ Dip › ai-apk-out में 1.$N"
+          cd "$GITHUB_WORKSPACE"; rm -rf /tmp/m; git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" /tmp/m && cd /tmp/m
+          git config user.name "30% Partner"; git config user.email "partner@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/$A" apps/30-Partner.apk; jq --arg v "1.$N" '.partner=$v' apps/versions.json > /tmp/v && cp /tmp/v apps/versions.json
+          git add apps/30-Partner.apk apps/versions.json; git commit -qm "📱 30% Partner 1.$N"
+          for i in 1 2 3 4; do git push -q > /dev/null 2>&1 && { echo "✅ अपडेट लिंक पर 1.$N"; break; }; sleep 4; git pull -q --rebase > /dev/null 2>&1; done
+
+  kaarigar:
+    runs-on: ubuntu-latest
+    concurrency: { group: p-kaarigar, cancel-in-progress: false }
+    timeout-minutes: 45
+    steps:
+      - name: कोई काम है?
+        id: w
+        env: { T: '${{ secrets.DIP_TOKEN }}' }
+        run: |
+          [ -n "$T" ] || { echo "DIP_TOKEN अभी नहीं लगा — रुका"; exit 0; }
+          git clone -q "https://x-access-token:$T@github.com/$DIP.git" dip 2>/dev/null || { echo "Dip नहीं खुला"; exit 0; }
+          cd dip; shopt -s nullglob; N=""; H=""
+          for f in sahayak/kaarigar/*.json; do s=$(jq -r '.st' "$f"); t=$(jq -r '.tries // 0' "$f"); case "$s" in new) N="$N $f";; ruka) [ "$t" -lt 8 ] && N="$N $f";; haan) H="$H $f";; esac; done
+          echo "n=$N" >> $GITHUB_OUTPUT; echo "h=$H" >> $GITHUB_OUTPUT; echo "बनाने: $(echo $N | wc -w) · लगाने: $(echo $H | wc -w)"
+      - if: steps.w.outputs.n != ''
+        uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - if: steps.w.outputs.n != ''
+        run: npm i --silent --no-save --prefix /tmp/pw playwright-core > /dev/null 2>&1
+      - name: बनाओ और जाँचो
+        if: steps.w.outputs.n != ''
+        working-directory: dip
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_KEY2: ${{ secrets.GEMINI_API_KEY2 }}
+          NODE_PATH: /tmp/pw/node_modules
+          FILES: ${{ steps.w.outputs.n }}
+          TK: ${{ secrets.DIP_TOKEN }}
+          GITHUB_REPOSITORY: thakurdip881-cloud/Dip
+        run: |
+          git config user.name "30% Partner कारीगर"; git config user.email "kaarigar@users.noreply.github.com"
+          URL="https://x-access-token:$TK@github.com/$GITHUB_REPOSITORY.git"; n=0
+          for f in $FILES; do n=$((n+1))
+            rm -f /tmp/branch /tmp/files; git checkout -q main; git reset -q --hard
+            env -u TK TASK="$f" node tools/kaarigar/kaam.mjs > /tmp/k.log 2>&1 || { echo "काम $n: अटका"; git reset -q --hard; git clean -fdq ai-apk; continue; }
+            cp "$f" /tmp/res.json
+            if [ -f /tmp/branch ]; then B=$(cat /tmp/branch); git checkout -q -B "$B"; xargs -a /tmp/files git add; git commit -qm "🛠️ कारीगर: $(basename "$f" .json)"; git push -q -f "$URL" "$B" > /dev/null 2>&1; git stash -q -u 2>/dev/null || true; git checkout -q main; fi
+            git reset -q --hard; git clean -fdq ai-apk
+            for i in 1 2 3 4; do git fetch -q "$URL" main && git reset -q --hard FETCH_HEAD; cp /tmp/res.json "$f"; git add "$f"; git commit -qm "🛠️ कारीगर का नतीजा"; git push -q "$URL" main > /dev/null 2>&1 && break; sleep 4; done
+            echo "काम $n: नतीजा Dip में रखा"
+          done
+      - name: मालिक की हाँ वाले काम फ़ोनों तक
+        if: steps.w.outputs.h != ''
+        working-directory: dip
+        env:
+          PT: ${{ secrets.DIP_TOKEN }}
+          GH_TOKEN: ${{ secrets.DIP_TOKEN }}
+          FILES: ${{ steps.w.outputs.h }}
+          GITHUB_REPOSITORY: thakurdip881-cloud/Dip
+          DISPATCH_REPO: ${{ github.repository }}
+        run: bash tools/kaarigar/lagao.sh > /tmp/l.log 2>&1; echo "लगाने वाला काम पूरा (नतीजा Dip में)"
