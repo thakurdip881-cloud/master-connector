@@ -1328,7 +1328,7 @@ function saveCsv(name, csv){
 
 /* ---------- ADMIN: WORKERS ---------- */
 const kycPw = {};
-const pwRow = p => `🔑 पासवर्ड: <b style="letter-spacing:1px">${esc(p)}</b> <button class="pwcp" data-pw="${esc(p)}" style="padding:2px 10px;font-size:13px;width:auto">📋 कॉपी</button> <a class="sec sm" style="text-decoration:none;padding:2px 10px;border-radius:8px;font-size:13px" href="https://wa.me/?text=${encodeURIComponent("MASTER CONNECTOR लॉगिन — ऊपर अपना 10 अंक का मोबाइल नंबर, पासवर्ड: "+p+" (बड़ा D और डैश - वैसे ही लिखें)")}" target="_blank" rel="noopener">📲 WhatsApp</a>`;
+const pwRow = p => `🔑 लॉगिन ID नंबर: <b style="letter-spacing:1px">${esc(p)}</b> <button class="pwcp" data-pw="${esc(p)}" style="padding:2px 10px;font-size:13px;width:auto">📋 कॉपी</button> <a class="sec sm" style="text-decoration:none;padding:2px 10px;border-radius:8px;font-size:13px" href="https://wa.me/?text=${encodeURIComponent("MASTER CONNECTOR लॉगिन — ऊपर अपना 10 अंक का मोबाइल नंबर, पासवर्ड: "+p+" (बड़ा D और डैश - वैसे ही लिखें)")}" target="_blank" rel="noopener">📲 WhatsApp</a>`;
 const safeImg = d => /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d||"") ? d : "";
 /* showKyc → owner.js */
 const payText = p => { if(!p) return ""; const a=[]; if(+p.amt) a.push(`₹${(+p.amt).toLocaleString("en-IN")}/${p.per==="day"?"दिन":"महीना"}`); if(+p.comm) a.push(p.ct==="pct"?`${+p.comm}% कमीशन`:`₹${+p.comm} कमीशन/काम`); if(p.note) a.push(p.note); return a.join(" + "); };

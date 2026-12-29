@@ -642,7 +642,7 @@ pageWorkers = function pageWorkers(){
     $("#wl").innerHTML = rows.map(u=>{
       const owner=u.id===OWNER_UID;
       return `<div><div class="between"><span><b>${esc(u.name)}</b> ${owner?'<span class="pill warn">मुख्य एडमिन</span>':u.canEdit?'<span class="pill warn">👔 टीम लीडर</span>':''} ${u.status==="pending"?'<span class="pill warn">⏳ मंज़ूरी बाकी</span>':u.active===false?'<span class="pill bad">बंद</span>':''}<br><span class="muted">${esc(showId(u.email))} · ${shiftName(u.shift)} शिफ्ट${u.role==="trainee"?" · ट्रेनी":""}</span></span></div>
-      ${isOwner&&!owner?`<div class="muted kpw" data-uid="${u.id}" style="margin-top:4px">${u.pw?pwRow(u.pw):"🔑 पासवर्ड देख रहा है…"}</div>`:""}
+      ${isOwner&&!owner?`<div class="muted kpw" data-uid="${u.id}" style="margin-top:4px">${u.pw?pwRow(u.pw):"🔑 लॉगिन ID नंबर देख रहा है…"}</div>`:""}
       ${!owner&&payText(u.pay)?`<div class="muted" style="margin-top:4px">💰 ${esc(payText(u.pay))}</div>`:""}
       ${isOwner&&owner?`<div class="row" style="margin-top:8px"><button class="sec sm" data-a="name" data-id="${u.id}">✏️ मेरा नाम बदलें</button></div>`:""}
       ${isOwner&&!owner?`<div class="row" style="margin-top:8px;flex-wrap:wrap">
@@ -663,7 +663,7 @@ pageWorkers = function pageWorkers(){
     }).join("");
     if(isOwner) $("#wl").querySelectorAll(".kpw").forEach(async el=>{ if(el.querySelector(".pwcp")) return; const id=el.dataset.uid;
       if(!(id in kycPw)) await findPw({id});
-      el.innerHTML = kycPw[id] ? pwRow(kycPw[id]) : "🔑 पासवर्ड रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर ऊपर 'सारथी जोड़ें' से दोबारा जोड़ें, नया पासवर्ड यहीं दिखेगा"; });
+      el.innerHTML = kycPw[id] ? pwRow(kycPw[id]) : "🔑 लॉगिन ID नंबर रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर ऊपर 'सारथी जोड़ें' से दोबारा जोड़ें, नया पासवर्ड यहीं दिखेगा"; });
     window.__obK=window.__obK||new Set(); $("#wl").querySelectorAll("[data-ob]").forEach(d=>d.ontoggle=()=>{ if(d.open) window.__obK.add(d.dataset.ob); else window.__obK.delete(d.dataset.ob); });
     $("#wl").querySelectorAll("button[data-a]").forEach(b=>b.onclick=async()=>{
       const u=rows.find(r=>r.id===b.dataset.id); const r=doc(db,"users",u.id);
