@@ -96,13 +96,15 @@ jobs:
         run: |
           git config user.name "30% Partner कारीगर"; git config user.email "kaarigar@users.noreply.github.com"
           URL="https://x-access-token:$TK@github.com/$GITHUB_REPOSITORY.git"; n=0
-          for f in $FILES; do n=$((n+1))
+          W="$GITHUB_WORKSPACE/dip"
+          for f in $FILES; do n=$((n+1)); cd "$W" || break
             rm -f /tmp/branch /tmp/files; git checkout -q main; git reset -q --hard
             env -u TK TASK="$f" node tools/kaarigar/kaam.mjs > /tmp/k.log 2>&1 || { echo "काम $n: अटका"; git reset -q --hard; git clean -fdq ai-apk; continue; }
             cp "$f" /tmp/res.json
             if [ -f /tmp/branch ]; then B=$(cat /tmp/branch); git checkout -q -B "$B"; xargs -a /tmp/files git add; git commit -qm "🛠️ कारीगर: $(basename "$f" .json)"; git push -q -f "$URL" "$B" > /dev/null 2>&1; git stash -q -u 2>/dev/null || true; git checkout -q main; fi
-            git reset -q --hard; git clean -fdq ai-apk
-            for i in 1 2 3 4; do git fetch -q "$URL" main && git reset -q --hard FETCH_HEAD; cp /tmp/res.json "$f"; git add "$f"; git commit -qm "🛠️ कारीगर का नतीजा"; git push -q "$URL" main > /dev/null 2>&1 && break; sleep 4; done
+            cd "$W"; git checkout -q main 2>/dev/null || true; git reset -q --hard; git clean -fdq ai-apk
+            # 29-12: पहला काम नतीजा रखते समय 'फ़ोल्डर नहीं मिला' पर पूरा कारीगर रुक जाता था, बाकी काम कभी नहीं चलते थे
+            for i in 1 2 3 4; do cd "$W"; git fetch -q "$URL" main > /dev/null 2>&1 && git reset -q --hard FETCH_HEAD; mkdir -p "$(dirname "$f")"; cp /tmp/res.json "$f" || { echo "काम $n: नतीजा रखने की जगह नहीं मिली ($(pwd | sed 's#.*/##'), $(git branch --show-current))"; break; }; git add "$f"; git commit -qm "🛠️ कारीगर का नतीजा" || true; git push -q "$URL" main > /dev/null 2>&1 && break; sleep 4; done
             echo "काम $n: नतीजा Dip में रखा"
           done
       - name: मालिक की हाँ वाले काम फ़ोनों तक
