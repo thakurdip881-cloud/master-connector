@@ -20,6 +20,7 @@ S,o,e=ch('500','how much will I earn?'); ok('बीच में सवाल �
 S,o,e=con('500','919876500500'); ok('शहर पूछा','city' in T(S,'500'),S)
 S,o,e=ch('500','Lucknow'); ok('साइट और काम लिंक से पता, सीधे पूरा','Done' in T(S,'500') and 'N001' in T(S,'500'),S); ok('मालिक को पूरा कार्ड','N001' in T(S,'100') and 'Facebook' in T(S,'100') and 'n:h:0500' in K(S,'100') and 'Lucknow' in T(S,'100'),S)
 d=db(); ok('रिकॉर्ड',d['wreq/lead_fm_500']['type']=='s' and d['wreq/lead_fm_500']['src']=='fb' and d['botWait/500']['st']=='maang',d.get('wreq/lead_fm_500'))
+ok('सीख वाला कागज़',d['botWait/iv_500']['iv']=='ho' and d['botWait/iv_500']['j']['नाम']=='Ravi Kumar')
 S,o,e=ch('500',cb='fm:y'); ok('पुराना बटन दबाया: दोबारा नहीं बना','N001' in T(S,'500') and not T(S,'100'),S)
 S,o,e=ch('500','/start sarthi'); ok('दोबारा लिंक: पहुँच चुका','पहुँच चुकी' in T(S,'500'),S)
 S,o,e=ch('100',cb='n:h:0500'); print('हाँ बटन ->',o,S)
@@ -48,4 +49,5 @@ S,o,e=ch('100',cb='fm:links'); ok('6 साइट के लिंक',T(S,'100'
 d=db(); d['botWait/iv_700']={'iv':'ruka','k':'s','i':2,'j':{'नाम':'✅ हाँ, 18 या ज़्यादा, शुरू करो','जगह':'Number wrong hai'},'fn':'Make Money','at':now-864e5}; json.dump(d,open(FDB,'w'))
 S,o,e=ch('100',cb='fm:adh'); ok('अधूरे लोग, नाम सही','Make Money' in T(S,'100') and '18 या' not in T(S,'100'),S); S,o,e=ch('100',cb='fm:adhh'); ok('भेजा','fm:l:hi' in K(S,'700') and 'भेज दिया' in T(S,'100'),S); S,o,e=ch('100',cb='fm:adhh'); ok('दोबारा वही लोग नहीं',not T(S,'700'),S)
 S,o,e=ch('501','मिटाओ'); ok('मिटाओ',not [k for k in db() if k.endswith('_501') and 'ai_' not in k],[k for k in db() if '501' in k])
+d=db(); d['botWait/500']['st']='haan'; d['secrets/tg_uR']={'chat':'500'}; d['users/uR']={'name':'Ravi Kumar','mobile':'9876500500','role':'worker','active':True,'createdAt':now}; json.dump(d,open(FDB,'w')); S,k,e=tick(); ok('सीख का दिन 1 गया',(10<=h<=20)==('दिन 1 / 7' in T(S,'500')),[h,S])
 print(P,'ठीक',F,'गलत')

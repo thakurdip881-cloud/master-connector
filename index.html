@@ -438,6 +438,7 @@ async function showJoin(){
     const c=app.querySelector(".card"), d=document.createElement("div"); d.style.cssText="background:#e6f6ee;border:2px solid #0e8a6a;border-radius:12px;padding:10px;margin:8px 0"; d.innerHTML=`<b>🪜 पहली सीढ़ी (2 मिनट)</b><br>नाम, नंबर, जन्म तिथि, अपनी फ़ोटो और 30 सेकंड का वीडियो। ID, पता और पेमेंट की जानकारी अभी नहीं चाहिए।<button type="button" class="sec" id="jBol" style="width:100%;margin-top:8px">🔊 बोलकर समझाओ</button>`; c.insertBefore(d,c.querySelector("label")); $("#jBol").onclick=()=>wcSay("राम राम! बहुत अच्छा लगा कि आप हमारे साथ जुड़ रहे हैं। बस पाँच छोटी चीज़ें हैं। नंबर देख लीजिए, अपना नाम और जन्म तिथि लिखिए, एक सेल्फ़ी लीजिए। फिर वीडियो वाला बटन दबाकर नीचे लिखी लाइन बोल दीजिए। आख़िर में टिक लगाकर हरा बटन दबा दीजिए। हो गया!");
     $("#jvHint").innerHTML='बटन दबाकर कैमरे में देखें और बोलें:<br><b>"मेरा नाम ____ है। आज ____ तारीख़ है। मैं अपनी मर्ज़ी से 30% Partner के साथ सारथी का काम करना चाहता/चाहती हूँ। मैं रोज़ ड्यूटी और रिपोर्ट भेजूँगा/भेजूँगी।"</b>'; }
   let home=null;
+  setTimeout(()=>{ try{ window.DipJod&&DipJod(inv); }catch(_){} },0);   // 📝 29-12: एक-एक कदम, 10 भाषाओं में (jodform.js)
   $("#jhl").onclick = () => { if(!navigator.geolocation) return toast("इस फ़ोन में लोकेशन नहीं चलती"); $("#jhlHint").textContent="⏳ लोकेशन ले रहा है…";
     navigator.geolocation.getCurrentPosition(async p=>{ home={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5),acc:Math.round(p.coords.accuracy)}; $("#jhl").textContent="✅ लाइव लोकेशन मिल गई (दोबारा लेने के लिए दबाएँ)"; $("#jhlHint").textContent=`✔ जगह सेव होगी (सटीकता ~${home.acc} मीटर)`;
       if(!$("#jad").value.trim()){ try{ const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=hi,en&lat=${home.lat}&lon=${home.lng}`); const j=await r.json(); if(j&&j.display_name && !$("#jad").value.trim()) $("#jad").value=j.display_name.slice(0,200); }catch(_){} } },
@@ -484,7 +485,7 @@ async function showJoin(){
     const tg=$("#jtg").value.trim().replace(/^@?/,""); if(tg && !/^[A-Za-z0-9_]{5,32}$/.test(tg)) return toast("Telegram ID सही नहीं — जैसे @dilip_kumar (5+ अक्षर)");
     if(!vidBlob) return toast("🎥 30 सेकंड का लाइव वीडियो रिकॉर्ड करें");
     if(!$("#jc").checked) return toast("सहमति वाले डिब्बे पर ✔ लगाएँ");
-    const b=$("#jgo"); b.disabled=true; b.textContent="जमा हो रहा है…";
+    const b=$("#jgo"), jodW=!!$("#jodK"); b.disabled=true; b.textContent="⏳ …";
     let idImg, selfie;
     try{ idImg = $("#jf").files[0] ? await shrink($("#jf").files[0], 800, 0.6) : ""; selfie = $("#js").files[0] ? await shrink($("#js").files[0], 480, 0.6) : ""; }
     catch(e){ toast("फ़ोटो नहीं खुली, दोबारा लें"); b.disabled=false; b.textContent="✅ फ़ॉर्म जमा करें"; return; }
@@ -508,7 +509,7 @@ async function showJoin(){
       app.innerHTML = `<div class="card">${DIYA(110)}<h3>✅ फ़ॉर्म जमा हो गया, ${esc(name)}!</h3>
         <p>अब दूसरी सीढ़ी: ऐप डाउनलोड कीजिए, या बिना डाउनलोड यहीं खोलिए। दोनों एक जैसे चलते हैं। 2 मिनट में आपका खाता अपने-आप चालू हो जाएगा, फिर नीचे वाले नंबर और पासवर्ड से लॉगिन कीजिए।</p>
         <a href="${APK_URL}"><button class="ok" style="width:100%">📥 MASTER CONNECTOR ऐप डाउनलोड करें</button></a><a href="${location.pathname}"><button class="sec" style="width:100%;margin-top:8px">🌐 या बिना डाउनलोड, यहीं खोलो</button></a>
-        <p>1. ऐप इंस्टॉल करें (फ़ोन पूछे तो Allow)।<br>2. Location और Notification की अनुमति दें।<br>3. मंज़ूरी के बाद लॉगिन: मोबाइल <b>${m}</b> और पासवर्ड <b>${esc(pw)}</b> <button class="pwcp" data-pw="${esc(pw)}" style="padding:2px 10px;font-size:13px;width:auto">📋 कॉपी</button>${GOOGLE_ON?" — या सीधे <b>Google से लॉगिन</b>":""}।<br>4. <b>ड्यूटी शुरू करें</b> दबाएँ।</p></div>`;
+        <p>1. ऐप इंस्टॉल करें (फ़ोन पूछे तो Allow)।<br>2. Location और Notification की अनुमति दें।<br>3. मंज़ूरी के बाद लॉगिन: मोबाइल <b>${m}</b> और पासवर्ड <b>${esc(pw)}</b> <button class="pwcp" data-pw="${esc(pw)}" style="padding:2px 10px;font-size:13px;width:auto">📋 कॉपी</button>${GOOGLE_ON?" — या सीधे <b>Google से लॉगिन</b>":""}।<br>4. <b>ड्यूटी शुरू करें</b> दबाएँ।</p></div>`; if(window.DipJod&&$("#jodK")===null&&jodW) app.innerHTML=DipJod.hua(name,m,pw,APK_URL,location.pathname);
     }catch(e){
       try{ await signOut(getAuth(tmp)); await deleteApp(tmp); }catch(_){} gApp=null; gUser=null; $("#je").value=""; $("#jg").textContent="🔗 Google से ईमेल जोड़ें";
       toast(String(e.code||"").includes("email-already-in-use") ? "इस मोबाइल नंबर से अकाउंट पहले से है — ऐप में लॉगिन करें" : errMsg(e));
@@ -1875,6 +1876,7 @@ function startVoiceAI(){
 <script src="connector-audit.js" defer></script>
 <script src="voice-ai.js" defer></script>
 <script src="samjhao.js" defer></script>
+<script src="jodform.js?v=1" defer></script>
 <script src="bhasha.js?v=5" defer></script>
 <script src="naam.js" defer></script>
 <style>
