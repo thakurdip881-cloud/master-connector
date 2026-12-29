@@ -31,8 +31,7 @@ jobs:
                 try{ au=await auth.getUser(uid); }catch(e){}
                 const mob=String(u.mobile||"").replace(/\D/g,"").slice(-10);
                 if(!au && mob){ try{ au=await auth.getUserByEmail(mob+"@"+DOM); }catch(e){} }
-                const old=((await db.doc("secrets/"+uid).get()).data()||{}).pw;   // 🔑 29-12 मालिक: रीसेट पर वही पक्का ID नंबर वापस — नया नहीं
-                const pw=old||gen();
+                const pw=gen();
                 if(au){ await auth.updateUser(au.uid,{password:pw,disabled:false}); }
                 else if(mob){ au=await auth.createUser({uid,email:mob+"@"+DOM,password:pw}); }
                 else { await d.ref.set({status:"नंबर नहीं मिला"},{merge:true}); bad++; continue; }

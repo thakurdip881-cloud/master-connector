@@ -642,7 +642,7 @@ pageWorkers = function pageWorkers(){
     $("#wl").innerHTML = rows.map(u=>{
       const owner=u.id===OWNER_UID;
       return `<div><div class="between"><span><b>${esc(u.name)}</b> ${owner?'<span class="pill warn">मुख्य एडमिन</span>':u.canEdit?'<span class="pill warn">👔 टीम लीडर</span>':''} ${u.status==="pending"?'<span class="pill warn">⏳ मंज़ूरी बाकी</span>':u.active===false?'<span class="pill bad">बंद</span>':''}<br><span class="muted">${esc(showId(u.email))} · ${shiftName(u.shift)} शिफ्ट${u.role==="trainee"?" · ट्रेनी":""}</span></span></div>
-      ${isOwner&&!owner?`<div class="muted kpw" data-uid="${u.id}" style="margin-top:4px">${u.pw?pwRow(u.pw):"🔑 लॉगिन ID नंबर देख रहा है…"}</div>`:""}
+      ${isOwner&&!owner?`<div class="muted kpw" data-uid="${u.id}" style="margin-top:4px">${u.pw?pwRow(u.pw):"🔑 पासवर्ड देख रहा है…"}</div>`:""}
       ${!owner&&payText(u.pay)?`<div class="muted" style="margin-top:4px">💰 ${esc(payText(u.pay))}</div>`:""}
       ${isOwner&&owner?`<div class="row" style="margin-top:8px"><button class="sec sm" data-a="name" data-id="${u.id}">✏️ मेरा नाम बदलें</button></div>`:""}
       ${isOwner&&!owner?`<div class="row" style="margin-top:8px;flex-wrap:wrap">
@@ -663,7 +663,7 @@ pageWorkers = function pageWorkers(){
     }).join("");
     if(isOwner) $("#wl").querySelectorAll(".kpw").forEach(async el=>{ if(el.querySelector(".pwcp")) return; const id=el.dataset.uid;
       if(!(id in kycPw)) await findPw({id});
-      el.innerHTML = kycPw[id] ? pwRow(kycPw[id]) : "🔑 लॉगिन ID नंबर रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर ऊपर 'सारथी जोड़ें' से दोबारा जोड़ें, नया पासवर्ड यहीं दिखेगा"; });
+      el.innerHTML = kycPw[id] ? pwRow(kycPw[id]) : "🔑 पासवर्ड रिकॉर्ड में नहीं — Firebase → Authentication से यह नंबर हटाकर ऊपर 'सारथी जोड़ें' से दोबारा जोड़ें, नया पासवर्ड यहीं दिखेगा"; });
     window.__obK=window.__obK||new Set(); $("#wl").querySelectorAll("[data-ob]").forEach(d=>d.ontoggle=()=>{ if(d.open) window.__obK.add(d.dataset.ob); else window.__obK.delete(d.dataset.ob); });
     $("#wl").querySelectorAll("button[data-a]").forEach(b=>b.onclick=async()=>{
       const u=rows.find(r=>r.id===b.dataset.id); const r=doc(db,"users",u.id);
@@ -703,8 +703,8 @@ pageCmd = function pageCmd(){
     <div class="card"><h3>${canEdit?"भेजी गई कमांड":"मेरी सूचनाएँ"}</h3><div class="list" id="clist"></div></div>
     ${canEdit?`<div class="card" style="border:2px solid #7c3aed"><div class="between"><h3 style="margin:0">🤖 AI काम कर रहा है</h3><span class="muted" id="aiCmdT"></span></div><div id="aiCmd" style="margin-top:6px;min-height:220px"><p class="muted">AI देख रहा है…</p></div></div>`:""}`;
   if(canEdit){ const nMsg=()=>{ const t=$("#cx").value.trim(), l=$("#cl").value.trim(); return [t,l].filter(Boolean).join("\n"); };
-    $("#cnWa").onclick=()=>{ const m=mobDigits($("#cnum").value)||(()=>{ try{ const u=users.find(x=>x.id===$("#ct").value); return u?mobDigits(u.mobile):""; }catch(_){ return ""; } })(), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); window.open(`https://wa.me/91${m}?text=${encodeURIComponent(t)}`,"_blank"); };
-    $("#cnTg").onclick=()=>{ const m=mobDigits($("#cnum").value)||(()=>{ try{ const u=users.find(x=>x.id===$("#ct").value); return u?mobDigits(u.mobile):""; }catch(_){ return ""; } })(), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); try{ navigator.clipboard.writeText(t); }catch(_){} toast("📋 संदेश कॉपी — Telegram chat खुलते ही पेस्ट करें"); window.open(`https://t.me/+91${m}`,"_blank"); }; }
+    $("#cnWa").onclick=()=>{ const m=mobDigits($("#cnum").value), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); window.open(`https://wa.me/91${m}?text=${encodeURIComponent(t)}`,"_blank"); };
+    $("#cnTg").onclick=()=>{ const m=mobDigits($("#cnum").value), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); try{ navigator.clipboard.writeText(t); }catch(_){} toast("📋 संदेश कॉपी — Telegram chat खुलते ही पेस्ट करें"); window.open(`https://t.me/+91${m}`,"_blank"); }; }
   let users = [], acks = [], rows = [];
   const aiCmd = async () => { const el=$("#aiCmd"); if(!el) return; try{
       const sum=await aiSummary(); const now=Date.now();
@@ -739,7 +739,7 @@ pageCmd = function pageCmd(){
       sel.value=v||"all"; if(!sel.value) sel.value="all"; };
     psub(onSnapshot(collection(db,"users"), s => { users = s.docs.map(d=>({id:d.id,...d.data()})); fillSel(); draw(); }));
     if(false) psub(onSnapshot(collection(db,"tCustomers"), s => { custs = s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||"").localeCompare(b.name||"")); fillSel(); }, ()=>{}));
-    $("#ct").onchange = () => { const v=$("#ct").value; if(v.startsWith("c:")){ const c=custs.find(x=>"c:"+x.id===v); if(c) $("#cnum").value=c.wa||c.mobile||""; } else { const u=users.find(x=>x.id===v); $("#cnum").value=u?(mobDigits(u.mobile)||""):""; } };   // 📱 29-12 मालिक: "किसे" चुनते ही उनका नंबर अपने-आप — WhatsApp/Telegram बटन सीधे चलें
+    $("#ct").onchange = () => { const v=$("#ct").value; if(v.startsWith("c:")){ const c=custs.find(x=>"c:"+x.id===v); if(c) $("#cnum").value=c.wa||c.mobile||""; } };
     psub(onSnapshot(query(collection(db,"acks"),orderBy("at","desc"),limit(1500)), s => { acks=s.docs.map(d=>d.data()); draw(); }, ()=>{}));
     $("#cs").onclick = async () => {
       const text=$("#cx").value.trim(), link=$("#cl").value.trim();
