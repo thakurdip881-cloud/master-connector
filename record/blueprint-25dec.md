@@ -659,3 +659,6 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 
 **कहाँ बदला:** `telegram-bot.yml`, `index.html` (mitraMsg, ekT), `team.js` (joinMsg); 30% Partner में `naya.js`, `auto.js`, `taala.js`।
 **जाँच:** `tools/bot-jaanch/link_test.py`
+## 29-12 (13:17) · 1.526: लोगों को सिर्फ़ Telegram बॉट का लिंक
+
+30% Partner से जाने वाले सारे जोड़ने वाले संदेश (सारथी, लाभ मित्र, सबके लिए एक लिंक) अब बॉट का लिंक देते हैं, साइट का नहीं। कहाँ: `naya.js`, `auto.js`, `taala.js`। पूरी सूची master-connector के `record/blueprint-25dec.md` में।
