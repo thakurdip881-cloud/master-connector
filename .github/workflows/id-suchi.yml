@@ -1,0 +1,28 @@
+# 📋 29-12 मालिक: सब सारथियों की सूची — नाम, नंबर, पक्का लॉगिन ID नंबर, Telegram जुड़ा या नहीं → सिर्फ़ मालिक के Telegram पर (log में कुछ नहीं छपता)
+name: ID suchi
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - env: { SA: '${{ secrets.FIREBASE_SA }}', TG: '${{ secrets.TELEGRAM_BOT_TOKEN }}' }
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1
+          node -e '
+          const a=require("firebase-admin"), cr=require("crypto"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"}); const db=a.firestore(), OWNER="Y7u25ODNNLOFBiiePyM7oR7Ts6n2";
+          const tg=async(m,b)=>(await fetch("https://api.telegram.org/bot"+process.env.TG+"/"+m,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)})).json();
+          const l10=m=>String(m||"").replace(/\D/g,"").slice(-10);
+          (async()=>{ const oc=((await db.doc("secrets/tg_"+OWNER).get()).data()||{}).chat; if(!oc){ console.log("मालिक chat नहीं"); return; }
+            const us=(await db.collection("users").get()).docs.filter(d=>d.id!==OWNER&&d.data().active!==false); const R=[];
+            for(const d of us){ const u=d.data(), mob=l10(u.mobile)||l10(String(u.email||"").split("@")[0]); let pw=((await db.doc("secrets/"+d.id).get()).data()||{}).pw||"";
+              if(!pw&&mob.length===10){ try{ const A="abcdefghjkmnpqrstuvwxyz"; pw="Dip-"; for(let i=0;i<4;i++) pw+=A[cr.randomInt(A.length)]; for(let i=0;i<4;i++) pw+=cr.randomInt(10); await a.auth().updateUser(d.id,{password:pw,disabled:false}); await db.doc("secrets/"+d.id).set({pw,at:a.firestore.FieldValue.serverTimestamp(),by:"suchi-pakka"},{merge:true}); }catch(e){ pw=""; } }
+              const t=(await db.doc("secrets/tg_"+d.id).get()).data()||{};
+              R.push((u.name||"नाम नहीं")+"\n📱 "+(mob||"नंबर नहीं")+"\n🔑 "+(pw||"ID नंबर नहीं बना")+"\n"+(t.chat?"✈️ Telegram जुड़ा":"⚪ Telegram नहीं जुड़ा")+" · "+(u.role==="manager"?"मैनेजर":u.canEdit?"टीम लीडर":"सारथी")); }
+            R.sort(); const head="📋 टीम मैनेजमेंट — सबकी लॉगिन सूची ("+R.length+")\nऐप में: ऊपर 📱 नंबर, नीचे 🔑 ID नंबर → Log in\n\n";
+            let buf=head; for(const r of R){ if((buf+r).length>3500){ await tg("sendMessage",{chat_id:oc,text:buf}); buf=""; } buf+=r+"\n\n"; } if(buf.trim()) await tg("sendMessage",{chat_id:oc,text:buf});
+            console.log("भेजी, लोग:",R.length); })().catch(e=>{ console.log("ERR",e.code||e.message); process.exit(1); });'
+          rm -f "$RUNNER_TEMP/sa.json"
