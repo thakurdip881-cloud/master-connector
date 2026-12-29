@@ -88,6 +88,14 @@ jobs:
                 const oc=(tgDocs[OWNER]||{}).chat; if(oc) await send(oc,"🔗 "+(uMap[wid].name||"सारथी")+" का Telegram अपने-आप उनकी ID से जुड़ गया — अब संदेश सीधे जाएँगे।"); } }catch(e){ console.log("MATCH_ERR",(e.code||e.message||"").toString().slice(0,60)); }
             // 🤝 22-12: लाभ मित्र (ग्राहक) Telegram — secrets/tc_<uid> = {chat}
             const custChat={}, custByChat={}; (await db.collection("secrets").get()).docs.forEach(d=>{ if(d.id.startsWith("tc_")){ const x=d.data()||{}; if(x.chat){ custChat[d.id.slice(3)]=x.chat; custByChat[x.chat]=d.id.slice(3); } } }); try{ const R={}; Object.keys(custByChat).forEach(c=>R[String(c)]="m"); Object.keys(byChat).forEach(c=>R[String(c)]=byChat[c]===OWNER?"o":"s"); require("fs").writeFileSync((process.env.RUNNER_TEMP||"/tmp")+"/pehchan.json",JSON.stringify(R)); }catch(_){}
+            // 🔁 29-12 मालिक: "पहले लाभ मित्र बनी, फिर सारथी बनवाया — पुराना डेटा उठाओ, मेरी ID से जोड़ो" → लाभ मित्र का Telegram/डेटा उसी नंबर वाली सारथी ID में; सारथी मालिक की ID के नीचे
+            try{ const l10=m=>String(m||"").replace(/\D/g,"").slice(-10), byMob={}; for(const [i,u] of Object.entries(uMap)){ const m=l10(u.mobile)||l10(String(u.email||"").split("@")[0]); if(m.length===10&&u.active!==false&&i!==OWNER) byMob[m]=i; }
+              for(const [cu,ch] of Object.entries(custChat)){ if(byChat[ch]) continue; const cd=(await db.doc("tCustomers/"+cu).get()).data()||{}; const wid=byMob[l10(cd.mobile)]||byMob[l10(cd.wa)]; if(!wid) continue;
+                const W=uMap[wid]||{}, up={fromCust:cu,ownerUid:OWNER,ownerLinkedAt:NOW}; for(const k of ["city","wa","tgUser","photo","kycNote","dob","about"]) if(cd[k]&&!W[k]) up[k]=cd[k];
+                await db.doc("users/"+wid).set(up,{merge:true}); await db.doc("tCustomers/"+cu).set({sarthiUid:wid,sarthiAt:NOW},{merge:true});
+                if(!(tgDocs[wid]||{}).chat){ await db.doc("secrets/tg_"+wid).set({uid:wid,chat:ch,linkedAt:NOW,via:"cust-match"},{merge:true}); tgDocs[wid]={...(tgDocs[wid]||{}),chat:ch}; byChat[ch]=wid; n.linked=(n.linked||0)+1;
+                  await send(ch,"🙏 राम राम "+(W.name||"")+" जी! आपका लाभ मित्र वाला खाता अब आपकी सारथी ID से जुड़ गया। अब मालिक के काम और संदेश यहीं आएँगे।");
+                  const oc=(tgDocs[OWNER]||{}).chat; if(oc) await send(oc,"🔁 "+(W.name||"सारथी")+" — पहले लाभ मित्र थीं, अब उनका पुराना डेटा और Telegram उनकी सारथी ID में जुड़ गया, आपकी ID के नीचे।"); } } }catch(e){ console.log("CUST_MATCH_ERR",(e.code||e.message||"").toString().slice(0,60)); }
             const pwOf=async id=>{ const s=(await db.doc("secrets/"+id).get()).data()||{}; return s; };
             const cmdsFor=async id=>{ const q=[...(await db.collection("commands").where("to","==",id).limit(30).get()).docs,...(await db.collection("commands").where("to","==","all").limit(30).get()).docs];
               return q.sort((x,y)=>ms(y.data().createdAt)-ms(x.data().createdAt)); };
