@@ -1,0 +1,17 @@
+# 🌐 फ़ोन बंद हो तब भी खोज: हर 6 घंटे YouTube से काम के हिंदी वीडियो. ऐप (serverkhoj.js) खुलते ही ले लेता है
+name: Khoj
+on:
+  schedule: [{ cron: '20 0,6,12,18 * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: khoj, cancel-in-progress: false }
+jobs:
+  k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/khoj/khoj.mjs
+      - run: |
+          git config user.name "30% Partner"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/khoj.json 2>/dev/null || true; git diff --cached --quiet && exit 0; git commit -qm "🌐 सर्वर की खोज"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 3; done
