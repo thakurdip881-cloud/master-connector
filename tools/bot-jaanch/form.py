@@ -18,7 +18,7 @@ S,o,e=ch('500','Ravi Kumar'); ok('नंबर का बटन','request_contac
 S,o,e=ch('500','Number wrong hai'); ok('गलत नंबर','10 digits' in T(S,'500'),S)
 S,o,e=ch('500','how much will I earn?'); ok('बीच में सवाल → AI, फ़ॉर्म नहीं टूटा','fm:back' in K(S,'500') and not db()['botWait/fm_500']['A'].get('m'),[S,e])
 S,o,e=con('500','919876500500'); ok('शहर पूछा','city' in T(S,'500'),S)
-S,o,e=ch('500','Lucknow'); ok('साइट और काम लिंक से पता, सीधे पूरा','Done' in T(S,'500') and 'N001' in T(S,'500'),S); ok('मालिक को पूरा कार्ड','N001' in T(S,'100') and 'Facebook' in T(S,'100') and 'fm:bt:500' in K(S,'100') and 'fm:roko:500' in K(S,'100') and '?join=' in T(S,'500') and 'यहाँ लौट' not in T(S,'500') and 'Lucknow' in T(S,'100'),S)
+S,o,e=ch('500','Lucknow'); ok('साइट और काम लिंक से पता, सीधे पूरा','Done' in T(S,'500') and 'N001' in T(S,'500'),S); ok('मालिक को पूरा कार्ड','N001' in T(S,'100') and 'Facebook' in T(S,'100') and 'fm:bt:500' in K(S,'100') and 'fm:roko:500' in K(S,'100') and '?join=' in K(S,'500') and 'यहाँ लौट' not in T(S,'500') and 'Lucknow' in T(S,'100'),S)
 d=db(); ok('रिकॉर्ड',d['wreq/lead_fm_500']['type']=='s' and d['wreq/lead_fm_500']['src']=='fb' and d['botWait/500']['st']=='haan' and [v for k,v in d.items() if k.startswith('invites/')][0]['lang']=='en',d.get('wreq/lead_fm_500'))
 ok('सीख वाला कागज़',d['botWait/iv_500']['iv']=='ho' and d['botWait/iv_500']['j']['नाम']=='Ravi Kumar')
 S,o,e=ch('500',cb='fm:y'); ok('पुराना बटन दबाया: दोबारा नहीं बना','N001' in T(S,'500') and not T(S,'100'),S)
@@ -53,7 +53,7 @@ d=db(); d['botWait/500']['st']='haan'; d['secrets/tg_uR']={'chat':'500'}; d['use
 # एक साथ लिखना
 for i,(m,want) in enumerate([('सीता देवी, 9812345670, लखनऊ, काम करना है',('सीता देवी','9812345670','लखनऊ','s')),('मेरा नाम गीता शर्मा है\n98123 45671\nपटना\nजुड़ना है',('गीता शर्मा','9812345671','पटना','l')),('Ravi Kumar 9812345672 Delhi',('Ravi Kumar','9812345672','Delhi',None)),('1. नाम: मोना खान\n2. मोबाइल: +91 9812345673\n3. शहर: भोपाल\n4. जानकारी चाहिए',('मोना खान','9812345673','भोपाल','i')),('সীতা দেবী, ৯৮১২৩৪৫৬৭৪, কলকাতা, কাজ',('সীতা দেবী','9812345674','কলকাতা','s'))]):
     c=str(800+i); ch(c,'/start x_yt'); ch(c,cb='fm:l:hi'); ch(c,cb='fm:y'); S,o,e=ch(c,m); A=db().get('botWait/fm_'+c,{}).get('A',{}); ok('एक साथ: '+m[:22].replace(chr(10),' '),(A.get('n'),A.get('m'),A.get('g'),A.get('k'))==want,[A,S,e])
-S,o,e=ch('802','क्या काम करना होगा?') if 0 else ch('802',cb='fm:k:s'); ok('बाकी एक सवाल, फिर लिंक','?join=' in T(S,'802'),S)
+S,o,e=ch('802','क्या काम करना होगा?') if 0 else ch('802',cb='fm:k:s'); ok('बाकी एक सवाल, फिर लिंक','?join=' in K(S,'802'),S)
 # सीधी बात
 ch('810','/start x_ig'); ch('810',cb='fm:l:hi'); ch('810',cb='fm:y'); S,o,e=ch('100',cb='fm:bt:810'); ok('बात शुरू, कहाँ रुके','नाम पर रुके' in T(S,'100') and 'बात बंद' in K(S,'100'),S)
 def raw(): return [(m,b) for m,b in (json.loads(l) for l in open(LOG))]

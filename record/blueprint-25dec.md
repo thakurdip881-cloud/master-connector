@@ -648,3 +648,14 @@ Sent By: Claude · Sent To: 30% PARTNER (और मुख्य संचाल�
 
 **टूटे तो:** "अवतार के बदलाव दिखाओ" से रोकें या हटाएँ। सब हटाना: `DipKhudBadlo.sabHatao()`
 **जाँच:** `tools/khud-jaanch/khudbadlo_test.py`
+
+## 🔗 29-12 13:17 · लोगों को सिर्फ़ Telegram बॉट का लिंक
+**क्यों:** मालिक: "टेलीग्राम पे टेलीग्राम का लिंक जाना चाहिए, क्लाउड का लिंक क्यों जा रहा है"।
+**अब लिंक ऐसे हैं:** `t.me/Targetpartner_bot?start=` के आगे
+- `judo`: सबके लिए एक लिंक
+- `join_CODE`: सारथी का एक बार वाला फ़ॉर्म (Telegram के अंदर खुलता है)
+- `mitra_ID`: लाभ मित्र, किसके ज़रिए आया यह गिना जाता है
+- `login`: जिसकी ID बनी है पर लॉगिन नहीं हो रहा, पासवर्ड की ज़रूरत नहीं
+
+**कहाँ बदला:** `telegram-bot.yml`, `index.html` (mitraMsg, ekT), `team.js` (joinMsg); 30% Partner में `naya.js`, `auto.js`, `taala.js`।
+**जाँच:** `tools/bot-jaanch/link_test.py`

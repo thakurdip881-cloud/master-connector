@@ -3,7 +3,7 @@
    • मालिक: सबकी टीम का पेड़, किसके पास कितने; किसी को किसी की टीम में रखना
    • जोड़ना (18:38): पहले एक बार वाला फ़ॉर्म-लिंक → फ़ॉर्म के बाद ऐप (APK) → 7 दिन बाद मालिक पक्का करे तो दूसरा फ़ॉर्म */
 const isLead=()=>!isOwner && !!profile && profile.canEdit===true;
-const joinMsg=(code,kaun)=>`राम राम 🙏 ${kaun?kaun+" ने आपको अपनी टीम में बुलाया है।":"आपको 30% Partner की टीम में बुलाया गया है।"}\n\nपहले यह 2 मिनट का फ़ॉर्म भरें:\nhttps://thakurdip881-cloud.github.io/master-connector/?join=${code}\n\nफ़ॉर्म भरते ही वहीं आपका ऐप मिल जाएगा।\nलिंक 7 दिन और एक ही बार चलेगा।`;
+const joinMsg=(code,kaun)=>`राम राम 🙏 ${kaun?kaun+" ने आपको अपनी टीम में बुलाया है।":"आपको 30% Partner की टीम में बुलाया गया है।"}\n\nयह लिंक खोलकर START दबाइए, 2 मिनट का फ़ॉर्म वहीं खुलेगा:\nhttps://t.me/Targetpartner_bot?start=join_${code}\n\nफ़ॉर्म भरते ही आपका ऐप वहीं मिल जाएगा।\nलिंक 7 दिन और एक ही बार चलेगा।`;
 /* 📬 24-12 मालिक: "लिंक पहुँचा या नहीं, यहाँ दिखे; पहले WhatsApp, फिर टेक्स्ट मैसेज" → भेजा, खोला, जुड़ा (WhatsApp की अपनी ✓✓ किसी ऐप को नहीं मिलती) */
 const invT=x=>{ const d=typeof x==="number"?new Date(x):toD(x); return d?fmtD({toDate:()=>d,toMillis:()=>+d})+" "+d.toLocaleTimeString("hi-IN",{hour:"numeric",minute:"2-digit"}):""; };
 function invRow(id,v){ const kh=(toD(v.exp)||0)<Date.now()&&!v.used, L=[["📤","भेजने को खोला",v.sentAt||v.createdAt],["👀","लिंक खोला",v.openAt],["✅","जुड़ गया",v.used?(v.usedAt||1):0]];
