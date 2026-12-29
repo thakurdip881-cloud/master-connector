@@ -266,9 +266,10 @@ jobs:
             const name=uMap[id]?.name||"सारथी";
               // ✈️ बॉस 5-12: नंबर से लॉगिन — वर्कर ने "✅ हाँ लॉगिन CODE" दबाया → उसी फ़ोन में अपने-आप लॉगिन
               { const lm=text.match(/हाँ\s*लॉगिन\s+([A-Z0-9]{6})/i);
-                if(lm){ const q=(await db.collection("loginReq").where("k","==",lm[1].toUpperCase()).limit(3).get()).docs.filter(d=>d.data().uid===id);
+                if(lm){ const q=(await db.collection("loginReq").where("k","==",lm[1].toUpperCase()).limit(3).get()).docs.filter(d=>d.data().uid===id||id===OWNER);   // 🔑 29-12 मालिक: सारथी का Telegram न दिखे तो मालिक खुद "हाँ लॉगिन" दबाकर लॉगिन करा दे
                   if(!q.length){ await tg("sendMessage",{chat_id:chat,text:"❓ यह लॉगिन माँग पुरानी हो गई — ऐप में फिर से नंबर डालकर ✈️ दबाएँ।",reply_markup:{remove_keyboard:true}}); continue; }
-                  let au=null; try{ au=await AU.getUser(id); }catch(e){} if(!au){ const mb=String(uMap[id].mobile||"").replace(/\D/g,"").slice(-10); try{ au=await AU.getUserByEmail(mb+"@worker.masterconnector.app"); }catch(e){} }
+                  const lid=q[0].data().uid||id;
+                  let au=null; try{ au=await AU.getUser(lid); }catch(e){} if(!au){ const mb=String((uMap[lid]||{}).mobile||"").replace(/\D/g,"").slice(-10); try{ au=await AU.getUserByEmail(mb+"@worker.masterconnector.app"); }catch(e){} }
                   if(!au){ await q[0].ref.update({st:"err",err:"लॉगिन खाता नहीं मिला — मालिक से बात करें"}); await send(chat,"⚠️ आपका लॉगिन खाता नहीं मिला — मालिक से बात करें।"); continue; }
                   const ct=await AU.createCustomToken(au.uid); await q[0].ref.update({st:"ok",ct,okAt:NOW});
                   await tg("sendMessage",{chat_id:chat,text:"✅ हो गया — ऐप अपने-आप लॉगिन हो रहा है।",reply_markup:{remove_keyboard:true}}); n.lg=(n.lg||0)+1; continue; } }
@@ -392,7 +393,8 @@ jobs:
               if(!ch){ await d.ref.update({st:"err",err:"एक बार Telegram से जुड़ना है: नीचे का बटन दबाकर बॉट खोलें, Start दबाएँ, फिर \"📱 मेरा नंबर भेजो\" दबाएँ। उसके बाद यहाँ दोबारा दबाएँ।",bot:me.result.username});
                 if(ownerChat) await send(ownerChat,"🔑 "+wName(uid)+" नंबर से लॉगिन करना चाहते हैं, पर उनका Telegram नहीं जुड़ा।\nउन्हें यह लिंक भेजें (एक बार Start दबाना है):\nhttps://t.me/"+me.result.username+"?start="+tgDocs[uid].code); continue; }
               const k=code().slice(0,6); await d.ref.update({st:"sent",k,uid});
-              await tg("sendMessage",{chat_id:ch,text:"🔑 MASTER CONNECTOR में लॉगिन की माँग आई है।\nफ़ोन पर दिख रहा कोड: "+k+"\n\nआप ही हैं तो नीचे वाला ✅ बटन दबाएँ।\nआप नहीं हैं तो कुछ न दबाएँ और मालिक को बताएँ।",reply_markup:{keyboard:[[{text:"✅ हाँ लॉगिन "+k}]],one_time_keyboard:true,resize_keyboard:true}}); n.lg=(n.lg||0)+1; } }
+              await tg("sendMessage",{chat_id:ch,text:"🔑 MASTER CONNECTOR में लॉगिन की माँग आई है।\nफ़ोन पर दिख रहा कोड: "+k+"\n\nआप ही हैं तो नीचे वाला ✅ बटन दबाएँ।\nआप नहीं हैं तो कुछ न दबाएँ और मालिक को बताएँ।",reply_markup:{keyboard:[[{text:"✅ हाँ लॉगिन "+k}]],one_time_keyboard:true,resize_keyboard:true}}); n.lg=(n.lg||0)+1;
+              { const oc=(tgDocs[OWNER]||{}).chat; if(oc&&oc!==ch) await tg("sendMessage",{chat_id:oc,text:"🔑 "+((uMap[uid]||{}).name||"सारथी")+" ("+l10((uMap[uid]||{}).mobile)+") MASTER CONNECTOR में लॉगिन माँग रहे हैं। कोड: "+k+"\nउनके Telegram पर भी बटन गया है। आप पास हैं और कोड मिलता है, तो नीचे दबाकर आप ही लॉगिन करा दीजिए।",reply_markup:{keyboard:[[{text:"✅ हाँ लॉगिन "+k}]],one_time_keyboard:true,resize_keyboard:true}}); } } }
           // 🔐 24-12: ताला लगा हो और नए फ़ोन से मालिक का लॉगिन हो → मालिक से पूछो
           try{ const OD=(await db.collection("ownerDev").where("st","==","new").limit(10).get()).docs; if(OD.length){ const lk=(await db.doc("ownerLock/on").get()).exists; for(const d of OD){ const x=d.data(); if(!lk||x.ok===true||!ownerChat){ await d.ref.update({st:"dekha"}); continue; }
             await tg("sendMessage",{chat_id:ownerChat,text:"🔐 आपके मालिक वाले लॉगिन से एक नया फ़ोन खोल रहा है:\n"+(x.name||"")+" · "+(x.app||"")+"\nनंबर: "+d.id.slice(-4)+"\n\nयह फ़ोन आपका है तो ✅ दबाएँ। आपका नहीं है तो ❌ दबाएँ और अपना पासवर्ड बदलें।",reply_markup:{keyboard:[[{text:"✅ हाँ फ़ोन "+d.id.slice(-4)}],[{text:"❌ नहीं फ़ोन "+d.id.slice(-4)}]],one_time_keyboard:true,resize_keyboard:true}}); await d.ref.update({st:"pucha"}); } } }catch(e){ console.log("ODEV_ERR",e.code||""); }

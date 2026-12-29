@@ -334,7 +334,7 @@ function showLogin(){
   clearSubs(); nav.classList.add("hidden"); $("#logoutBtn").classList.add("hidden"); $("#aiBtn").classList.add("hidden"); clearInterval(window.__aiIv); $("#who").textContent = "लॉगिन करें";
   app.innerHTML = `<div class="card">${DIYA(140)}<h3>लॉगिन</h3>
     ${(()=>{ try{ const L=JSON.parse(localStorage.getItem("mcLast")||"null"); return L&&L.name ? `<div style="background:#eef4ff;border-radius:12px;padding:10px 12px;margin:6px 0 4px"><b>👋 ${esc(L.name)}</b><br><span class="muted">📱 ${esc(L.id||"")}</span></div>` : ""; }catch(_){ return ""; } })()}
-    <label>मोबाइल नंबर या ईमेल</label><input id="em" autocomplete="username">
+    <label>मोबाइल नंबर / Telegram ID (@नाम) / ईमेल — तीनों में से कोई एक</label><input id="em" autocomplete="username" placeholder="जैसे: 9876543210 या @ramesh या naam@gmail.com">
     <label>🔑 लॉगिन ID नंबर (बॉट से मिला, जैसे Dip-abcd1234)</label><div class="row" style="gap:6px"><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1"><button type="button" id="pwEye" class="sec" style="width:auto;flex:none">👁️</button></div>
     <div style="margin-top:14px"><button id="go" style="width:100%">लॉगिन करें</button></div>
     <div style="margin-top:10px"><button id="tgl" style="width:100%;background:#229ed9">✈️ सिर्फ़ नंबर से लॉगिन (पासवर्ड नहीं चाहिए)</button></div>
