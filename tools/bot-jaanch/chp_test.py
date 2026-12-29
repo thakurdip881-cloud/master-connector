@@ -19,3 +19,5 @@ S,o,e=ch('100','पोस्ट जोड़ो आज रात 8 बजे न
 S,o,e=ch('100',cb='cp:meri'); ok('देखी','cp:x:0' in str(S),S); S,o,e=ch('100',cb='cp:x:0'); ok('हटाई','अपनी पोस्ट: 0' in T(S,'100'),S); S,o,e=ch('100',cb='cp:n10'); ok('दिन में 10 चुना','दिन में 10' in T(S,'100'),S)
 S,o,e=ch('100','चैनल इंजन'); ok('बोलकर खुला','📢 चैनल इंजन' in T(S,'100'),S); S,o,e=ch('100','चैनल जोड़ो'); ok('पुराना जोड़ो वाला वैसा ही','request_chat' in str(S),S); S,o,e=ch('201','पोस्ट जोड़ो हैलो सब'); ok('दूसरे की पोस्ट नहीं जुड़ती',not db()['meta/chp'].get('apni'),S)
 S,o,e=ch('100','बोर्ड'); ok('बोर्ड में बटन','cp:b' in str(S),S); S,o,e=ch('100',cb='cp:off'); ok('रोका',db()['meta/chp']['on'] is False,S); print(P,F)
+j=json.load(open(W+'/chp.json')); j['din'][time.strftime('%m-%d',time.gmtime(time.time()+19800))]=['ख़ास 1','ख़ास 2','ख़ास 3']; json.dump(j,open(W+'/chp.json','w'),ensure_ascii=False)
+S,o,e=ch('100',cb='cp:abhi'); X=[t for c,t,_ in S if c.startswith('-10')]; ok('ख़ास दिन की पोस्ट',X and all('ख़ास' in t for t in X) and len(set(X))==len(X),[X,e]); print(P,F)
