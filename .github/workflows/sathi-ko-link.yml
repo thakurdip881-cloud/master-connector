@@ -27,7 +27,11 @@ jobs:
           (async()=>{
             const u=(await db.collection("users").get()).docs.find(d=>String(d.data().mobile||"").replace(/\D/g,"").slice(-10)===mob||String(d.data().email||"").startsWith(mob+"@"));
             if(!u){ console.log("खाता नहीं मिला"); return; }
-            const U=u.data(), id=u.id, rc=(await db.collection("refCodes").where("uid","==",id).limit(1).get()).docs[0], rid=rc?rc.id:"";
+            // ✍️ 29-12 मालिक: "डेटा निकाल के भर नहीं सकते थे?" → बॉट फ़ॉर्म का भरा डेटा + मालिक का दिया पूरा नाम/शहर प्रोफ़ाइल में (आधार/PAN नंबर कभी नहीं)
+            { const up={}; if(IN.naam) up.name=String(IN.naam).slice(0,60); if(IN.shahar) up.city=String(IN.shahar).slice(0,60);
+              try{ const L=(await db.collection("wreq").orderBy("at","desc").limit(300).get()).docs.map(d=>d.data()).filter(x=>String(x.phone||"").replace(/\D/g,"").slice(-10)===mob||(nm&&String(x.name||"").toLowerCase().includes(nm))); const x=L[0]||{}; if(x.type&&!u.data().work) up.work=String(x.type).slice(0,80); if(x.tg&&!u.data().tg) up.tg=String(x.tg).slice(0,40); if(x.city&&!up.city&&!u.data().city) up.city=String(x.city).slice(0,60); }catch(_){}
+              if(Object.keys(up).length){ await u.ref.set(up,{merge:true}); console.log("प्रोफ़ाइल भरी:",Object.keys(up).join(",")); } }
+            const U=(await u.ref.get()).data(), id=u.id, rc=(await db.collection("refCodes").where("uid","==",id).limit(1).get()).docs[0], rid=rc?rc.id:"";
             const T=(await db.doc("secrets/tg_"+id).get()).data()||{}, pw=((await db.doc("secrets/"+id).get()).data()||{}).pw||"";
             let chat=T.chat||"";
             if(!chat){ const L=(await db.collection("wreq").orderBy("at","desc").limit(300).get()).docs.map(d=>d.data()).filter(x=>x.chatId&&(String(x.phone||"").replace(/\D/g,"").slice(-10)===mob||(nm&&String(x.name||"").toLowerCase().includes(nm)))); chat=L.length?String(L[0].chatId):""; }
