@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>📐 ब्लूप्रिंट और पाइपलाइन</title><style>html,body{margin:0;background:#0a1020;min-height:100%}</style></head><body><div id="b"></div><a href="likhit.html" style="display:block;text-align:center;color:#93c5fd;font:16px system-ui;padding:0 12px 30px">📄 पुराना लिखा हुआ ब्लूप्रिंट</a>
-<script src="bp3d.js?v=1"></script><script>
+<script src="bp3d.js?v=2"></script><script>
 /* चित्र वाला ब्लूप्रिंट. पुराने लिंक (#d, #e ...) भी सही ऐप पर खुलते हैं */
 (function(){ const P = {a: "", b: "sar", c: "lab", d: "p30", e: "dm", f: "con", g: "saf", h: "sah", i: "bot", j: "kk"}, h = location.hash.slice(1), k = P[h] !== undefined ? P[h] : h, el = document.getElementById("b"); let m = DipBP.mount(el, {k});
   fetch("../apps/versions.json?t=" + Date.now()).then(r => r.json()).then(v => { Object.assign(DipBP.VER, v); if (k) m.ek(k); }).catch(() => {}); addEventListener("hashchange", () => { const q = location.hash.slice(1); m.ek(P[q] || q); }); })();

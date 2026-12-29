@@ -1,34 +1,34 @@
 <!DOCTYPE html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>3D प्रिंट — 30% Partner</title>
+<title>3D प्रिंटर और मॉनिटर — 30% Partner</title>
 <!-- 🖨️ 25-12 मालिक (#35 "3D प्रिंट सॉफ्टवेयर"): नाम/शब्द लिखो → 3D प्रिंट की फ़ाइल (STL) — नेमप्लेट, चाबी का छल्ला (छेद के साथ).
      पूरा फ़ोन में ही बनता है: कोई सर्वर नहीं, कोई बाहर की लाइब्रेरी नहीं, डेटा नहीं. STL किसी भी 3D प्रिंटर/स्लाइसर (Cura, PrusaSlicer) में खुलती है.
+     29-12 10:34 मालिक: "3D प्रिंटर, 3D मॉनिटर प्रॉपर काम नहीं कर रहा". कमी: नतीजा सिर्फ़ STL फ़ाइल थी, जो बिना प्रिंटर वाले के किसी काम की नहीं.
+     अब: ऊपर बड़ा मॉनिटर, लिखते ही 3D, "प्रिंट करो" पर परत-दर-परत छपता दिखता है, और नतीजा 📸 फ़ोटो, 🎬 घूमता वीडियो, 🖨️ प्रिंटर की फ़ाइल. ऐप के अंदर यही पेज nk-3d.html नाम से, बिना नेट.
      कैसे बनता है: शब्द को चित्र (canvas) पर लिखते हैं → हर भरा बिंदु एक छोटा खंभा → नीचे पट्टी → सिर्फ़ बाहर की सतहें STL में. फ़ाइल: 3d/print.html -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,"Noto Sans",sans-serif;background:#0b1020;color:#eee;padding:12px;max-width:720px;margin:auto}
 h1{font-size:19px;color:#e8c46a;margin:6px 0}.card{background:#111827;border:1px solid #273449;border-radius:14px;padding:12px;margin:10px 0}
 label{display:block;margin:8px 0 3px;font-size:14px;color:#cbd5e1}input,select{width:100%;padding:10px;font-size:16px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff}
 .row{display:flex;gap:8px}.row>*{flex:1}button{width:100%;padding:13px;font-size:17px;border:0;border-radius:12px;background:#16a34a;color:#fff;margin-top:10px}
-.sec{background:#1f2937}canvas{width:100%;background:#0f172a;border-radius:12px;display:block}.m{font-size:13px;color:#94a3b8;margin-top:6px}
+.sec{background:#1f2937}canvas{width:100%;background:#0f172a;border-radius:12px;display:block}.m{font-size:15px;color:#a9bbd6;margin-top:8px;line-height:1.45}#mon{border:5px solid #334155;border-radius:18px;overflow:hidden;background:#0f172a;box-shadow:0 0 0 2px #0b1020,0 12px 30px rgba(0,0,0,.5)}#mon canvas{border-radius:0}#info{padding:8px 12px;font-size:16px;color:#fde68a;background:#0b1326;min-height:40px}#pbar{height:7px;background:#1e293b}#pbar i{display:block;height:7px;width:0;background:#fb923c}.c{margin:0!important;padding:10px 4px;font-size:15px}.chips{margin-top:8px}.chips button{margin:0;padding:11px 4px;font-size:16px;background:#111827;border:2px solid #334155}.chips .on{border-color:#facc15;background:#3b2f05}summary{min-height:30px;font-size:16px}
 </style></head><body>
-<div class="row" style="align-items:center"><h1 style="flex:3">🖨️ 3D प्रिंट — नाम से STL फ़ाइल</h1><button class="sec" style="flex:1;margin:0;padding:8px" onclick="history.length>1?history.back():location.href='./'">◀ वापस</button></div>
-<div class="card">
- <label>क्या लिखना है</label><input id="t" value="राम राम" maxlength="24">
- <div class="row"><div><label>किस चीज़ के लिए</label><select id="k"><option value="tag">🔑 चाबी का छल्ला (छेद के साथ)</option><option value="plate">🪧 नेमप्लेट</option><option value="text">🔤 सिर्फ़ अक्षर</option></select></div>
- <div><label>चौड़ाई (मिमी)</label><input id="w" type="number" value="60" min="20" max="200"></div></div>
- <div class="row"><div><label>पट्टी मोटाई (मिमी)</label><input id="b" type="number" value="2" step="0.5" min="0.5" max="10"></div>
- <div><label>अक्षर ऊँचाई (मिमी)</label><input id="h" type="number" value="1.5" step="0.5" min="0.5" max="10"></div></div>
- <button id="go">👀 देखो</button>
-</div>
-<div class="card"><canvas id="pv" width="640" height="420" style="touch-action:none"></canvas>
- <div class="row" style="margin-top:6px"><button class="sec" id="zIn" style="margin:0">➕ पास</button><button class="sec" id="zOut" style="margin:0">➖ दूर</button><button class="sec" id="vRe" style="margin:0">🔄 सीधा</button></div>
- <div class="m">👆 एक उँगली से घुमाओ · दो उँगली से पास/दूर · हर तरफ़ से बारीकी देखो</div>
- <label style="margin-top:10px">📂 कोई भी 3D फ़ाइल (STL) खोलकर देखो</label><input id="stlIn" type="file" accept=".stl,model/stl,application/octet-stream">
- <div class="m" id="info">ऊपर "देखो" दबाएँ</div>
- <button id="dl">⬇️ STL फ़ाइल डाउनलोड</button>
- <div class="m">यह फ़ाइल Cura / PrusaSlicer / प्रिंटर वाले ऐप में खोलें → प्रिंट। अक्षर ऊपर उभरे हुए आते हैं।</div></div>
+<div class="row" id="upar" style="align-items:center"><h1 style="flex:3">🖨️ 3D प्रिंटर और 🖥️ मॉनिटर</h1><button class="sec" style="flex:1;margin:0;padding:8px" onclick="history.length>1?history.back():location.href='./'">◀ वापस</button></div>
+<div id="mon"><canvas id="pv" width="720" height="560" style="touch-action:none"></canvas><div id="pbar"><i></i></div><div id="info">राम राम, 3D बना रहा हूँ…</div></div>
+<div class="row" style="margin-top:8px"><button class="sec c" id="spin">⏸ रोको</button><button class="sec c" id="zIn">➕ पास</button><button class="sec c" id="zOut">➖ दूर</button><button class="sec c" id="vRe">🔄 सीधा</button></div>
+<label>क्या लिखना है</label><input id="t" value="राम राम" maxlength="24" enterkeyhint="done">
+<div class="row chips" id="kinds"><button data-k="tag" class="on">🔑 छल्ला</button><button data-k="plate">🪧 नेमप्लेट</button><button data-k="text">🔤 अक्षर</button></div>
+<div class="row chips" id="rang"></div>
+<button id="chhap" style="background:#ea580c;font-weight:800">🖨️ प्रिंट करके दिखाओ</button>
+<div class="row"><button id="foto" style="background:#0369a1">📸 फ़ोटो</button><button id="vid" style="background:#7c3aed">🎬 वीडियो</button></div>
+<div class="m">👆 एक उँगली से घुमाओ, दो उँगली से पास या दूर। फ़ोटो और वीडियो चैनल पर डाल सकते हैं।</div>
+<details class="card"><summary>🖨️ असली 3D प्रिंटर वाले के लिए</summary>
+ <input id="k" type="hidden" value="tag">
+ <div class="row"><div><label>चौड़ाई मिमी</label><input id="w" type="number" value="60" min="20" max="200"></div><div><label>पट्टी मोटाई</label><input id="b" type="number" value="2" step="0.5" min="0.5" max="10"></div><div><label>अक्षर ऊँचाई</label><input id="h" type="number" value="1.5" step="0.5" min="0.5" max="10"></div></div>
+ <button id="dl">⬇️ प्रिंटर की फ़ाइल (STL)</button><div class="m">यह फ़ाइल 3D प्रिंट वाली दुकान को दीजिए, वे इसी से चीज़ बना देंगे।</div>
+ <label>📂 कोई 3D फ़ाइल (STL) खोलकर देखो</label><input id="stlIn" type="file" accept=".stl,model/stl,application/octet-stream"></details>
 <script>
-const $=id=>document.getElementById(id);let M=null;
+const $=id=>document.getElementById(id);let M=null, ri=0; const RANG=[["🟡 सोना",[0.93,0.76,0.36],[0.42,0.49,0.6]],["🔴 लाल",[0.95,0.93,0.88],[0.78,0.16,0.16]],["🔵 नीला",[1,0.85,0.3],[0.12,0.32,0.72]],["🟢 हरा",[1,1,1],[0.1,0.5,0.28]]];
 function grid(){ // शब्द → बिंदुओं का जाल
   const txt=($("t").value||"").trim()||"राम", kind=$("k").value, N=kind==="text"?0:1, H=64, c=document.createElement("canvas"), x=c.getContext("2d");
   x.font="bold "+H+"px 'Noto Sans Devanagari','Noto Sans',sans-serif"; const tw=Math.ceil(x.measureText(txt).width);
@@ -49,14 +49,14 @@ function build(){ const g=grid(), mm=Math.max(20,Math.min(200,+$("w").value||60)
     q([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]); q([x0,y0,0],[x0,y1,0],[x1,y1,0],[x1,y0,0]);
     const side=(n,A,Bp)=>{ const zn=top(n[0],n[1]); if(zn<z){ const lo=zn; q([A[0],A[1],lo],[Bp[0],Bp[1],lo],[Bp[0],Bp[1],z],[A[0],A[1],z]); } };
     side([i,j+1],[x0,y0],[x1,y0]); side([i,j-1],[x1,y1],[x0,y1]); side([i-1,j],[x0,y1],[x0,y0]); side([i+1,j],[x1,y0],[x1,y1]); }
-  M={tri,g,mm,bh,th}; draw(); $("info").textContent="✅ तैयार · आकार "+(g.W*mm).toFixed(0)+" × "+(g.R*mm).toFixed(0)+" मिमी · ऊँचाई "+(bh+th).toFixed(1)+" मिमी · "+tri.length+" त्रिकोण"; }
+  M={tri,g,mm,bh,th}; draw(); $("info").textContent=GL?"✅ तैयार: "+(g.W*mm).toFixed(0)+" × "+(g.R*mm).toFixed(0)+" मिमी":"✅ तैयार (इस फ़ोन में सीधा चित्र दिखेगा, घूमेगा नहीं)"; }
 /* 🧊 26-12 मालिक: "हर एक चीज़ बारीकी से 3D में देख सकूँ" — असली 3D (WebGL, कोई बाहरी लाइब्रेरी नहीं, कोई डेटा नहीं): उँगली से घुमाओ, पास/दूर, कोई भी STL खोलो */
-let GL=null, V={rx:-0.9, ry:0.5, z:1.5, n:0, c:[0,0,0], r:1};
-function glSetup(){ if(GL!==null) return GL; const c=$("pv"); const gl=c.getContext("webgl",{antialias:true}); if(!gl){ GL=false; return false; }
+let GL=null, V={u:999, rx:-0.9, ry:0.5, z:1.5, n:0, c:[0,0,0], r:1};
+function glSetup(){ if(GL!==null) return GL; const c=$("pv"); const gl=c.getContext("webgl",{antialias:true,preserveDrawingBuffer:true}); if(!gl){ GL=false; return false; }
   const sh=(t,src)=>{ const o=gl.createShader(t); gl.shaderSource(o,src); gl.compileShader(o); return o; };
-  const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 n;attribute vec3 k;uniform mat4 m;uniform mat4 r;varying vec3 c;void main(){gl_Position=m*vec4(p,1.0);vec3 q=normalize((r*vec4(n,0.0)).xyz);float l=0.32+0.68*max(dot(q,normalize(vec3(0.35,0.55,0.9))),0.0)+0.12*max(dot(q,vec3(-0.6,-0.3,0.4)),0.0);c=k*l;}"));
-  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 c;void main(){gl_FragColor=vec4(c,1.0);}")); gl.linkProgram(pr); gl.useProgram(pr);
-  GL={gl,pr,buf:gl.createBuffer(),m:gl.getUniformLocation(pr,"m"),r:gl.getUniformLocation(pr,"r"),p:gl.getAttribLocation(pr,"p"),n:gl.getAttribLocation(pr,"n"),k:gl.getAttribLocation(pr,"k")}; gl.enable(gl.DEPTH_TEST); return GL; }
+  const pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,"attribute vec3 p;attribute vec3 n;attribute vec3 k;uniform mat4 m;uniform mat4 r;varying vec3 c;varying float z;void main(){z=p.z;gl_Position=m*vec4(p,1.0);vec3 q=normalize((r*vec4(n,0.0)).xyz);float l=0.32+0.68*max(dot(q,normalize(vec3(0.35,0.55,0.9))),0.0)+0.12*max(dot(q,vec3(-0.6,-0.3,0.4)),0.0);c=k*l;}"));
+  gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,"precision mediump float;varying vec3 c;varying float z;uniform float u;void main(){if(z>u)discard;gl_FragColor=vec4(z>u-0.12&&u<900.0?vec3(1.0,0.55,0.15):c,1.0);}")); gl.linkProgram(pr); gl.useProgram(pr);
+  GL={gl,pr,buf:gl.createBuffer(),u:gl.getUniformLocation(pr,"u"),m:gl.getUniformLocation(pr,"m"),r:gl.getUniformLocation(pr,"r"),p:gl.getAttribLocation(pr,"p"),n:gl.getAttribLocation(pr,"n"),k:gl.getAttribLocation(pr,"k")}; gl.enable(gl.DEPTH_TEST); return GL; }
 function glLoad(tri, colorOf){ const G=glSetup(); if(!G) return false; const gl=G.gl, d=new Float32Array(tri.length*27); let o=0, mn=[1e9,1e9,1e9], mx=[-1e9,-1e9,-1e9];
   for(const f of tri){ const [a,b,c]=f, u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]], nn=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]], l=Math.hypot(nn[0],nn[1],nn[2])||1, col=colorOf(f);
     for(const p of f){ d[o++]=p[0];d[o++]=p[1];d[o++]=p[2]; d[o++]=nn[0]/l;d[o++]=nn[1]/l;d[o++]=nn[2]/l; d[o++]=col[0];d[o++]=col[1];d[o++]=col[2]; for(let i=0;i<3;i++){ if(p[i]<mn[i]) mn[i]=p[i]; if(p[i]>mx[i]) mx[i]=p[i]; } } }
@@ -65,19 +65,19 @@ function mul(a,b){ const r=new Array(16).fill(0); for(let i=0;i<4;i++) for(let j
 function glDraw(){ const G=GL; if(!G||!V.n) return; const gl=G.gl, c=$("pv"), W=c.width, H=c.height; gl.viewport(0,0,W,H); gl.clearColor(0.06,0.09,0.16,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const cx=Math.cos(V.rx),sx=Math.sin(V.rx),cy=Math.cos(V.ry),sy=Math.sin(V.ry), Rx=[1,0,0,0, 0,cx,sx,0, 0,-sx,cx,0, 0,0,0,1], Rz=[cy,sy,0,0, -sy,cy,0,0, 0,0,1,0, 0,0,0,1], R=mul(Rx,Rz);
   const s=1/V.r, T=[s,0,0,0, 0,s,0,0, 0,0,s,0, -V.c[0]*s,-V.c[1]*s,-V.c[2]*s,1], D=[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,-3.2/V.z,1], a=W/H, f=1/Math.tan(0.42), nr=0.05, fr=50, P=[f/a,0,0,0, 0,f,0,0, 0,0,(fr+nr)/(nr-fr),-1, 0,0,2*fr*nr/(nr-fr),0];
-  const MV=mul(D,mul(R,T)); gl.uniformMatrix4fv(G.m,false,new Float32Array(mul(P,MV))); gl.uniformMatrix4fv(G.r,false,new Float32Array(R));
+  const MV=mul(D,mul(R,T)); gl.uniformMatrix4fv(G.m,false,new Float32Array(mul(P,MV))); gl.uniformMatrix4fv(G.r,false,new Float32Array(R)); gl.uniform1f(G.u,V.u);
   gl.bindBuffer(gl.ARRAY_BUFFER,G.buf); [[G.p,0],[G.n,12],[G.k,24]].forEach(([l,off])=>{ gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,3,gl.FLOAT,false,36,off); }); gl.drawArrays(gl.TRIANGLES,0,V.n); }
 (function(){ const c=$("pv"), P=new Map(); let d0=0;
-  c.addEventListener("pointerdown",e=>{ c.setPointerCapture(e.pointerId); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ const [a,b]=[...P.values()]; d0=Math.hypot(a[0]-b[0],a[1]-b[1]); } });
+  c.addEventListener("pointerdown",e=>{ c.setPointerCapture(e.pointerId); ruka=Date.now(); P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ const [a,b]=[...P.values()]; d0=Math.hypot(a[0]-b[0],a[1]-b[1]); } });
   c.addEventListener("pointermove",e=>{ if(!P.has(e.pointerId)) return; const o=P.get(e.pointerId); if(P.size===1){ V.ry+=(e.clientX-o[0])*0.012; V.rx+=(e.clientY-o[1])*0.012; } P.set(e.pointerId,[e.clientX,e.clientY]); if(P.size===2){ const [a,b]=[...P.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(d0) V.z=Math.max(0.3,Math.min(8,V.z*d/d0)); d0=d; } glDraw(); });
   const up=e=>{ P.delete(e.pointerId); d0=0; }; c.addEventListener("pointerup",up); c.addEventListener("pointercancel",up);
   c.addEventListener("wheel",e=>{ e.preventDefault(); V.z=Math.max(0.3,Math.min(8,V.z*(e.deltaY<0?1.12:0.89))); glDraw(); },{passive:false});
-  $("zIn").onclick=()=>{ V.z=Math.min(8,V.z*1.25); glDraw(); }; $("zOut").onclick=()=>{ V.z=Math.max(0.3,V.z*0.8); glDraw(); }; $("vRe").onclick=()=>{ V.rx=-0.9; V.ry=0.5; V.z=1.5; glDraw(); };
+  $("zIn").onclick=()=>{ V.z=Math.min(8,V.z*1.25); glDraw(); }; $("zOut").onclick=()=>{ V.z=Math.max(0.3,V.z*0.8); glDraw(); }; $("vRe").onclick=()=>{ V.rx=-0.9; V.ry=0.5; V.z=1.5; ghum=0; bt(); glDraw(); };
   $("stlIn").onchange=()=>{ const f=$("stlIn").files[0]; if(!f) return; const rd=new FileReader(); rd.onload=()=>{ try{ const t=parseSTL(rd.result); if(!t.length) throw 0; M=null; glLoad(t,()=>[0.91,0.77,0.42]); $("info").textContent="📂 "+f.name+" · "+t.length+" त्रिकोण — घुमाकर देखो"; }catch(e){ $("info").textContent="❌ यह STL फ़ाइल नहीं पढ़ पाई"; } }; rd.readAsArrayBuffer(f); };
 })();
 function parseSTL(buf){ const v=new DataView(buf), T=[]; if(buf.byteLength>=84){ const n=v.getUint32(80,true); if(84+n*50===buf.byteLength){ let o=84; for(let i=0;i<n;i++){ o+=12; const f=[]; for(let j=0;j<3;j++){ f.push([v.getFloat32(o,true),v.getFloat32(o+4,true),v.getFloat32(o+8,true)]); o+=12; } o+=2; T.push(f); } return T; } }
   const s=new TextDecoder().decode(buf), re=/vertex\s+([-\d.eE+]+)\s+([-\d.eE+]+)\s+([-\d.eE+]+)/g; let m, f=[]; while((m=re.exec(s))){ f.push([+m[1],+m[2],+m[3]]); if(f.length===3){ T.push(f); f=[]; } } return T; }
-function draw(){ if(glLoad(M.tri, f=>{ const zt=Math.max(f[0][2],f[1][2],f[2][2]), zb=Math.min(f[0][2],f[1][2],f[2][2]); return (zb>=M.bh-1e-6 && zt>M.bh+1e-6) || zt>M.bh+M.th-1e-6 && zb>M.bh-1e-6 ? [0.91,0.77,0.42] : [0.42,0.49,0.6]; })) return;
+function draw(){ if(glLoad(M.tri, f=>{ const zt=Math.max(f[0][2],f[1][2],f[2][2]), zb=Math.min(f[0][2],f[1][2],f[2][2]); return (zb>=M.bh-1e-6 && zt>M.bh+1e-6) || zt>M.bh+M.th-1e-6 && zb>M.bh-1e-6 ? RANG[ri][1] : RANG[ri][2]; })) return;
   const c=$("pv"),x=c.getContext("2d"),g=M.g; x.clearRect(0,0,c.width,c.height); const s=Math.min((c.width-40)/g.W,(c.height-60)/g.R), ox=(c.width-g.W*s)/2, oy=(c.height-g.R*s)/2+12;
   for(let j=0;j<g.R;j++)for(let i=0;i<g.W;i++){ const k=j*g.W+i; if(g.B[k]&&!g.T[k]){ x.fillStyle="#475569"; x.fillRect(ox+i*s,oy+j*s,s+.5,s+.5); } }
   for(let j=0;j<g.R;j++)for(let i=0;i<g.W;i++){ if(g.T[j*g.W+i]){ x.fillStyle="#1e293b"; x.fillRect(ox+i*s+s*.6,oy+j*s+s*.6,s+.5,s+.5); x.fillStyle="#e8c46a"; x.fillRect(ox+i*s,oy+j*s,s+.5,s+.5); } } }
@@ -85,7 +85,25 @@ function stl(){ const t=M.tri, buf=new ArrayBuffer(84+t.length*50), v=new DataVi
   for(const f of t){ const [a,b,c]=f, u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]], n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]], l=Math.hypot(...n)||1;
     for(const k of n){ v.setFloat32(o,k/l,true); o+=4; } for(const p of f) for(const k of p){ v.setFloat32(o,k,true); o+=4; } o+=2; }
   return new Blob([buf],{type:"model/stl"}); }
-$("go").onclick=build; $("dl").onclick=()=>{ if(!M||!M.tri) build(); const a=document.createElement("a"); a.href=URL.createObjectURL(stl()); a.download=(($("t").value||"naam").trim().replace(/[^\p{L}\p{N}]+/gu,"-")||"naam")+".stl"; document.body.appendChild(a); a.click(); a.remove(); };
+/* ---------- मॉनिटर, प्रिंट होते दिखाना, फ़ोटो, वीडियो ---------- */
+let ghum=1, ruka=0, chhapai=0; const APP=window.parent!==window, bt=()=>{ $("spin").textContent=ghum?"⏸ रोको":"▶ घुमाओ"; }, bhejo=o=>{ try{ parent.postMessage(o,"*"); }catch(e){} }, bolo=t=>{ if(APP) return bhejo({d3:"bolo",t}); try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="hi-IN"; speechSynthesis.speak(u); }catch(e){} }, naam=()=>(($("t").value||"3D").trim().replace(/[^\p{L}\p{M}\p{N}]+/gu,"-")||"3D");
+if(APP) $("upar").style.display="none";
+(function loop(){ if(ghum&&GL&&V.n&&Date.now()-ruka>1200&&!document.hidden){ V.ry=0.5+Math.sin(performance.now()/2200)*0.75; glDraw(); } requestAnimationFrame(loop); })();
+$("spin").onclick=()=>{ ghum=ghum?0:1; ruka=0; bt(); };
+function rangB(){ $("rang").innerHTML=RANG.map((r,i)=>'<button data-r="'+i+'"'+(i===ri?' class="on"':"")+'>'+r[0]+"</button>").join(""); } rangB();
+$("rang").onclick=e=>{ const b=e.target.closest("[data-r]"); if(!b) return; ri=+b.dataset.r; rangB(); build(); };
+$("kinds").onclick=e=>{ const b=e.target.closest("[data-k]"); if(!b) return; $("k").value=b.dataset.k; [...$("kinds").children].forEach(x=>x.classList.toggle("on",x===b)); build(); };
+let tt=0; $("t").oninput=()=>{ clearTimeout(tt); tt=setTimeout(build,350); }; ["w","b","h"].forEach(i=>$(i).onchange=build);
+// परत-दर-परत छपाई: नीचे से ऊपर, नारंगी लाइन जहाँ अभी छप रहा
+$("chhap").onclick=()=>{ if(!M||!M.tri) build(); if(!GL){ $("info").textContent="⚠️ इस फ़ोन में 3D छपाई नहीं दिख सकती। फ़ोटो वाला बटन चलेगा।"; return; } const id=++chhapai, H=M.bh+M.th, t0=performance.now(), T=9000, bar=$("pbar").firstElementChild; ghum=1; ruka=0; bt(); V.z=1.7; bolo("प्रिंट शुरू। "+(M.bh?"पहले नीचे की पट्टी, फिर ऊपर के अक्षर।":"नीचे से ऊपर अक्षर बन रहे हैं।")); $("mon").scrollIntoView({behavior:"smooth",block:"start"});
+  (function chal(){ if(id!==chhapai) return; const p=Math.min(1,(performance.now()-t0)/T); V.u=p<1?0.05+p*H:999; bar.style.width=Math.round(p*100)+"%"; $("info").textContent=p<1?"🖨️ छप रहा है: "+Math.round(p*100)+"% · परत "+Math.max(1,Math.ceil(p*H/0.2))+" / "+Math.ceil(H/0.2)+(p*H<M.bh?" · पट्टी":" · अक्षर"):"✅ छप गया। 📸 फ़ोटो या 🎬 वीडियो ले लीजिए।"; glDraw(); if(p<1) requestAnimationFrame(chal); else bolo("छप गया।"); })(); };
+function de(blob,nm,mime){ const f=new File([blob],nm,{type:mime}); if(navigator.canShare&&navigator.canShare({files:[f]})) return navigator.share({files:[f],title:naam()}).then(()=>{ $("info").textContent="✅ भेज दिया"; },()=>utaro(blob,nm)); utaro(blob,nm); }
+function utaro(blob,nm){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nm; document.body.appendChild(a); a.click(); a.remove(); $("info").textContent="✅ फ़ोन के Download में रखा: "+nm; }
+const b64=blob=>new Promise(k=>{ const r=new FileReader(); r.onload=()=>k(r.result); r.readAsDataURL(blob); });
+$("foto").onclick=()=>{ V.u=999; if(GL) glDraw(); $("pv").toBlob(async b=>{ if(!b) return $("info").textContent="⚠️ फ़ोटो नहीं बनी"; if(APP) return bhejo({d3:"foto",d:await b64(b),n:naam()}); de(b,naam()+".png","image/png"); },"image/png"); };
+$("vid").onclick=()=>{ const c=$("pv"); if(!window.MediaRecorder||!c.captureStream||!GL) return $("info").textContent="⚠️ इस फ़ोन में वीडियो नहीं बनता। 📸 फ़ोटो ले लीजिए।"; const mt=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp8","video/webm"].find(x=>MediaRecorder.isTypeSupported(x))||"", R=new MediaRecorder(c.captureStream(30),Object.assign({videoBitsPerSecond:2500000},mt?{mimeType:mt}:{})), P=[]; $("vid").disabled=true; R.ondataavailable=e=>e.data.size&&P.push(e.data); R.onstop=async()=>{ $("vid").disabled=false; const ty=(R.mimeType||mt||"video/webm").split(";")[0], b=new Blob(P,{type:ty}), ext=/mp4/.test(ty)?"mp4":"webm"; if(b.size<2000) return $("info").textContent="⚠️ वीडियो नहीं बना, फिर दबाइए"; if(APP) return bhejo({d3:"video",d:await b64(b),n:naam()+"."+ext,m:ty}); de(b,naam()+"."+ext,ty); }; R.start(500); $("chhap").onclick(); let s=0; const iv=setInterval(()=>{ s++; $("vid").textContent="🔴 "+(12-s)+" सेकंड"; if(s>=12){ clearInterval(iv); $("vid").textContent="🎬 वीडियो"; R.stop(); } },1000); };
+addEventListener("message",e=>{ const d=e.data||{}; if(d.d3info) $("info").textContent=String(d.d3info).slice(0,200); });
+$("dl").onclick=()=>{ if(!M||!M.tri) build(); const a=document.createElement("a"); if(APP) return b64(stl()).then(d=>bhejo({d3:"stl",d,n:naam()+".stl",m:"model/stl"})); a.href=URL.createObjectURL(stl()); a.download=(($("t").value||"naam").trim().replace(/[^\p{L}\p{N}]+/gu,"-")||"naam")+".stl"; document.body.appendChild(a); a.click(); a.remove(); };
 document.fonts&&document.fonts.ready.then(build); setTimeout(()=>{ if(!M) build(); },600);
-</script><a href="../system/" style="position:fixed;left:10px;bottom:12px;z-index:9;background:#0f3d6e;border:2px solid #fcd34d;color:#fff;border-radius:14px;padding:8px 10px;font:600 13px system-ui;text-decoration:none">🏗️ मेरा पूरा सिस्टम</a>
+</script>
 </body></html>
