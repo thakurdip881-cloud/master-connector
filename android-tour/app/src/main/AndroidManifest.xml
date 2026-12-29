@@ -16,7 +16,7 @@
         <package android:name="org.telegram.messenger" />
     </queries>
     <application
-        android:label="DIP Tour &amp; Travels"
+        android:label="AI इनकम"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme">

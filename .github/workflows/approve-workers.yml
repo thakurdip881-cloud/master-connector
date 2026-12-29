@@ -42,7 +42,7 @@ jobs:
                     try{ await auth.updateUser(d.id,{disabled:false}); }catch(e){}
                     console.log("WORKER",i+1,"पहले से था → मंज़ूर, लॉगिन चालू"); } continue; }
                 let au=null, pw=null; try{ au=await auth.getUserByEmail(email); }catch(e){}
-                if(au){ pw=gen(); await auth.updateUser(au.uid,{password:pw,disabled:false}); }
+                if(au){ pw=((await db.doc("secrets/"+au.uid).get()).data()||{}).pw||gen(); await auth.updateUser(au.uid,{password:pw,disabled:false}); }
                 else { pw=gen(); au=await auth.createUser({email,password:pw}); }
                 await db.doc("users/"+au.uid).set({name:String(w.n||"सारथी").slice(0,60),email,mobile:mob,role:"worker",canEdit:false,active:true,status:"approved",shift:"morning",createdAt:TS,approvedAt:TS},{merge:true});
                 await db.doc("secrets/"+au.uid).set({pw,at:TS,by:"approve"});
