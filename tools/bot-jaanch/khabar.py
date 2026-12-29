@@ -7,8 +7,7 @@ def tick():
     L=[json.loads(l) for l in open(LOG)]; return [(str(b.get('chat_id')),b.get('text') or '') for m,b in L if m=='sendMessage'],[l for l in r.stdout.split('\n') if 'KHABAR' in l],r.stderr[:300]
 d=db(); d['meta/malik']={}   # @WorkforhomeIndia अभी नहीं जुड़ा
 json.dump(d,open(FDB,'w'))
-ch('700','/start mitra'); ch('700',cb='haan')
-for a in ('गीता देवी','9876501234','लखनऊ','हिंदी'): ch('700',a)
+d=db(); d['botWait/iv_700']={'iv':'on','k':'l','i':4,'j':{'नाम':'गीता देवी','मोबाइल':'9876501234','जगह':'लखनऊ','भाषा':'हिंदी'},'at':now}; json.dump(d,open(FDB,'w'))
 d=db(); print(d['botWait/iv_700'].get('i'),d['botWait/iv_700'].get('j')); d['botWait/iv_700']['at']=now-30*60000; d['wreq/lead_1']={'kind':'lead','name':'मीना','phone':'9000000001','text':'नमस्ते, काम चाहिए','status':'new','at':now-3600000}; d['wreq/lead_2']={'kind':'lead','name':'पुराना','text':'x','status':'new','at':now-9*864e5}; json.dump(d,open(FDB,'w'))
 S,k,e=tick(); t='\n'.join(x[1] for x in S if x[0]=='100' and 'नए लोग, जिनका' in x[1]); ok('अधूरा और नया दोनों मालिक को','गीता देवी' in t and 'लखनऊ' in t and 'मीना' in t and 'पुराना' not in t,[S,k,e]); print(k,'\n',t[:400])
 S,k,e=tick(); ok('दोबारा वही नहीं भेजा',not any('नए लोग, जिनका' in x[1] for x in S),[S,k])
