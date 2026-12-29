@@ -1,0 +1,18 @@
+# 🎥 फ़ॉर्म भरना सिखाने वाला वीडियो (tools/formvideo). दृश्य या बोली बदलो तभी चलता है → media/form-hi.mp4, form-en.mp4. बॉट भाषा चुनते ही यही भेजता है
+name: Form video
+on:
+  push: { branches: [main], paths: ['tools/formvideo/**', '.github/workflows/form-video.yml'] }
+  workflow_dispatch:
+permissions: { contents: write, pages: write }
+jobs:
+  v:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          export DEBIAN_FRONTEND=noninteractive; command -v ffmpeg >/dev/null || { sudo -E apt-get update -qq; sudo -E timeout 300 apt-get install -y -qq --no-install-recommends ffmpeg </dev/null >/dev/null 2>&1; }
+          pip install -q piper-tts 2>&1 | tail -1; mkdir -p voices; H=https://huggingface.co/rhasspy/piper-voices/resolve/main
+          for x in onnx onnx.json; do curl -sfL -m 120 -o voices/hi_IN-priyamvada-medium.$x $H/hi/hi_IN/priyamvada/medium/hi_IN-priyamvada-medium.$x; curl -sfL -m 120 -o voices/en_US-amy-medium.$x $H/en/en_US/amy/medium/en_US-amy-medium.$x; done; ls -la voices
+          python3 tools/formvideo/banao.py; git config user.name Claude; git config user.email noreply@anthropic.com; git add media/form-hi.mp4 media/form-en.mp4; git commit -qm "🎥 फ़ॉर्म वाला वीडियो"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done; gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null 2>&1 || true
