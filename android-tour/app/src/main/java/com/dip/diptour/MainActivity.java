@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         // 🔊 AI से सुनें — फ़ोन की अपनी आवाज़ (Hindi), इंटरनेट डेटा नहीं
-        tts = new TextToSpeech(this, st -> { if (st == TextToSpeech.SUCCESS) { int r = tts.setLanguage(new Locale("hi", "IN")); ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED; if (!ttsReady) { tts.setLanguage(Locale.getDefault()); ttsReady = true; } tts.setSpeechRate(0.95f); } });
+        tts = new TextToSpeech(this, st -> { if (st == TextToSpeech.SUCCESS) { int r = tts.setLanguage(new Locale("hi", "IN")); ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED; if (!ttsReady) { tts.setLanguage(Locale.getDefault()); ttsReady = true; } tts.setSpeechRate(0.95f); achhiAwaz(tts); } });
         web.addJavascriptInterface(new Bridge(), "TourNative");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
@@ -149,4 +149,22 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+
+    // 🔊 29-12 मालिक: पतली/चुटकी वाली आवाज़ नहीं — फ़ोन की सबसे अच्छी हिंदी आवाज़ (पुरुष पहले), भारी सुर
+    static void achhiAwaz(TextToSpeech t) {
+        try {
+            android.speech.tts.Voice best = null; int bs = -1;
+            for (android.speech.tts.Voice v : t.getVoices()) {
+                if (v.getLocale() == null || !"hi".equals(v.getLocale().getLanguage())) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) continue;
+                String n = v.getName().toLowerCase(Locale.ROOT); int s = 0;
+                if (!v.isNetworkConnectionRequired()) s += 4;          // डेटा नहीं खाता
+                if (n.contains("-hid") || n.contains("-hie") || n.contains("male") && !n.contains("female")) s += 8; // पुरुष आवाज़
+                s += Math.max(0, v.getQuality() / 100);
+                if (s > bs) { bs = s; best = v; }
+            }
+            if (best != null) t.setVoice(best);
+        } catch (Exception e) { }
+        t.setPitch(0.88f); t.setSpeechRate(0.93f);
+    }
 }

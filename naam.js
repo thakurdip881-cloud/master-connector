@@ -18,5 +18,11 @@
   if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
   // 🔊 बोलने में भी वही शुभ नाम
   try { const U = window.SpeechSynthesisUtterance; if (U){ const N = function(t){ return new U(fix(t || "")); }; N.prototype = U.prototype; window.SpeechSynthesisUtterance = N; } } catch(e) {}
+  // 🔊 29-12 मालिक: चुटकी/पतली आवाज़ नहीं — सबसे अच्छी हिंदी आवाज़ (पुरुष पहले, बिना डेटा वाली), भारी सुर, आराम की रफ़्तार
+  try { const S = window.speechSynthesis; if (S && !S.__awaz){ S.__awaz = 1; const sp = S.speak.bind(S);
+    const best = () => { const A = S.getVoices().filter(x => /^hi/i.test(x.lang)); const nam = x => (x.name || "").toLowerCase();
+      return A.find(x => /-hid|-hie|\bmale\b|madhur|hemant|prabhat/.test(nam(x)) && !/female/.test(nam(x)) && x.localService) || A.find(x => /-hid|-hie|\bmale\b|madhur|hemant|prabhat/.test(nam(x)) && !/female/.test(nam(x))) || A.find(x => x.localService && /google/i.test(x.name)) || A.find(x => x.localService) || A[0]; };
+    S.speak = u => { try { if (!u.lang || /^hi/i.test(u.lang)){ const v = best(); if (v) u.voice = v; u.pitch = 0.88; if (!(u.rate < 0.93)) u.rate = 0.93; } } catch(e) {} return sp(u); };
+    try { S.getVoices(); } catch(e) {} } } catch(e) {}
   try { const tt = document.title; if (T.test(tt)) document.title = fix(tt); } catch(e) {}
 })();

@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
             if (st == TextToSpeech.SUCCESS) {
                 int r = tts.setLanguage(new Locale("hi", "IN"));
                 ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED;
-                tts.setSpeechRate(0.95f);
+                tts.setSpeechRate(0.95f); achhiAwaz(tts);
             }
         });
     }
@@ -307,4 +307,22 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }   // पीछे जाने पर ऐप बंद नहीं — ड्यूटी/स्क्रीन जाँच चलती रहे
+
+    // 🔊 29-12 मालिक: पतली/चुटकी वाली आवाज़ नहीं — फ़ोन की सबसे अच्छी हिंदी आवाज़ (पुरुष पहले), भारी सुर
+    static void achhiAwaz(TextToSpeech t) {
+        try {
+            android.speech.tts.Voice best = null; int bs = -1;
+            for (android.speech.tts.Voice v : t.getVoices()) {
+                if (v.getLocale() == null || !"hi".equals(v.getLocale().getLanguage())) continue;
+                if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) continue;
+                String n = v.getName().toLowerCase(Locale.ROOT); int s = 0;
+                if (!v.isNetworkConnectionRequired()) s += 4;          // डेटा नहीं खाता
+                if (n.contains("-hid") || n.contains("-hie") || n.contains("male") && !n.contains("female")) s += 8; // पुरुष आवाज़
+                s += Math.max(0, v.getQuality() / 100);
+                if (s > bs) { bs = s; best = v; }
+            }
+            if (best != null) t.setVoice(best);
+        } catch (Exception e) { }
+        t.setPitch(0.88f); t.setSpeechRate(0.93f);
+    }
 }
