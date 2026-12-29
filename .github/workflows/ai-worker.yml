@@ -15,6 +15,22 @@ permissions:
   contents: read
 concurrency: { group: ai-worker, cancel-in-progress: false }
 jobs:
+  # ✈️ 29-12: सुबह 8:45 पर बॉट की अगली बारी GitHub की लाइन में अटक गई और बॉट 24 मिनट चुप रहा। यह पहरेदार हर बार देखता है:
+  #   बॉट चल नहीं रहा और आख़िरी बारी 4 मिनट से पुरानी है → नई बारी शुरू। नई चाबी नहीं चाहिए, सिर्फ़ यहीं "actions: write"
+  bot-pahra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: { actions: write }
+    env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}' }
+    steps:
+      - name: बॉट ज़िंदा है?
+        run: |
+          W="repos/$R/actions/workflows/telegram-bot.yml/runs"
+          chalu=$(gh api "$W?status=in_progress&per_page=1" --jq .total_count) || exit 0
+          [ "$chalu" -gt 0 ] && { echo "बॉट चल रहा है"; exit 0; }
+          t=$(gh api "$W?per_page=1" --jq '.workflow_runs[0].created_at') || exit 0
+          [ $(( $(date +%s) - $(date -d "$t" +%s) )) -lt 240 ] && { echo "अभी शुरू हो रहा है"; exit 0; }
+          gh workflow run telegram-bot.yml -R "$R" --ref main && echo "बॉट रुका था, फिर शुरू किया"
   ai:
     runs-on: ubuntu-latest
     steps:
