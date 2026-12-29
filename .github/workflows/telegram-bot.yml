@@ -311,7 +311,10 @@ jobs:
             const nc=await db.collection("commands").where("createdAt",">",last).orderBy("createdAt").limit(50).get();
             for(const d of nc.docs){ const c=d.data(); last=c.createdAt||last;
               const ids=c.to==="all"?Object.keys(tgDocs).filter(i=>uMap[i]&&uMap[i].active!==false):[c.to];
+              // 🛑 29-12 मालिक: "लोगों को हरेसमेंट कर रहे हो" → अपने-आप वाली याद (🔁 याद / 🕘 ड्यूटी / 🤖 AI) नए सारथी (2 दिन) को नहीं, बाकी को दिन में सिर्फ़ 1 बार
+              const auto=/^(?:🔁\s*याद|🕘\s*आपकी ड्यूटी)/.test(String(c.text||""))||/AI/.test(String(c.byName||""))&&c.to!=="all";
               for(const id of ids){ const ch=tgDocs[id]&&tgDocs[id].chat; if(!ch) continue;
+                if(auto){ const U=uMap[id]||{}, ap=(U.approvedAt&&U.approvedAt.toMillis)?U.approvedAt.toMillis():((U.createdAt&&U.createdAt.toMillis)?U.createdAt.toMillis():0); if(ap&&Date.now()-ap<2*864e5){ n.chup=(n.chup||0)+1; continue; } if(!globalThis.__AY) globalThis.__AY=((await db.doc("meta/autoYaad").get()).data()||{}); if(globalThis.__AY[id]===dKey){ n.chup=(n.chup||0)+1; continue; } globalThis.__AY[id]=dKey; await db.doc("meta/autoYaad").set({[id]:dKey},{merge:true}); }
                 await send(ch,"📢 आदेश"+(c.byName?" ("+c.byName+")":"")+":\n"+c.text+(c.ref?"\n🔗 "+c.ref:"")+"\n\nजवाब यहीं लिखें, पूरा होने पर ‘हो गया’ लिखें।"); n.cmds++; } }
             // ⏰ 25-12 मालिक (#41 ट्रिगर+टाइमर): ऐप बंद हो तब भी: किसी एक साथी को दिया आदेश समय (आदेश का टाइमर, न हो तो 2 घंटे) में 'हो गया' नहीं → Telegram पर एक याद; दोगुने समय → मालिक को एक बार (Telegram + WhatsApp). सिर्फ़ सुबह 8 से रात 9.
             // 🌐 26-12 मालिक: "लॉगिन करने वाला किस देश में है, किस भाषा में बात करता है — मुझे कैसे पता" → bhasha/<uid> (पेज खुद लिखता है) से मालिक को Telegram
