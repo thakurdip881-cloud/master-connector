@@ -1,0 +1,46 @@
+# 📨 29-12 मालिक: किसी सारथी को उसके अपने Telegram पर लिंक भेजो — जुड़ने का लिंक, शुभ-लाभ (रेफ़र) लिंक, लॉगिन का तरीका और पासवर्ड
+# input "data" = {"m":"10 अंक नंबर","n":"नाम का हिस्सा (Telegram फ़ॉर्म में मिलान के लिए)"} — event फ़ाइल से पढ़ा जाता है, log में नहीं छपता
+# repo public है: log में सिर्फ़ "भेजा / नहीं मिला"
+name: Sathi ko link
+on:
+  workflow_dispatch:
+    inputs:
+      data: { description: 'JSON', required: true }
+permissions:
+  contents: read
+jobs:
+  bhejo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: भेजो
+        env: { SA: '${{ secrets.FIREBASE_SA }}', TG: '${{ secrets.TELEGRAM_BOT_TOKEN }}' }
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1
+          node -e '
+          const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
+          const db=a.firestore(), OWNER="Y7u25ODNNLOFBiiePyM7oR7Ts6n2", B="https://t.me/Targetpartner_bot?start=";
+          const IN=JSON.parse(JSON.parse(require("fs").readFileSync(process.env.GITHUB_EVENT_PATH,"utf8")).inputs.data||"{}"), mob=String(IN.m||"").replace(/\D/g,"").slice(-10), nm=String(IN.n||"").toLowerCase();
+          const tg=async(m,b)=>{ const r=await fetch("https://api.telegram.org/bot"+process.env.TG+"/"+m,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)}); return r.json(); };
+          (async()=>{
+            const u=(await db.collection("users").get()).docs.find(d=>String(d.data().mobile||"").replace(/\D/g,"").slice(-10)===mob||String(d.data().email||"").startsWith(mob+"@"));
+            if(!u){ console.log("खाता नहीं मिला"); return; }
+            const U=u.data(), id=u.id, rc=(await db.collection("refCodes").where("uid","==",id).limit(1).get()).docs[0], rid=rc?rc.id:"";
+            const T=(await db.doc("secrets/tg_"+id).get()).data()||{}, pw=((await db.doc("secrets/"+id).get()).data()||{}).pw||"";
+            let chat=T.chat||"";
+            if(!chat){ const L=(await db.collection("wreq").orderBy("at","desc").limit(300).get()).docs.map(d=>d.data()).filter(x=>x.chatId&&(String(x.phone||"").replace(/\D/g,"").slice(-10)===mob||(nm&&String(x.name||"").toLowerCase().includes(nm)))); chat=L.length?String(L[0].chatId):""; }
+            const naam=U.name||"सारथी";
+            const t="🙏 राम राम "+naam+" जी! आपकी सारथी ID चालू है।"+(rid?"\n🪪 ID: "+rid:"")+
+              "\n\n1️⃣ अपनी ID से जुड़िए (एक बार दबाइए):\n"+B+(T.code||"sarthi")+
+              (rid?"\n\n2️⃣ आपकी शुभ-लाभ (रेफ़र) लिंक — लाभ मित्र जोड़ने के लिए यही भेजिए:\n"+B+"mitra_"+rid:"")+
+              "\n\n🔐 ऐप में लॉगिन ऐसे करें:\n1. ऊपर वाले खाने में सिर्फ़ 10 अंक का नंबर: "+mob+" (आगे 0 या +91 नहीं, Gmail नहीं)"+
+              (pw?"\n2. नीचे पासवर्ड बिल्कुल ऐसा ही: "+pw+" (बड़े-छोटे अक्षर और डैश वैसे ही)\n3. 👁 दबाकर देख लें, फिर लॉगिन दबाएँ":"\n2. नीला बटन (बिना पासवर्ड) दबाएँ, फिर यहाँ आया \"हाँ लॉगिन\" दबाएँ")+
+              "\n4. लॉगिन के बाद लॉग आउट मत कीजिए — दोबारा पासवर्ड नहीं माँगेगा।";
+            const oc=((await db.doc("secrets/tg_"+OWNER).get()).data()||{}).chat;
+            if(chat){ const r=await tg("sendMessage",{chat_id:chat,text:t,disable_web_page_preview:true}); console.log(r.ok?"भेजा ✅":"नहीं गया ❌ "+(r.description||"").slice(0,60));
+              if(oc) await tg("sendMessage",{chat_id:oc,text:(r.ok?"✅ ":"❌ ")+naam+" को Telegram पर जुड़ने का लिंक, शुभ-लाभ लिंक और लॉगिन का तरीका "+(r.ok?"भेज दिया।":"नहीं जा सका।")}); }
+            else { console.log("इनका Telegram chat नहीं मिला"); if(oc) await tg("sendMessage",{chat_id:oc,text:"⚠️ "+naam+" का Telegram अभी बॉट से नहीं जुड़ा, इसलिए उन्हें सीधे नहीं भेज सका। यह संदेश उन्हें WhatsApp पर आगे भेज दीजिए:\n\n"+t.replace(/\n2\. नीचे पासवर्ड[^\n]*/,"\n2. पासवर्ड: बॉट में \"पासवर्ड\" लिखकर पूछें")}); }
+          })().catch(e=>{ console.log("ERR",e.code||e.message); process.exit(1); });'
+          rm -f "$RUNNER_TEMP/sa.json"
