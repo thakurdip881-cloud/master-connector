@@ -261,6 +261,18 @@ jobs:
                 await tg("sendMessage",{chat_id:chat,text:no?"🙏 ठीक है, मालिक को बता दिया।":"✅ हाज़िरी लग गई ("+atT+")"+(late?" — देर से":"")+"। अच्छा काम कीजिए!",reply_markup:{remove_keyboard:true}});
                 { const oc=tgDocs[OWNER]&&tgDocs[OWNER].chat; if(oc) await send(oc,(no?"❌ ":late?"🟡 ":"✅ ")+name+(no?" आज ड्यूटी पर नहीं आएँगे":" ड्यूटी पर आ गए "+atT+(late?" (देर से, शिफ्ट "+t+")":""))); }
                 n.att=(n.att||0)+1; continue; }
+              // ✅ 29-12 मालिक: "मंज़ूर 9022157752 सबीना" — मैनेजर (बॉट) खुद ID बनाए/चालू करे, सिर्फ़ मालिक के कहने पर
+              if(id===OWNER&&/^(✅\s*)?(मंज़ूर|मंजूर|approve|आईडी बनाओ|id बनाओ)\s*[:：-]?\s*\+?[\d\s-]{10,}/i.test(text)){ try{
+                const mob=text.replace(/^[^\d+]*/,"").replace(/[^\d]/g," ").trim().split(/\s+/).join("").slice(-10), nm=(text.replace(/^[^\d+]*[\d\s+-]+/,"").trim()||"सारथी").slice(0,60), DOM="worker.masterconnector.app", email=mob+"@"+DOM, TSv=a.firestore.FieldValue.serverTimestamp(), au0=a.auth(), l10=m=>String(m||"").replace(/\D/g,"").slice(-10);
+                const ds=(await db.collection("users").get()).docs.filter(d=>l10(d.data().mobile)===mob||d.data().email===email);
+                if(ds.length){ for(const d of ds){ const u=d.data(); await d.ref.set({active:true,status:(u.status==="pending"||u.status==="blocked"||u.active===false)?"approved":(u.status||"approved"),approvedAt:TSv},{merge:true}); try{ await au0.updateUser(d.id,{disabled:false}); }catch(_){} }
+                  await send(chat,"✅ "+(ds[0].data().name||nm)+" ("+mob+") — ID पहले से थी, अब मंज़ूर और लॉगिन चालू।\n👉 वे सारथी पेज पर अपना नंबर लिखकर नीला बटन दबाएँ।"); }
+                else { const A="abcdefghjkmnpqrstuvwxyz"; let pw="Dip-"; for(let i=0;i<4;i++) pw+=A[cr.randomInt(A.length)]; for(let i=0;i<4;i++) pw+=cr.randomInt(10);
+                  let au=null; try{ au=await au0.getUserByEmail(email); }catch(_){} if(au) await au0.updateUser(au.uid,{password:pw,disabled:false}); else au=await au0.createUser({email,password:pw});
+                  await db.doc("users/"+au.uid).set({name:nm,email,mobile:mob,role:"worker",canEdit:false,active:true,status:"approved",shift:"morning",createdAt:TSv,approvedAt:TSv,by:"manager-bot"},{merge:true});
+                  await db.doc("secrets/"+au.uid).set({pw,at:TSv,by:"manager-bot"});
+                  await send(chat,"✅ नई ID बनी: "+nm+" ("+mob+") — मंज़ूर, लॉगिन चालू।\n👉 वे सारथी पेज पर नंबर लिखकर नीला बटन दबाएँ (पहले बॉट में Start)।"); }
+                n.mzr=(n.mzr||0)+1; }catch(e){ await send(chat,"❌ ID नहीं बनी: "+(e.code||e.message||"गड़बड़").toString().slice(0,80)); } continue; }
               if(/^\/(help|start)$/i.test(text)||/^मदद$/.test(text)){ await send(chat,HELP); continue; }
               if(/^\/password$/i.test(text)||/पासवर्ड|password/i.test(text)){ const s=await pwOf(id); await send(chat,s.pw?"🔑 आपका पासवर्ड: "+s.pw:"🔑 पासवर्ड रिकॉर्ड में नहीं — एडमिन से 🔁 नया पासवर्ड माँगें।"); n.pw++; continue; }
               const cs=await cmdsFor(id);
