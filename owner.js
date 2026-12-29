@@ -703,8 +703,8 @@ pageCmd = function pageCmd(){
     <div class="card"><h3>${canEdit?"भेजी गई कमांड":"मेरी सूचनाएँ"}</h3><div class="list" id="clist"></div></div>
     ${canEdit?`<div class="card" style="border:2px solid #7c3aed"><div class="between"><h3 style="margin:0">🤖 AI काम कर रहा है</h3><span class="muted" id="aiCmdT"></span></div><div id="aiCmd" style="margin-top:6px;min-height:220px"><p class="muted">AI देख रहा है…</p></div></div>`:""}`;
   if(canEdit){ const nMsg=()=>{ const t=$("#cx").value.trim(), l=$("#cl").value.trim(); return [t,l].filter(Boolean).join("\n"); };
-    $("#cnWa").onclick=()=>{ const m=mobDigits($("#cnum").value), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); window.open(`https://wa.me/91${m}?text=${encodeURIComponent(t)}`,"_blank"); };
-    $("#cnTg").onclick=()=>{ const m=mobDigits($("#cnum").value), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); try{ navigator.clipboard.writeText(t); }catch(_){} toast("📋 संदेश कॉपी — Telegram chat खुलते ही पेस्ट करें"); window.open(`https://t.me/+91${m}`,"_blank"); }; }
+    $("#cnWa").onclick=()=>{ const m=mobDigits($("#cnum").value)||(()=>{ try{ const u=users.find(x=>x.id===$("#ct").value); return u?mobDigits(u.mobile):""; }catch(_){ return ""; } })(), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); window.open(`https://wa.me/91${m}?text=${encodeURIComponent(t)}`,"_blank"); };
+    $("#cnTg").onclick=()=>{ const m=mobDigits($("#cnum").value)||(()=>{ try{ const u=users.find(x=>x.id===$("#ct").value); return u?mobDigits(u.mobile):""; }catch(_){ return ""; } })(), t=nMsg(); if(!m) return toast("सही मोबाइल नंबर डालें"); if(!t) return toast("पहले संदेश लिखें"); try{ navigator.clipboard.writeText(t); }catch(_){} toast("📋 संदेश कॉपी — Telegram chat खुलते ही पेस्ट करें"); window.open(`https://t.me/+91${m}`,"_blank"); }; }
   let users = [], acks = [], rows = [];
   const aiCmd = async () => { const el=$("#aiCmd"); if(!el) return; try{
       const sum=await aiSummary(); const now=Date.now();
@@ -739,7 +739,7 @@ pageCmd = function pageCmd(){
       sel.value=v||"all"; if(!sel.value) sel.value="all"; };
     psub(onSnapshot(collection(db,"users"), s => { users = s.docs.map(d=>({id:d.id,...d.data()})); fillSel(); draw(); }));
     if(false) psub(onSnapshot(collection(db,"tCustomers"), s => { custs = s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||"").localeCompare(b.name||"")); fillSel(); }, ()=>{}));
-    $("#ct").onchange = () => { const v=$("#ct").value; if(v.startsWith("c:")){ const c=custs.find(x=>"c:"+x.id===v); if(c) $("#cnum").value=c.wa||c.mobile||""; } };
+    $("#ct").onchange = () => { const v=$("#ct").value; if(v.startsWith("c:")){ const c=custs.find(x=>"c:"+x.id===v); if(c) $("#cnum").value=c.wa||c.mobile||""; } else { const u=users.find(x=>x.id===v); $("#cnum").value=u?(mobDigits(u.mobile)||""):""; } };   // 📱 29-12 मालिक: "किसे" चुनते ही उनका नंबर अपने-आप — WhatsApp/Telegram बटन सीधे चलें
     psub(onSnapshot(query(collection(db,"acks"),orderBy("at","desc"),limit(1500)), s => { acks=s.docs.map(d=>d.data()); draw(); }, ()=>{}));
     $("#cs").onclick = async () => {
       const text=$("#cx").value.trim(), link=$("#cl").value.trim();
