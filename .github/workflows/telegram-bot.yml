@@ -947,6 +947,26 @@ jobs:
             fs.writeFileSync(T+"/ivm.json",JSON.stringify(MAP));  fs.writeFileSync(T+"/ivh.json",JSON.stringify(H)); console.log(U.length&&H.length===U.length?"SAB":"BAKI");
           })().catch(e=>{ console.log("BAKI"); });
           IVJS
+          cat > "$RUNNER_TEMP/padhe.js" <<'JS'
+          /* 📉 29-12 11:15: डेटाबेस की रोज़ की मुफ़्त गिनती (50 हज़ार पढ़ना) भर गई और बॉट चुप हो गया. यह हर स्क्रिप्ट से पहले चढ़ता है (node -r):
+             1. वही चीज़ 20 सेकंड में दोबारा माँगो तो याद से देता है (लिखते ही याद मिटती है)  2. कितनी बार पढ़ा, गिनता है → log में "PADHE …"  3. गिनती भरी मिले तो band8 फ़ाइल, ताकि संदेश Telegram के पास ही रुके रहें, खोएँ नहीं */
+          const fs=require("fs"), T=process.env.RUNNER_TEMP, naam=(process.argv[1]||"").split("/").pop()+(process.argv[2]?"_"+process.argv[2]:""); let n=0, band=false; const Y=new Map(), TT=20000;
+          const boom=()=>Object.assign(new Error("ginti bhari"),{code:8}), dekha=e=>{ if(e&&e.code===8&&!band){ band=true; try{ fs.writeFileSync(T+"/band8",String(Date.now())); }catch(_){} } throw e; };
+          try{ const F=require("firebase-admin").firestore, Q=F.Query.prototype, C=F.CollectionReference, R=F.DocumentReference.prototype, qg=Q.get, dg=R.get, yaad=(k,f)=>{ const y=Y.get(k); if(y&&Date.now()-y.t<TT) return y.p; const p=f(); Y.set(k,{t:Date.now(),p}); p.catch(()=>Y.delete(k)); return p; };
+            Q.get=function(...a){ if(band) return Promise.reject(boom()); const f=()=>qg.apply(this,a).then(s=>{ n+=Math.max(1,s.size||0); return s; },dekha); return this instanceof C&&!a.length?yaad("c:"+this.path,f):f(); };
+            R.get=function(...a){ if(band) return Promise.reject(boom()); return yaad("d:"+this.path,()=>dg.apply(this,a).then(s=>{ n++; return s; },dekha)); };
+            for(const k of ["set","update","delete","create"]) if(R[k]){ const o=R[k]; R[k]=function(...a){ if(band) return Promise.reject(boom()); const m=()=>{ Y.delete("d:"+this.path); Y.delete("c:"+this.parent.path); }; m(); return o.apply(this,a).then(z=>{ m(); return z; },dekha); }; }
+            const B=F.WriteBatch&&F.WriteBatch.prototype; if(B&&B.commit){ const o=B.commit; B.commit=function(...a){ Y.clear(); return o.apply(this,a).then(z=>{ Y.clear(); return z; },dekha); }; }
+          }catch(_){}
+          process.on("exit",()=>{ try{ fs.appendFileSync(T+"/padhe.log",naam+" "+n+"\n"); }catch(_){} });
+          JS
+          cat > "$RUNNER_TEMP/rukna.js" <<'JS'
+          // ⏳ डेटाबेस की गिनती भरी हो: अभी-अभी लिखने वाले को एक बार बताओ कि जवाब कब आएगा. संदेश Telegram के पास रुका रहता है, गिनती खुलते ही जवाब जाता है
+          (async()=>{ const fs=require("fs"), T=process.env.RUNNER_TEMP, D=T+"/rukna.json"; let S={}, U=[]; try{ S=JSON.parse(fs.readFileSync(D,"utf8")); }catch(_){} try{ U=JSON.parse(process.argv[2]).result||[]; }catch(_){}
+            const now=Date.now(), la=new Date(new Date(now).toLocaleString("en-US",{timeZone:"America/Los_Angeles"})), baki=864e5-((la.getHours()*60+la.getMinutes())*6e4), kab=new Date(Math.round((now+baki)/6e4)*6e4).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit",hour12:true});
+            for(const u of U){ const c=u.callback_query, m=c?c.message:u.message, id=m&&m.chat&&m.chat.type==="private"&&String(m.chat.id); if(!id||S[id]||(!c&&now/1000-m.date>240)) continue; S[id]=1; try{ await fetch("https://api.telegram.org/bot"+process.env.TG+"/sendMessage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({chat_id:id,text:"🙏 राम राम! आपका संदेश मिल गया, खोएगा नहीं। जवाब यहीं "+kab+" के बाद आएगा, दोबारा भेजने की ज़रूरत नहीं।\n\nMessage received. The reply will come here after "+kab+"."})}); }catch(_){} }
+            fs.writeFileSync(D,JSON.stringify(S)); console.log("RUKE",U.length,"kab",kab); })();
+          JS
           cat > "$RUNNER_TEMP/chk.js" <<'JS'
           const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"});
           (async()=>{ const db=a.firestore(); const m=(await db.doc("meta/telegram").get()).data()||{};             const lr=await db.collection("loginReq").where("st","==","new").limit(1).get(); if(!lr.empty){ console.log("1"); return; }
@@ -962,11 +982,12 @@ jobs:
             const q=await db.collection("commands").where("createdAt",">",m.lastCmd).limit(1).get(); console.log(q.empty?"0":"1"); })().catch(()=>console.log("0"));
           JS
           # 📝 28-12: पहले इंटरव्यू वाले संदेश (iv.js, 1-2 सेकंड); सारे उसी के हों तो भारी bot.js नहीं चलता
-          ivk(){ printf '%s' "$1" > "$RUNNER_TEMP/upd.json"; node "$RUNNER_TEMP/iv.js" 2>/dev/null | tail -1; }
+          P="$RUNNER_TEMP/padhe.js"; B8="$RUNNER_TEMP/band8"; rm -f "$B8"; idle=0
+          ivk(){ printf '%s' "$1" > "$RUNNER_TEMP/upd.json"; node -r "$P" "$RUNNER_TEMP/iv.js" 2>/dev/null | tail -1; }
           poll=1; [ "$TG_POLL" = "0" ] && poll=0
           if [ "$poll" = "1" ]; then j=$(curl -s -m 20 "https://api.telegram.org/bot$TG/getUpdates?timeout=0&limit=100&allowed_updates=%5B%22message%22%2C%22callback_query%22%2C%22my_chat_member%22%5D" || true); [ "$(printf '%s' "$j" | jq -r '.result|length' 2>/dev/null)" -gt 0 ] 2>/dev/null && ivk "$j" >/dev/null; fi
-          r=0; node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); end=$(( last + 840 ))
-          node "$RUNNER_TEMP/iv.js" tick || true
+          r=0; [ -f "$B8" ] || node -r "$P" "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); end=$(( last + 840 ))
+          [ -f "$B8" ] || node -r "$P" "$RUNNER_TEMP/iv.js" tick || true
           while [ "$(date +%s)" -lt "$end" ]; do
             mx=""
             if [ "$poll" = "1" ]; then
@@ -976,12 +997,15 @@ jobs:
             else sleep 30; fi
             # Telegram पढ़ना बंद हो (दूसरी जगह से चलता हो) तब भी पैनल के आदेश 1 मिनट में जाएँ
             if [ -n "$mx" ]; then
-              [ "$(ivk "$j")" = "SAB" ] || { node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); }
+              rm -f "$B8"; [ "$(ivk "$j")" = "SAB" ] || [ -f "$B8" ] || { node -r "$P" "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s); }
+              if [ -f "$B8" ]; then node "$RUNNER_TEMP/rukna.js" "$j" || true; sleep 45; continue; fi   # गिनती भरी: संदेश Telegram के पास ही रहने दो
               curl -s -m 20 "https://api.telegram.org/bot$TG/getUpdates?offset=$((mx+1))&limit=1&timeout=0" >/dev/null || true
-            elif [ "$(node "$RUNNER_TEMP/chk.js" 2>/dev/null)" = "1" ] || [ $(( $(date +%s) - last )) -ge 900 ]; then
-              node "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
+            elif [ -f "$B8" ]; then sleep 60   # हर मिनट एक छोटी जाँच नहीं, अगला run खुद देखेगा
+            elif idle=$((idle+1)); [ $((idle % 3)) -eq 0 ] && [ "$(node -r "$P" "$RUNNER_TEMP/chk.js" 2>/dev/null)" = "1" ]; then   # 29-12: हर 30 सेकंड नहीं, डेढ़ मिनट में एक बार (रोज़ 26 हज़ार पढ़ना बचा)
+              node -r "$P" "$RUNNER_TEMP/bot.js" || r=$?; last=$(date +%s)
             fi
           done
+          [ -f "$B8" ] && { echo "GINTI_BHARI"; r=0; }; awk '{a[$1]+=$2;b[$1]++;t+=$2} END{for(k in a) printf "PADHE %s %d baar %d\n",k,a[k],b[k]; print "PADHE kul",t}' "$RUNNER_TEMP/padhe.log" 2>/dev/null || true
           rm -f "$RUNNER_TEMP/sa.json" "$RUNNER_TEMP/bot.js" "$RUNNER_TEMP/chk.js" "$RUNNER_TEMP/iv.js" "$RUNNER_TEMP/upd.json" "$RUNNER_TEMP/ivh.json" "$RUNNER_TEMP/ivm.json"; exit $r
       - name: अगला run शुरू करो
         if: always()
