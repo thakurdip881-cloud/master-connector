@@ -92,10 +92,10 @@ jobs:
           NODE_PATH: /tmp/pw/node_modules
           FILES: ${{ steps.w.outputs.n }}
           TK: ${{ secrets.DIP_TOKEN }}
-          GITHUB_REPOSITORY: thakurdip881-cloud/Dip
+          DIP_REPO: thakurdip881-cloud/Dip   # 29-12: GITHUB_REPOSITORY बदला नहीं जा सकता था, इसलिए नतीजे गलती से master-connector में जा रहे थे
         run: |
           git config user.name "30% Partner कारीगर"; git config user.email "kaarigar@users.noreply.github.com"
-          URL="https://x-access-token:$TK@github.com/$GITHUB_REPOSITORY.git"; n=0
+          URL="https://x-access-token:$TK@github.com/$DIP_REPO.git"; n=0
           W="$GITHUB_WORKSPACE/dip"
           for f in $FILES; do n=$((n+1)); cd "$W" || break
             rm -f /tmp/branch /tmp/files; git checkout -q main; git reset -q --hard
@@ -114,6 +114,6 @@ jobs:
           PT: ${{ secrets.DIP_TOKEN }}
           GH_TOKEN: ${{ secrets.DIP_TOKEN }}
           FILES: ${{ steps.w.outputs.h }}
-          GITHUB_REPOSITORY: thakurdip881-cloud/Dip
+          DIP_REPO: thakurdip881-cloud/Dip   # 29-12: GITHUB_REPOSITORY बदला नहीं जा सकता था, इसलिए नतीजे गलती से master-connector में जा रहे थे
           DISPATCH_REPO: ${{ github.repository }}
         run: bash tools/kaarigar/lagao.sh > /tmp/l.log 2>&1; echo "लगाने वाला काम पूरा (नतीजा Dip में)"
