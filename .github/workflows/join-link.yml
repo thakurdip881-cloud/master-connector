@@ -1,0 +1,26 @@
+# 📝 29-12 मालिक: नए सारथी का फ़ॉर्म-लिंक (डेटा भरकर जुड़ने वाला, सीधा लॉगिन वाला नहीं) — बॉट की लिंक, हर लिंक 1 आदमी, 7 दिन → सिर्फ़ मालिक के Telegram पर
+name: Join link
+on:
+  workflow_dispatch:
+    inputs:
+      ginti: { description: 'कितनी लिंक (1-10)', required: false, default: '5' }
+permissions: { contents: read }
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - env: { SA: '${{ secrets.FIREBASE_SA }}', TG: '${{ secrets.TELEGRAM_BOT_TOKEN }}', N: '${{ github.event.inputs.ginti }}' }
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1
+          node -e '
+          const a=require("firebase-admin"), cr=require("crypto"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"}); const db=a.firestore(), OWNER="Y7u25ODNNLOFBiiePyM7oR7Ts6n2";
+          const tg=async(m,b)=>(await fetch("https://api.telegram.org/bot"+process.env.TG+"/"+m,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(b)})).json();
+          (async()=>{ const oc=((await db.doc("secrets/tg_"+OWNER).get()).data()||{}).chat; if(!oc){ console.log("मालिक chat नहीं"); return; }
+            const n=Math.max(1,Math.min(10,parseInt(process.env.N||"5",10)||5)), L=[];
+            for(let i=0;i<n;i++){ const cd=cr.randomBytes(15).toString("base64url").replace(/[-_]/g,"x"); await db.doc("invites/"+cd).set({role:"worker",mobile:"",trial:true,shift:"morning",used:false,exp:a.firestore.Timestamp.fromMillis(Date.now()+7*864e5),by:OWNER,createdAt:a.firestore.FieldValue.serverTimestamp(),sentBy:"malik-link",sentAt:Date.now()}); L.push("https://t.me/Targetpartner_bot?start=join_"+cd); }
+            await tg("sendMessage",{chat_id:oc,disable_web_page_preview:true,text:"📝 नए सारथी के फ़ॉर्म वाली लिंक ("+n+")\nहर लिंक सिर्फ़ 1 आदमी के लिए, 7 दिन चलेगी। खोलकर फ़ॉर्म में अपना डेटा भरें → ID बनेगी।\n\n"+L.map((x,i)=>(i+1)+". "+x).join("\n\n")});
+            console.log("भेजी:",n); })().catch(e=>{ console.log("ERR",e.code||e.message); process.exit(1); });'
+          rm -f "$RUNNER_TEMP/sa.json"
