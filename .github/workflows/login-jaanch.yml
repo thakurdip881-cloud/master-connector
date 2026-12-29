@@ -1,0 +1,28 @@
+# 🔍 29-12: किसी नंबर का लॉगिन क्यों नहीं हो रहा — सिर्फ़ हाँ/ना छपता है (repo public, कोई नंबर/नाम नहीं)
+name: Login jaanch
+on:
+  workflow_dispatch:
+    inputs:
+      data: { description: '{"m":"10 अंक"}', required: true }
+permissions: { contents: read }
+jobs:
+  j:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - env: { SA: '${{ secrets.FIREBASE_SA }}' }
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"; export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          npm i --silent --no-save firebase-admin@12 >/dev/null 2>&1
+          node -e '
+          const a=require("firebase-admin"); a.initializeApp({credential:a.credential.applicationDefault(),projectId:"master-connector-f2a0d"}); const db=a.firestore();
+          const IN=JSON.parse(JSON.parse(require("fs").readFileSync(process.env.GITHUB_EVENT_PATH,"utf8")).inputs.data), mob=String(IN.m).replace(/\D/g,"").slice(-10), l10=m=>String(m||"").replace(/\D/g,"").slice(-10);
+          (async()=>{ const us=(await db.collection("users").get()).docs.filter(d=>l10(d.data().mobile)===mob||String(d.data().email||"").startsWith(mob+"@"));
+            console.log("SARTHI_KHATA",us.length); for(const d of us){ const u=d.data(), t=(await db.doc("secrets/tg_"+d.id).get()).data()||{}, s=(await db.doc("secrets/"+d.id).get()).data()||{};
+              console.log("ROLE",u.role||"-","ACTIVE",u.active!==false,"STATUS",u.status||"-","EMAIL_TYPE",String(u.email||"").includes("@worker.")?"number":(u.email?"gmail":"none"),"TG_CHAT",!!t.chat,"VIA",t.via||"-","IDNUM",!!s.pw,"OWNER",d.id==="Y7u25ODNNLOFBiiePyM7oR7Ts6n2"); }
+            const cs=(await db.collection("tCustomers").where("mobile","==",mob).get()).docs; console.log("AI_INCOME_KHATA",cs.length); for(const c of cs){ const t=(await db.doc("secrets/tc_"+c.id).get()).data()||{}; console.log("CUST_TG_CHAT",!!t.chat); }
+            const L=(await db.collection("wreq").orderBy("at","desc").limit(300).get()).docs.map(d=>d.data()).filter(x=>l10(x.phone)===mob); console.log("BOT_FORM",L.length,"FORM_CHAT",L.some(x=>x.chatId));
+            const R=(await db.collection("loginReq").limit(50).get()).docs.map(d=>d.data()).filter(x=>l10(x.who)===mob||String(x.who||"")==="c:"+mob); console.log("LOGIN_MAANG",R.length,R.map(x=>x.st+(x.err?"|"+x.err.slice(0,60):"")).join(" ; "));
+          })().catch(e=>console.log("ERR",e.code||e.message));'
+          rm -f "$RUNNER_TEMP/sa.json"
