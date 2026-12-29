@@ -9,7 +9,7 @@ S,o,e=ch('100',cb='cp:b'); ok('ख़ाली बोर्ड','कोई च�
 d=db(); 
 for i in range(1,5): d['meta/chan_-10%d'%(i*111)]={'title':'चैनल %d'%i,'adm':i<4}
 d['meta/purane']={'t':int(time.time()*1000),'v':2}; json.dump(d,open(FDB,'w'))
-S,k,e=tick(); ok('बंद हो तो घड़ी कुछ नहीं भेजती',not [x for x in S if x[0].startswith('-10')] and ('BAND' in str(k) or 'RAAT' in str(k)),[S,k,e])
+S,k,e=tick(); ok('बंद हो तो घड़ी कुछ नहीं भेजती',not [x for x in S if x[0].startswith('-10')] and 'PUCHHA' in str(k) and 'cp:on' not in '' and 'तैयार है' in T([(c,t,'') for c,t in S],'100'),[S,k,e]); S,k,e=tick(); ok('बटन एक ही बार','BAND' in str(k) and not [x for x in S if 'चैनल इंजन' in x[1]],[S,k])
 S,o,e=ch('201',cb='cp:on'); ok('दूसरा चालू नहीं कर सकता',not db().get('meta/chp',{}).get('on') and not S,S)
 S,o,e=ch('100',cb='cp:on'); C=[(c,t) for c,t,_ in S if c.startswith('-10')]; ok('3 चैनल पर गई, चौथे पर नहीं',len(C)==3,[S,e]); ok('तीनों अलग',len({t for _,t in C})==3,C); ok('बोर्ड में हाल','🟢 चालू' in T(S,'100') and T(S,'100').count(': 1 पोस्ट')==3,T(S,'100')); print(T(S,'100'))
 S,k,e=tick(); ok('उसी समय दोबारा नहीं',not [x for x in S if x[0].startswith('-10')],[S,k])
