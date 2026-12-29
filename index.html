@@ -558,7 +558,6 @@ onAuthStateChanged(auth, async user => { try{ if(user&&window.DipBhasha) setDoc(
   try{ localStorage.setItem("mcLast", JSON.stringify({name:profile.name||"", id:profile.mobile||String(user.email||"").replace("@"+MOB_DOMAIN,"")})); }catch(_){}
   $("#logoutBtn").classList.remove("hidden");
   $("#who").textContent = `${profile.name || showId(user.email)} · ${isOwner ? "मुख्य एडमिन" : profile.canEdit===true ? "टीम लीडर" : "सारथी"}`;
-  try{ const H=document.querySelector("header h1"), I=document.querySelector("header img"); if(!isOwner&&H&&I){ I.src="img/team-dp.webp"; if(H.firstChild&&H.firstChild.nodeType===3) H.firstChild.nodeValue="टीम मैनेजमेंट"; document.title="टीम मैनेजमेंट"; } }catch(_){}   // 🪪 29-12 मालिक: सारथी के पेज पर अपना नाम-DP — "टीम मैनेजमेंट", ताकि पता चले कौन सा पेज है
   sub(onSnapshot(ref, s => { if(s.exists()){ const p=s.data(); const was=!!(profile&&profile.canEdit), wk=(profile&&profile.kind)||""; profile=p; if(window.__dekho) return; if(!isOwner && !p.canEdit && wk!==(p.kind||"")) return location.reload(); if(!isOwner && was!==!!p.canEdit) location.reload(); if(p.active===false && !isOwner) signOut(auth); } }));
   /* 📱 #146 डिवाइस ID अपने-आप + #112 नए फ़ोन/ब्राउज़र से लॉगिन → मालिक को Telegram पर सूचना (बॉट भेजता है) */
   try{ let dv=localStorage.getItem("mcDev"); if(!dv){ dv=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/[^a-z0-9]/gi,"").slice(0,12); localStorage.setItem("mcDev",dv); } window.MC_DEV=dv;
