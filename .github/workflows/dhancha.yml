@@ -1,0 +1,24 @@
+# 📦 29-12: ऐप का खाली ढाँचा (बिना चाबी, बिना डेटा). 30% Partner इसी को फ़ोन पर भरकर APK बनाता है. बदलो तभी चलता है → branch dhancha-out
+name: Dhancha
+on:
+  push: { branches: [main], paths: ['tools/dhancha/**', '.github/workflows/dhancha.yml'] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  b:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -e; cd tools/dhancha; B=$(ls -d $ANDROID_HOME/build-tools/3[3-5]* | sort -V | tail -1); J=$(ls $ANDROID_HOME/platforms/android-3[4-5]/android.jar | sort -V | head -1); echo "$B $J"
+          O=$RUNNER_TEMP/o; mkdir -p $O/c $O/r $O/a; echo '<!doctype html>' > $O/a/index.html
+          $B/aapt2 compile --no-crunch -o $O/r res/drawable/ic.png
+          $B/aapt2 link -o $O/b.apk -I $J --manifest M.xml -A $O/a --min-sdk-version 24 --target-sdk-version 34 $O/r/*.flat
+          javac -encoding UTF-8 --release 8 -nowarn -cp $J -d $O/c Main.java || javac -encoding UTF-8 -source 8 -target 8 -nowarn -cp $J -d $O/c Main.java
+          $B/d8 --release --min-api 24 --lib $J --output $O $(find $O/c -name '*.class')
+          (cd $O && zip -q b.apk classes.dex); $B/aapt2 dump badging $O/b.apk | head -8
+          cd $O; mkdir g; cp b.apk g/dhancha.apk; cd g; git init -q -b dhancha-out; git add .; git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "ढाँचा"; git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" dhancha-out
