@@ -76,7 +76,10 @@ jobs:
           [ -n "$T" ] || { echo "DIP_TOKEN अभी नहीं लगा — रुका"; exit 0; }
           git clone -q "https://x-access-token:$T@github.com/$DIP.git" dip 2>/dev/null || { echo "Dip नहीं खुला"; exit 0; }
           cd dip; shopt -s nullglob; N=""; H=""
-          for f in sahayak/kaarigar/*.json; do s=$(jq -r '.st' "$f"); t=$(jq -r '.tries // 0' "$f"); case "$s" in new) N="$N $f";; ruka) [ "$t" -lt 8 ] && N="$N $f";; haan) H="$H $f";; esac; done
+          # 🤖 29-12 मालिक: "पूरा एक्सेस दे रखा है, जेमिनी को दे दो, खुद ठीक होता रहे" → जाँच में पास (taiyar) बदलाव अपने-आप लगें (हर दौर में 2 तक).
+          #    बंद करना हो: Dip में sahayak/kaarigar-auto.txt में off लिखें. लगने के बाद भी फ़ोन 2 बार न खुले तो अपने-आप पिछला ऐप वापस (पहले से)
+          AUTO=$(cat sahayak/kaarigar-auto.txt 2>/dev/null | tr -d '[:space:]'); A=0
+          for f in sahayak/kaarigar/*.json; do s=$(jq -r '.st' "$f"); t=$(jq -r '.tries // 0' "$f"); case "$s" in new) N="$N $f";; ruka) [ "$t" -lt 8 ] && N="$N $f";; haan) H="$H $f";; taiyar) if [ "$AUTO" != "off" ] && [ $A -lt 2 ]; then H="$H $f"; A=$((A+1)); fi;; esac; done
           echo "n=$N" >> $GITHUB_OUTPUT; echo "h=$H" >> $GITHUB_OUTPUT; echo "बनाने: $(echo $N | wc -w) · लगाने: $(echo $H | wc -w)"
       - if: steps.w.outputs.n != ''
         uses: actions/setup-node@v4
