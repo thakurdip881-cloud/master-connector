@@ -198,8 +198,8 @@ td{text-align:center;padding:8px 4px;border-bottom:1px solid #2e3b48}
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-<script>/* 🔴 27-12 मालिक: "पीछे डेमो नहीं, मेरा असली पेज". पहले से यही चलता है (live). अभ्यास बोर्ड बटन से, सिर्फ़ उसी बार; ऐप दोबारा खोलो तो फिर लाइव (dip_demo) */
-var LIVE=true; try{ localStorage.removeItem('dip_demo'); sessionStorage.removeItem('dip_demo'); }catch(e){} if(LIVE) document.body.classList.add('live');</script>
+<script>/* 2-1-2027 मालिक: ऐप खुलते ही पहले वाला बोर्ड. दूसरा पेज नीचे वाले बटन से. */
+var LIVE=false; try{ localStorage.removeItem('dip_demo'); LIVE=sessionStorage.getItem('dip_demo')==='0'; sessionStorage.removeItem('dip_demo'); }catch(e){} if(LIVE) document.body.classList.add('live');</script>
 <style>#liveBox{display:none}#toLive{display:none}
 body.live #modes,body.live .timerBox,body.live #lastNum,body.live #lastTxt,body.live .bs,body.live .cap,body.live #histT,body.live #panel,body.live #sysTag{display:none!important}
 body.live #liveBox{display:block;max-width:460px;margin:22px auto 90px;padding:0 14px;text-align:center;color:#fff;font-size:18px;line-height:1.55}
